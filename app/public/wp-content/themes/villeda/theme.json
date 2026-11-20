@@ -1,0 +1,330 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/theme.json",
+  "version": 3,
+  "settings": {
+    "appearanceTools": true,
+    "layout": {
+      "contentSize": "1240px",
+      "wideSize": "1360px"
+    },
+    "color": {
+      "defaultPalette": false,
+      "palette": [
+        {
+          "slug": "carbon",
+          "name": "Carbón cálido",
+          "color": "#302E29"
+        },
+        {
+          "slug": "carbon-deep",
+          "name": "Carbón profundo",
+          "color": "#1F1D1A"
+        },
+        {
+          "slug": "champagne",
+          "name": "Dorado champaña",
+          "color": "#E9BF98"
+        },
+        {
+          "slug": "gold",
+          "name": "Dorado",
+          "color": "#C99A6E"
+        },
+        {
+          "slug": "gold-deep",
+          "name": "Dorado profundo",
+          "color": "#8A6544"
+        },
+        {
+          "slug": "sand",
+          "name": "Arena",
+          "color": "#E4D2C2"
+        },
+        {
+          "slug": "sand-dark",
+          "name": "Arena tostado",
+          "color": "#CFBFB0"
+        },
+        {
+          "slug": "ivory",
+          "name": "Marfil",
+          "color": "#FAF6F1"
+        },
+        {
+          "slug": "white",
+          "name": "Blanco",
+          "color": "#FFFFFF"
+        },
+        {
+          "slug": "ink",
+          "name": "Tinta",
+          "color": "#22201C"
+        },
+        {
+          "slug": "stone",
+          "name": "Gris cálido",
+          "color": "#6B655C"
+        },
+        {
+          "slug": "success",
+          "name": "Disponible",
+          "color": "#3F6B4E"
+        }
+      ],
+      "gradients": [
+        {
+          "slug": "champagne",
+          "name": "Champaña",
+          "gradient": "linear-gradient(135deg,#E9BF98 0%,#C99A6E 100%)"
+        }
+      ]
+    },
+    "typography": {
+      "fluid": true,
+      "fontFamilies": [
+        {
+          "slug": "cormorant",
+          "name": "Cormorant Garamond",
+          "fontFamily": "\"Cormorant Garamond\", serif",
+          "fontFace": [
+            {
+              "fontFamily": "Cormorant Garamond",
+              "fontWeight": "400 600",
+              "fontStyle": "normal",
+              "src": [
+                "file:./assets/fonts/cormorant-garamond.woff2"
+              ]
+            },
+            {
+              "fontFamily": "Cormorant Garamond",
+              "fontWeight": "400 500",
+              "fontStyle": "italic",
+              "src": [
+                "file:./assets/fonts/cormorant-garamond-italic.woff2"
+              ]
+            }
+          ]
+        },
+        {
+          "slug": "manrope",
+          "name": "Manrope",
+          "fontFamily": "Manrope, system-ui, sans-serif",
+          "fontFace": [
+            {
+              "fontFamily": "Manrope",
+              "fontWeight": "400 600",
+              "src": [
+                "file:./assets/fonts/manrope.woff2"
+              ]
+            }
+          ]
+        },
+        {
+          "slug": "jost",
+          "name": "Jost",
+          "fontFamily": "Jost, Manrope, sans-serif",
+          "fontFace": [
+            {
+              "fontFamily": "Jost",
+              "fontWeight": "400 500",
+              "src": [
+                "file:./assets/fonts/jost.woff2"
+              ]
+            }
+          ]
+        }
+      ],
+      "fontSizes": [
+        {
+          "slug": "xs",
+          "name": "XS",
+          "size": "0.75rem",
+          "fluid": false
+        },
+        {
+          "slug": "sm",
+          "name": "S",
+          "size": "0.875rem",
+          "fluid": false
+        },
+        {
+          "slug": "base",
+          "name": "Base",
+          "size": "1rem",
+          "fluid": false
+        },
+        {
+          "slug": "md",
+          "name": "M",
+          "size": "1.25rem",
+          "fluid": {
+            "min": "1.0625rem",
+            "max": "1.25rem"
+          }
+        },
+        {
+          "slug": "lg",
+          "name": "L",
+          "size": "2rem",
+          "fluid": {
+            "min": "1.5rem",
+            "max": "2rem"
+          }
+        },
+        {
+          "slug": "xl",
+          "name": "XL",
+          "size": "3.25rem",
+          "fluid": {
+            "min": "2rem",
+            "max": "3.25rem"
+          }
+        },
+        {
+          "slug": "xxl",
+          "name": "XXL",
+          "size": "4.75rem",
+          "fluid": {
+            "min": "2.6rem",
+            "max": "4.75rem"
+          }
+        },
+        {
+          "slug": "display",
+          "name": "Display",
+          "size": "7.25rem",
+          "fluid": {
+            "min": "3.1rem",
+            "max": "7.25rem"
+          }
+        }
+      ]
+    },
+    "spacing": {
+      "units": [
+        "px",
+        "rem",
+        "%",
+        "vw"
+      ],
+      "spacingSizes": [
+        {
+          "slug": "10",
+          "name": "1",
+          "size": "0.25rem"
+        },
+        {
+          "slug": "20",
+          "name": "2",
+          "size": "0.5rem"
+        },
+        {
+          "slug": "30",
+          "name": "3",
+          "size": "1rem"
+        },
+        {
+          "slug": "40",
+          "name": "4",
+          "size": "1.5rem"
+        },
+        {
+          "slug": "50",
+          "name": "5",
+          "size": "clamp(2rem, 1.6rem + 1.4vw, 3rem)"
+        },
+        {
+          "slug": "60",
+          "name": "6",
+          "size": "clamp(3rem, 2.2rem + 3vw, 5rem)"
+        },
+        {
+          "slug": "70",
+          "name": "7",
+          "size": "clamp(4.5rem, 3rem + 5vw, 8rem)"
+        },
+        {
+          "slug": "80",
+          "name": "8",
+          "size": "clamp(6rem, 3.5rem + 8vw, 11rem)"
+        }
+      ]
+    },
+    "custom": {
+      "radius": {
+        "none": "0",
+        "sm": "2px",
+        "pill": "999px"
+      },
+      "line": {
+        "hair": "1px"
+      },
+      "duration": {
+        "fast": "200ms",
+        "base": "450ms",
+        "slow": "900ms",
+        "lux": "1400ms"
+      },
+      "ease": {
+        "out": "cubic-bezier(.22,1,.36,1)",
+        "in-out": "cubic-bezier(.65,0,.35,1)",
+        "lux": "cubic-bezier(.76,0,.24,1)"
+      },
+      "layout": {
+        "gutter": "clamp(1.25rem, 0.5rem + 3vw, 3.5rem)"
+      }
+    }
+  },
+  "styles": {
+    "color": {
+      "background": "var(--wp--preset--color--ivory)",
+      "text": "var(--wp--preset--color--ink)"
+    },
+    "typography": {
+      "fontFamily": "var(--wp--preset--font-family--manrope)",
+      "fontSize": "var(--wp--preset--font-size--base)",
+      "lineHeight": "1.6"
+    },
+    "elements": {
+      "heading": {
+        "typography": {
+          "fontFamily": "var(--wp--preset--font-family--cormorant)",
+          "fontWeight": "500",
+          "lineHeight": "1.04"
+        }
+      },
+      "link": {
+        "color": {
+          "text": "var(--wp--preset--color--gold-deep)"
+        }
+      },
+      "button": {
+        "color": {
+          "background": "var(--wp--preset--color--gold-deep)",
+          "text": "var(--wp--preset--color--white)"
+        },
+        "border": {
+          "radius": "var(--wp--custom--radius--sm)"
+        },
+        "typography": {
+          "fontFamily": "var(--wp--preset--font-family--jost)",
+          "fontSize": "0.8125rem",
+          "letterSpacing": "0.18em",
+          "textTransform": "uppercase"
+        }
+      }
+    }
+  },
+  "templateParts": [
+    {
+      "name": "header",
+      "title": "Header",
+      "area": "header"
+    },
+    {
+      "name": "footer",
+      "title": "Footer",
+      "area": "footer"
+    }
+  ]
+}

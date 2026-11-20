@@ -43,9 +43,9 @@ Block slugs for the CSS split (from `design/Inventario.dc.html`, root class → 
 
 **Files:** Create `.gitignore`, `css/vl.css`, `css/vl-pages.css`, `assets/img/*`, `assets/img/MANIFEST.tsv`, `bin/wp`, `tests/run.sh`, `tests/checks/01-import.sh`.
 
-- [ ] **Step 1: Pull canvas blobs.** With `mcp__claude-artifacts__read_asset` (slug `c8453792-17b3-4f6a-9429-0e925a223b3e`) read the 2 CSS blobs above and every image blob referenced by `design/*.dc.html` (`grep -ohE '/_blob/[0-9a-f]{32}' design/*.html | sort -u`). Save text assets exactly as returned; copy binary ones from the saved tool-results path. Name images by role (open each: `logo-ivory.png`, `logo-carbon.png`, `watch-*.svg`, `jewel-*.svg`, …). Write `assets/img/MANIFEST.tsv`: `blob_id<TAB>file<TAB>sha256`.
-- [ ] **Step 2: Write `tests/checks/01-import.sh`** — asserts: 40 `design/*.dc.html` + `design/canvas.json` exist; `shasum -a 256 css/vl.css` = `2329b00bd97a1a06a4b7917334d1c89a1cec7b3acdd99126565f15c3c3d7a655`; `css/vl-pages.css` = `f8ff38eb1fcbe40e010568c67824377e0dfe477fb25711500d174a1d79ff8ad7`; every MANIFEST row's sha256 matches `list_assets`' `sha256` for that blob (hard-code the expected values from `list_assets`); every `/_blob/<id>` referenced by design/ appears in MANIFEST.
-- [ ] **Step 3: Write `tests/run.sh`** (runs `tests/checks/*.sh` in sort order, prints `PASS <name>` / `FAIL <name>`, exits 1 if any fail) and `bin/wp`:
+- [x] **Step 1: Pull canvas blobs.** With `mcp__claude-artifacts__read_asset` (slug `c8453792-17b3-4f6a-9429-0e925a223b3e`) read the 2 CSS blobs above and every image blob referenced by `design/*.dc.html` (`grep -ohE '/_blob/[0-9a-f]{32}' design/*.html | sort -u`). Save text assets exactly as returned; copy binary ones from the saved tool-results path. Name images by role (open each: `logo-ivory.png`, `logo-carbon.png`, `watch-*.svg`, `jewel-*.svg`, …). Write `assets/img/MANIFEST.tsv`: `blob_id<TAB>file<TAB>sha256`.
+- [x] **Step 2: Write `tests/checks/01-import.sh`** — asserts: 40 `design/*.dc.html` + `design/canvas.json` exist; `shasum -a 256 css/vl.css` = `2329b00bd97a1a06a4b7917334d1c89a1cec7b3acdd99126565f15c3c3d7a655`; `css/vl-pages.css` = `f8ff38eb1fcbe40e010568c67824377e0dfe477fb25711500d174a1d79ff8ad7`; every MANIFEST row's sha256 matches `list_assets`' `sha256` for that blob (hard-code the expected values from `list_assets`); every `/_blob/<id>` referenced by design/ appears in MANIFEST.
+- [x] **Step 3: Write `tests/run.sh`** (runs `tests/checks/*.sh` in sort order, prints `PASS <name>` / `FAIL <name>`, exits 1 if any fail) and `bin/wp`:
 
 ```bash
 #!/usr/bin/env bash
@@ -58,8 +58,8 @@ exec "$PHP" -d mysqli.default_socket="$SOCK" -d pdo_mysql.default_socket="$SOCK"
   /Applications/Local.app/Contents/Resources/extraResources/bin/wp-cli/wp-cli.phar --path="$ROOT/app/public" "$@"
 ```
 
-- [ ] **Step 4: Run** `bash tests/run.sh` → `PASS 01-import`.
-- [ ] **Step 5: Git.** `.gitignore` ignores everything under `app/` except `app/public/wp-content/themes/villeda/` (and later `plugins/villeda-core/`), plus `conf/`, `logs/`, `.DS_Store`. `git init -b main`; commit "Import Claude Design canvas and handoff docs" (CLAUDE.md, HANDOFF.md, design/, css/, assets/, docs/, tests/, bin/, .gitignore). `gh repo create BladimirLopez07/villeda-demo --private --source . --push`. Check: `git ls-files app | wc -l` = 0, `gh repo view BladimirLopez07/villeda-demo --json visibility -q .visibility` = `PRIVATE`.
+- [x] **Step 4: Run** `bash tests/run.sh` → `PASS 01-import`.
+- [x] **Step 5: Git.** `.gitignore` ignores everything under `app/` except `app/public/wp-content/themes/villeda/` (and later `plugins/villeda-core/`), plus `conf/`, `logs/`, `.DS_Store`. `git init -b main`; commit "Import Claude Design canvas and handoff docs" (CLAUDE.md, HANDOFF.md, design/, css/, assets/, docs/, tests/, bin/, .gitignore). `gh repo create BladimirLopez07/villeda-demo --private --source . --push`. Check: `git ls-files app | wc -l` = 0, `gh repo view BladimirLopez07/villeda-demo --json visibility -q .visibility` = `PRIVATE`.
 
 **Acceptance:** `PASS 01-import`; repo exists, private, `main` pushed; no WP core/uploads/logs/conf tracked.
 
