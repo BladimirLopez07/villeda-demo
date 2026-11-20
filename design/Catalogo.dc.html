@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="es-GT">
+<head>
+<meta charset="utf-8">
+<title>Relojes — Joyerías Villeda</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/1ce67bdde6c672cd998188e0737fca01">
+<link rel="stylesheet" href="/_blob/82ac8e6f44a3b41a7609416312c40f61">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&amp;family=Jost:wght@400;500&amp;family=Manrope:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0;background:#FAF6F1}
+a{color:inherit}a:hover{color:inherit}
+</style>
+</helmet>
+<div class="vl-site">
+<a class="vl-sr" href="#contenido">Saltar al contenido</a>
+<dc-import name="Header" active="relojes" hint-size="100%,88px"></dc-import>
+<main id="contenido">
+<section class="vl-page-hero vl-page-hero--light" data-vl-block="hero-pagina">
+  <div class="vl-container vl-container--wide vl-page-hero__inner">
+    <nav aria-label="Ruta de navegación"><ol class="vl-breadcrumb"><li><a href="Main.dc.html">Inicio</a></li><li aria-current="page">Relojes</li></ol></nav>
+    <h1 class="vl-h1 vl-reveal">Relojes</h1>
+    <p class="vl-lead">Más de 800 relojes de nueve casas relojeras. Encuentra el tuyo y pruébatelo en cualquiera de nuestras 7 tiendas.</p>
+    <div class="vl-search" data-vl-block="buscador" style="width: min(100%, 720px)">
+      <div class="vl-search__field"><label class="vl-sr" for="q">Buscar relojes</label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input id="q" type="search" placeholder="Busca por marca, referencia o nombre" value="{{q}}" onChange="{{onQ}}" autocomplete="off"><sc-if value="{{hasQ}}" hint-placeholder-val="{{ true }}"><button class="vl-icon-btn" type="button" aria-label="Borrar búsqueda" onClick="{{clearQ}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></sc-if></div>
+      <sc-if value="{{showSuggest}}" hint-placeholder-val="{{ true }}">
+        <div class="vl-search__suggest" role="listbox" aria-label="Sugerencias">
+          <p class="vl-eyebrow vl-search__group">Productos</p>
+          <sc-for list="{{suggest}}" as="s" hint-placeholder-count="3"><a class="vl-search__item" role="option" href="Producto.dc.html"><img src="{{s.img}}" alt=""><span><span class="vl-product-card__brand" style="display: block">{{s.brand}}</span>{{s.title}} · <span class="vl-meta">Ref. {{s.ref}}</span></span><span class="vl-price" style="margin-left: auto">Q {{s.priceFmt}}</span></a></sc-for>
+          <a class="vl-search__item" href="Catalogo.dc.html"><span class="vl-link">Ver todos los resultados</span></a>
+        </div>
+      </sc-if>
+    </div>
+  </div>
+</section>
+<section class="vl-section" style="padding-top: var(--wp--preset--spacing--50)" data-vl-block="catalogo">
+  <div class="vl-container vl-container--wide vl-shop">
+    <aside class="vl-filters" aria-label="Filtros"><details class="vl-filter" open="open"><summary>Marca <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><div class="vl-filter__body">
+        <sc-for list="{{brandF}}" as="f" hint-placeholder-count="4"><label class="vl-check"><span><input type="checkbox" checked="{{f.on}}" onChange="{{f.toggle}}">{{f.label}}</span><small>{{f.n}}</small></label></sc-for>
+      </div></details>
+      <details class="vl-filter" open="open"><summary>Género <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><div class="vl-filter__body">
+        <sc-for list="{{genderF}}" as="f" hint-placeholder-count="4"><label class="vl-check"><span><input type="checkbox" checked="{{f.on}}" onChange="{{f.toggle}}">{{f.label}}</span><small>{{f.n}}</small></label></sc-for>
+      </div></details>
+      <details class="vl-filter" open="open"><summary>Precio <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><div class="vl-filter__body">
+        <div class="vl-range"><label class="vl-sr" for="pmin">Precio mínimo</label><input id="pmin" class="vl-input" value="Q 0"><span class="vl-meta">a</span><label class="vl-sr" for="pmax">Precio máximo</label><input id="pmax" class="vl-input" value="Q 54,000"><div class="vl-range__track"><span></span></div></div>
+        <div class="vl-row" style="gap: .4rem"><button class="vl-chip" type="button" aria-pressed="{{priceU5}}" onClick="{{togglePrice}}">Menos de Q5,000</button></div>
+      </div></details>
+      <details class="vl-filter"><summary>Categoría <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><div class="vl-filter__body">
+        <sc-for list="{{catF}}" as="f" hint-placeholder-count="4"><label class="vl-check"><span><input type="checkbox" checked="{{f.on}}" onChange="{{f.toggle}}">{{f.label}}</span><small>{{f.n}}</small></label></sc-for>
+      </div></details>
+      <details class="vl-filter"><summary>Diámetro · Movimiento · Material <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><div class="vl-filter__body"><p class="vl-filter__future">Filtros listos para activarse cuando el catálogo tenga especificaciones por referencia.</p></div></details></aside>
+    <div>
+      <div class="vl-shop__toolbar">
+        <p class="vl-shop__count" aria-live="polite"><b>{{count}}</b> relojes</p>
+        <div class="vl-row">
+          <button class="vl-btn vl-btn--secondary vl-btn--sm vl-shop__filterbtn" type="button" onClick="{{openDrawer}}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filtros ({{activeCount}})</button>
+          <div class="vl-shop__sort"><label class="vl-label" for="sort">Ordenar</label><select id="sort" class="vl-select" onChange="{{onSort}}"><option value="rel">Relevancia</option><option value="asc">Precio: menor a mayor</option><option value="desc">Precio: mayor a menor</option><option value="new">Novedades</option></select></div>
+        </div>
+      </div>
+      <div class="vl-shop__active">
+        <sc-for list="{{activeChips}}" as="c" hint-placeholder-count="2"><button class="vl-chip" type="button" onClick="{{c.remove}}" aria-label="Quitar filtro {{c.label}}">{{c.label}} <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></sc-for>
+        <sc-if value="{{hasActive}}" hint-placeholder-val="{{ true }}"><button class="vl-link" type="button" style="border: 0; background: none; min-height: 36px" onClick="{{clearAll}}">Limpiar todo</button></sc-if>
+      </div>
+      <ul class="vl-shop__grid products">
+        <sc-for list="{{first}}" as="p" hint-placeholder-count="6"><li class="vl-product-card product type-product">
+          <div class="vl-product-card__media">
+            <a class="woocommerce-LoopProduct-link" href="Producto.dc.html" aria-label="{{p.brand}} {{p.title}}"><img class="vl-product-card__img--main" src="{{p.img}}" alt="{{p.alt}}" width="800" height="800"><img class="vl-product-card__img--alt" src="{{p.img}}" alt="" width="800" height="800"></a>
+            <div class="vl-product-card__badges"><span class="{{p.bclass}}">{{p.badge}}</span></div>
+            <button class="vl-icon-btn vl-product-card__wish" type="button" aria-pressed="{{p.wished}}" aria-label="Agregar {{p.title}} a la lista de deseos" onClick="{{p.toggleWish}}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.1A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7.5 2.3C19.5 15.4 12 20 12 20Z"/></svg></button>
+            <button class="vl-product-card__quick" type="button">Vista rápida</button>
+          </div>
+          <div class="vl-product-card__body">
+            <span class="vl-product-card__brand">{{p.brand}}</span>
+            <h3 class="vl-product-card__title woocommerce-loop-product__title"><a href="Producto.dc.html">{{p.title}}</a></h3>
+            <span class="vl-product-card__ref">Ref. {{p.ref}}</span>
+            <span class="price vl-price"><span class="woocommerce-Price-amount amount"><bdi><span class="woocommerce-Price-currencySymbol">Q</span> {{p.priceFmt}}</bdi></span></span>
+          </div>
+        </li></sc-for>
+        <li class="vl-shop__banner vl-on-dark" data-vl-block="banner-cta-visita-inline">
+          <span class="vl-shop__banner-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="1"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg></span>
+          <div><p class="vl-h3">¿Quieres verlo en persona?</p><p style="color: #CFBFB0">Reserva cualquier reloj y te lo tenemos listo en la tienda que elijas.</p></div>
+          <a class="vl-btn vl-btn--light" href="Agendar.dc.html">Agenda tu visita</a>
+        </li>
+        <sc-for list="{{rest}}" as="p" hint-placeholder-count="6"><li class="vl-product-card product type-product">
+          <div class="vl-product-card__media">
+            <a class="woocommerce-LoopProduct-link" href="Producto.dc.html" aria-label="{{p.brand}} {{p.title}}"><img class="vl-product-card__img--main" src="{{p.img}}" alt="{{p.alt}}" width="800" height="800"><img class="vl-product-card__img--alt" src="{{p.img}}" alt="" width="800" height="800"></a>
+            <div class="vl-product-card__badges"><span class="{{p.bclass}}">{{p.badge}}</span></div>
+            <button class="vl-icon-btn vl-product-card__wish" type="button" aria-pressed="{{p.wished}}" aria-label="Agregar {{p.title}} a la lista de deseos" onClick="{{p.toggleWish}}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.1A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7.5 2.3C19.5 15.4 12 20 12 20Z"/></svg></button>
+            <button class="vl-product-card__quick" type="button">Vista rápida</button>
+          </div>
+          <div class="vl-product-card__body">
+            <span class="vl-product-card__brand">{{p.brand}}</span>
+            <h3 class="vl-product-card__title woocommerce-loop-product__title"><a href="Producto.dc.html">{{p.title}}</a></h3>
+            <span class="vl-product-card__ref">Ref. {{p.ref}}</span>
+            <span class="price vl-price"><span class="woocommerce-Price-amount amount"><bdi><span class="woocommerce-Price-currencySymbol">Q</span> {{p.priceFmt}}</bdi></span></span>
+          </div>
+        </li></sc-for>
+      </ul>
+      <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
+        <div class="vl-state" style="padding-block: 3rem"><p class="vl-h3">No encontramos relojes con esos filtros</p><p class="vl-meta">Prueba quitando un filtro o escríbenos: te ayudamos a encontrarlo.</p><button class="vl-btn vl-btn--secondary" type="button" onClick="{{clearAll}}">Limpiar filtros</button></div>
+      </sc-if>
+      <div class="vl-loadmore"><p class="vl-meta">Mostrando {{count}} de 800 relojes</p><div class="vl-loadmore__bar"><span></span></div><button class="vl-btn vl-btn--secondary" type="button">Cargar más</button></div>
+    </div>
+  </div>
+</section>
+<sc-if value="{{drawer}}" hint-placeholder-val="{{ false }}">
+  <div class="vl-drawer-backdrop" onClick="{{closeDrawer}}"></div>
+  <div class="vl-drawer" role="dialog" aria-modal="true" aria-label="Filtros">
+    <div class="vl-drawer__head"><p class="vl-h3">Filtros</p><button class="vl-icon-btn" type="button" aria-label="Cerrar filtros" onClick="{{closeDrawer}}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="vl-drawer__body"><details class="vl-filter" open="open"><summary>Marca <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><div class="vl-filter__body">
+        <sc-for list="{{brandF}}" as="f" hint-placeholder-count="4"><label class="vl-check"><span><input type="checkbox" checked="{{f.on}}" onChange="{{f.toggle}}">{{f.label}}</span><small>{{f.n}}</small></label></sc-for>
+      </div></details>
+      <details class="vl-filter" open="open"><summary>Género <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><div class="vl-filter__body">
+        <sc-for list="{{genderF}}" as="f" hint-placeholder-count="4"><label class="vl-check"><span><input type="checkbox" checked="{{f.on}}" onChange="{{f.toggle}}">{{f.label}}</span><small>{{f.n}}</small></label></sc-for>
+      </div></details>
+      <details class="vl-filter" open="open"><summary>Precio <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><div class="vl-filter__body">
+        <div class="vl-range"><label class="vl-sr" for="pmin">Precio mínimo</label><input id="pmin" class="vl-input" value="Q 0"><span class="vl-meta">a</span><label class="vl-sr" for="pmax">Precio máximo</label><input id="pmax" class="vl-input" value="Q 54,000"><div class="vl-range__track"><span></span></div></div>
+        <div class="vl-row" style="gap: .4rem"><button class="vl-chip" type="button" aria-pressed="{{priceU5}}" onClick="{{togglePrice}}">Menos de Q5,000</button></div>
+      </div></details>
+      <details class="vl-filter"><summary>Categoría <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><div class="vl-filter__body">
+        <sc-for list="{{catF}}" as="f" hint-placeholder-count="4"><label class="vl-check"><span><input type="checkbox" checked="{{f.on}}" onChange="{{f.toggle}}">{{f.label}}</span><small>{{f.n}}</small></label></sc-for>
+      </div></details>
+      <details class="vl-filter"><summary>Diámetro · Movimiento · Material <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><div class="vl-filter__body"><p class="vl-filter__future">Filtros listos para activarse cuando el catálogo tenga especificaciones por referencia.</p></div></details></div>
+    <div class="vl-drawer__foot"><button class="vl-btn vl-btn--secondary" type="button" onClick="{{clearAll}}">Limpiar</button><button class="vl-btn" type="button" onClick="{{closeDrawer}}">Ver {{count}} relojes</button></div>
+  </div>
+</sc-if>
+</main>
+<dc-import name="Footer" hint-size="100%,620px"></dc-import>
+<div class="vl-dock" data-vl-block="dock-movil">
+  <a class="vl-chat-bubble" href="ChatMobile.dc.html" aria-label="Abrir asistente virtual Villeda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5Z"/><path d="M8.5 10h.01M12 10h.01M15.5 10h.01" stroke-width="2.2" stroke-linecap="round"/></svg></a>
+  <nav class="vl-dock__bar vl-on-dark" aria-label="Acciones rápidas">
+    <a class="vl-btn vl-btn--light vl-btn--sm" href="Agendar.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="1"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>Agendar visita</a>
+    <a class="vl-btn vl-btn--ghost vl-btn--sm" href="https://wa.me/50253444405?text=Hola%2C%20vengo%20del%20sitio%20web%20de%20Villeda%20y%20me%20gustar%C3%ADa%20recibir%20asesor%C3%ADa."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4.5 19.5 5.6 16A7.8 7.8 0 1 1 8.3 18.6l-3.8.9Z"/><path d="M9.3 8.8c.2 2.6 2.4 5 5.2 5.6l1-1.2-1.6-.9-.8.7c-1-.4-2-1.4-2.4-2.4l.7-.8-.9-1.6-1.2.6Z"/></svg>WhatsApp</a>
+  </nav>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 4000}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { q: 'long', brands: {}, genders: {}, cats: {}, u5: false, sort: 'rel', wish: {}, drawer: false };
+  }
+  renderVals() {
+    const D = [{"id": "rw1", "brand": "Raymond Weil", "title": "Clásico dorado", "ref": "2239-PC5-00509", "price": 20894, "g": "hombre", "img": "/_blob/8e667f6ed1a7605c21c0a7fe6c1ff660", "alt": "Reloj de caja dorada con esfera marfil", "cat": "Clásicos", "badge": "Nuevo", "bcls": "vl-badge--new"}, {"id": "rw2", "brand": "Raymond Weil", "title": "Automático esfera azul", "ref": "7741-SC7-52021", "price": 53940, "g": "hombre", "img": "/_blob/18761f023c5ec82c5587a03fe963e734", "alt": "Reloj de acero con esfera azul", "cat": "Automáticos", "badge": "Pruébalo en tienda", "bcls": "vl-badge--instore"}, {"id": "rw3", "brand": "Raymond Weil", "title": "Dama esfera verde", "ref": "5485-STP-00300", "price": 10985, "g": "mujer", "img": "/_blob/f878b94adc4344c004b32032bafa037d", "alt": "Reloj de acero con esfera verde", "cat": "Clásicos", "badge": "Pruébalo en tienda", "bcls": "vl-badge--instore"}, {"id": "ve1", "brand": "Versace", "title": "Oro rosa esfera negra", "ref": "VE2R00822", "price": 32817, "g": "mujer", "img": "/_blob/e3f6a47c89686b06b1c193d77a4dc166", "alt": "Reloj oro rosa con esfera negra", "cat": "Moda", "badge": "Pruébalo en tienda", "bcls": "vl-badge--instore"}, {"id": "ve2", "brand": "Versace", "title": "Cronógrafo negro", "ref": "VE8F00524", "price": 19210, "g": "hombre", "img": "/_blob/1340741b6b1e6289f9e5ea691d2f5f3c", "alt": "Reloj cronógrafo negro", "cat": "Cronógrafos", "badge": "Pruébalo en tienda", "bcls": "vl-badge--instore"}, {"id": "ve3", "brand": "Versace", "title": "Dama acero y oro rosa", "ref": "VE6G00823", "price": 5594, "g": "mujer", "img": "/_blob/e3f6a47c89686b06b1c193d77a4dc166", "alt": "Reloj de dama oro rosa", "cat": "Moda", "badge": "Compra en línea", "bcls": "vl-badge--online"}, {"id": "lo1", "brand": "Longines", "title": "HydroConquest 41 mm", "ref": "L3.781.4.96.6", "price": 21450, "g": "hombre", "img": "/_blob/18761f023c5ec82c5587a03fe963e734", "alt": "Reloj Longines de acero con esfera azul", "cat": "Deportivos", "badge": "Pruébalo en tienda", "bcls": "vl-badge--instore"}, {"id": "ti1", "brand": "Tissot", "title": "Chrono XL Classic", "ref": "T116.617.36.051.00", "price": 6980, "g": "hombre", "img": "/_blob/1340741b6b1e6289f9e5ea691d2f5f3c", "alt": "Reloj cronógrafo negro con correa de cuero", "cat": "Cronógrafos", "badge": "Compra en línea", "bcls": "vl-badge--online"}, {"id": "mo1", "brand": "Movado", "title": "Museum Classic", "ref": "0607320", "price": 8450, "g": "mujer", "img": "/_blob/e3f6a47c89686b06b1c193d77a4dc166", "alt": "Reloj Movado oro rosa", "cat": "Clásicos", "badge": "Compra en línea", "bcls": "vl-badge--online"}, {"id": "sk1", "brand": "Skagen", "title": "Signatur", "ref": "SKW6851", "price": 2250, "g": "hombre", "img": "/_blob/f878b94adc4344c004b32032bafa037d", "alt": "Reloj Skagen de acero con esfera verde", "cat": "Minimalistas", "badge": "Compra en línea", "bcls": "vl-badge--online"}, {"id": "fo1", "brand": "Fossil", "title": "Neutra Chronograph", "ref": "FS5380", "price": 1690, "g": "hombre", "img": "/_blob/bab8f77a8092ee80cfbf9b8c397acb51", "alt": "Reloj Fossil cronógrafo con esfera crema", "cat": "Cronógrafos", "badge": "Compra en línea", "bcls": "vl-badge--online"}, {"id": "gu1", "brand": "Guess", "title": "Dama acero dorado", "ref": "[Referencia]", "price": 1950, "g": "mujer", "img": "/_blob/8e667f6ed1a7605c21c0a7fe6c1ff660", "alt": "Reloj de dama dorado", "cat": "Moda", "badge": "Compra en línea", "bcls": "vl-badge--online"}];
+    const s = this.state, set = (o) => this.setState(o);
+    const fmt = (n) => n.toLocaleString('en-US', { minimumFractionDigits: 2 });
+    const tog = (key, v) => set({ [key]: { ...s[key], [v]: !s[key][v] } });
+    const on = (o) => Object.keys(o).filter((k) => o[k]);
+    const B = on(s.brands), G = on(s.genders), C = on(s.cats);
+    let list = D.filter((p) => (!B.length || B.includes(p.brand)) && (!G.length || G.includes(p.g)) && (!C.length || C.includes(p.cat)) && (!s.u5 || p.price < 5000));
+    if (s.sort === 'asc') list = [...list].sort((a, b) => a.price - b.price);
+    if (s.sort === 'desc') list = [...list].sort((a, b) => b.price - a.price);
+    const items = list.map((p) => ({ ...p, priceFmt: fmt(p.price), bclass: 'vl-badge ' + p.bcls, wished: s.wish[p.id] ? 'true' : 'false', toggleWish: () => set({ wish: { ...s.wish, [p.id]: !s.wish[p.id] } }) }));
+    const count = (k, v) => String(D.filter((p) => p[k] === v).length);
+    const uniq = (k) => [...new Set(D.map((p) => p[k]))];
+    const ql = s.q.trim().toLowerCase();
+    const suggest = ql.length >= 2 ? D.filter((p) => (p.brand + ' ' + p.title + ' ' + p.ref).toLowerCase().includes(ql)).slice(0, 4).map((p) => ({ ...p, priceFmt: fmt(p.price) })) : [];
+    const chips = [
+      ...B.map((b) => ({ label: b, remove: () => tog('brands', b) })),
+      ...G.map((g) => ({ label: g === 'hombre' ? 'Hombre' : 'Mujer', remove: () => tog('genders', g) })),
+      ...C.map((c) => ({ label: c, remove: () => tog('cats', c) })),
+      ...(s.u5 ? [{ label: 'Menos de Q5,000', remove: () => set({ u5: false }) }] : [])
+    ];
+    return {
+      q: s.q, hasQ: s.q.length > 0, onQ: (e) => set({ q: e.target.value }), clearQ: () => set({ q: '' }),
+      showSuggest: suggest.length > 0, suggest,
+      brandF: uniq('brand').map((b) => ({ label: b, n: count('brand', b), on: !!s.brands[b], toggle: () => tog('brands', b) })),
+      genderF: [['hombre', 'Hombre'], ['mujer', 'Mujer']].map(([v, l]) => ({ label: l, n: count('g', v), on: !!s.genders[v], toggle: () => tog('genders', v) })),
+      catF: uniq('cat').map((c) => ({ label: c, n: count('cat', c), on: !!s.cats[c], toggle: () => tog('cats', c) })),
+      priceU5: s.u5 ? 'true' : 'false', togglePrice: () => set({ u5: !s.u5 }),
+      onSort: (e) => set({ sort: e.target.value }),
+      count: String(items.length), empty: items.length === 0,
+      first: items.slice(0, 6), rest: items.slice(6),
+      activeChips: chips, hasActive: chips.length > 0, activeCount: String(chips.length),
+      clearAll: () => set({ brands: {}, genders: {}, cats: {}, u5: false }),
+      drawer: s.drawer, openDrawer: () => set({ drawer: true }), closeDrawer: () => set({ drawer: false })
+    };
+  }
+}
+</script>
+</body>
+</html>

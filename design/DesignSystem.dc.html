@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="es-GT">
+<head>
+<meta charset="utf-8">
+<title>Sistema de diseño — Joyerías Villeda</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/1ce67bdde6c672cd998188e0737fca01">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&amp;family=Jost:wght@400;500&amp;family=Manrope:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0;background:#FAF6F1}
+a{color:#8A6544}a:hover{color:#5E452E}
+.ds{padding:0 0 120px}
+.ds-top{background:#302E29;color:#FAF6F1;padding:72px 0 64px}
+.ds-top__row{display:flex;justify-content:space-between;align-items:end;gap:2rem;flex-wrap:wrap}
+.ds-sec{padding-top:96px}
+.ds-sec__head{display:grid;grid-template-columns:220px 1fr;gap:2rem;align-items:baseline;padding-bottom:1.5rem;margin-bottom:2.5rem;border-bottom:1px solid var(--vl-line-light)}
+.ds-sec__num{font-family:var(--wp--preset--font-family--jost);font-size:.75rem;letter-spacing:.24em;color:#8A6544}
+.ds-swatches{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1rem}
+.ds-swatch{border:1px solid var(--vl-line-light);background:#fff}
+.ds-swatch__chip{height:120px;display:flex;align-items:end;padding:10px;font-family:var(--wp--preset--font-family--cormorant);font-size:1.75rem}
+.ds-swatch__info{padding:12px;display:grid;gap:2px;font-size:.8125rem}
+.ds-swatch__info b{font-weight:600}
+.ds-swatch__info code{font-size:.75rem;color:#6B655C}
+.ds-type{display:grid;gap:0}
+.ds-type__row{display:grid;grid-template-columns:220px 1fr;gap:2rem;align-items:baseline;padding-block:1.25rem;border-bottom:1px solid var(--vl-line-light)}
+.ds-type__row code,.ds-mono{font-family:ui-monospace,Menlo,monospace;font-size:.75rem;color:#6B655C;line-height:1.5}
+.ds-space{display:grid;gap:.75rem}
+.ds-space__row{display:grid;grid-template-columns:220px 1fr;gap:2rem;align-items:center}
+.ds-space__bar{height:16px;background:linear-gradient(90deg,#E9BF98,#C99A6E)}
+.ds-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:24px;height:140px;padding:0 56px;background:#fff;border:1px solid var(--vl-line-light)}
+.ds-grid span{background:color-mix(in srgb,#E9BF98 30%,transparent);border-inline:1px solid color-mix(in srgb,#C99A6E 45%,transparent)}
+.ds-row{display:flex;flex-wrap:wrap;gap:1.25rem;align-items:center}
+.ds-panel{padding:2.5rem;border:1px solid var(--vl-line-light);background:#fff;display:grid;gap:1.5rem}
+.ds-panel--dark{background:#302E29;color:#FAF6F1;border-color:transparent}
+.ds-states{display:grid;grid-template-columns:160px repeat(5,minmax(0,1fr));gap:1rem 1.25rem;align-items:center}
+.ds-states > small{font-family:var(--wp--preset--font-family--jost);font-size:.6875rem;letter-spacing:.2em;text-transform:uppercase;color:#6B655C}
+.ds-hover::before{transform:scaleX(1) !important}
+.vl-btn--secondary.ds-hover{color:#FAF6F1}
+.vl-btn--ghost.ds-hover{color:#302E29;border-color:#E9BF98}
+.ds-focus{outline:2px solid #8A6544;outline-offset:3px}
+.vl-on-dark .ds-focus{outline-color:#E9BF98}
+.ds-active{transform:scale(.98)}
+.ds-forms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.5rem}
+.ds-input-focus{border-color:#8A6544;box-shadow:0 0 0 3px color-mix(in srgb,#E9BF98 45%,transparent)}
+.ds-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.5rem}
+.ds-card-hover .vl-product-card__img--main{opacity:0}
+.ds-card-hover .vl-product-card__img--alt{opacity:1;transform:scale(1.12) rotate(-4deg)}
+.ds-card-hover .vl-product-card__quick{opacity:1;transform:none}
+.ds-soldout .vl-product-card__media img{filter:grayscale(.7);opacity:.55}
+.ds-icons{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:1rem}
+.ds-icon{display:grid;justify-items:center;gap:.6rem;padding:1.25rem .5rem;border:1px solid var(--vl-line-light);background:#fff;font-size:.75rem;color:#6B655C}
+.ds-icon svg{width:26px;height:26px;color:#302E29}
+.ds-motion{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.25rem}
+.ds-motion__demo{height:160px;display:grid;place-items:center;background:#302E29;overflow:hidden;position:relative}
+.ds-motion__dial{width:96px;height:96px;border-radius:50%;border:1px solid #E9BF98;position:relative}
+.ds-motion__dial i{position:absolute;left:50%;top:8px;width:1px;height:40px;background:#E9BF98;transform-origin:50% 40px;animation:vl-tick 6s linear infinite}
+.ds-motion__line{overflow:hidden;font-family:var(--wp--preset--font-family--cormorant);font-size:2.25rem;color:#FAF6F1}
+.ds-motion__line span{display:block;animation:ds-loop-up 3.2s var(--wp--custom--ease--lux) infinite}
+@keyframes ds-loop-up{0%{transform:translateY(110%)}30%,75%{transform:none}100%{transform:translateY(-110%)} }
+.ds-motion__mask{width:120px;height:120px;background:linear-gradient(135deg,#E9BF98,#8A6544);animation:ds-mask 3.2s var(--wp--custom--ease--lux) infinite}
+@keyframes ds-mask{0%{clip-path:inset(30% 30% 30% 30%);transform:scale(1.15)}40%,80%{clip-path:inset(0);transform:none}100%{clip-path:inset(0 0 100% 0)} }
+.ds-motion__track{display:flex;gap:2rem;width:max-content;animation:vl-marquee 10s linear infinite;font-family:var(--wp--preset--font-family--cormorant);letter-spacing:.14em;color:#E9BF98;font-size:1.25rem;text-transform:uppercase}
+.ds-tokens{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.5rem}
+.ds-table{width:100%;border-collapse:collapse;font-size:.875rem}
+.ds-table th,.ds-table td{text-align:left;padding:.65rem .5rem;border-bottom:1px solid var(--vl-line-light);vertical-align:top}
+.ds-table th{font-family:var(--wp--preset--font-family--jost);font-size:.6875rem;letter-spacing:.2em;text-transform:uppercase;color:#6B655C;font-weight:500}
+.ds-code{margin:0;background:#1F1D1A;color:#E4D2C2;padding:2rem;font:12.5px/1.65 ui-monospace,Menlo,monospace;overflow:auto;max-height:none;white-space:pre}
+.ds-code b{color:#E9BF98;font-weight:400}
+</style>
+</helmet>
+
+<div class="vl-site ds">
+
+<header class="ds-top vl-on-dark">
+  <div class="vl-container vl-container--wide ds-top__row">
+    <div style="display: grid; gap: 1.25rem">
+      <img src="/_blob/260bc889b8046514c68ffc8ecf777c0f" alt="Villeda Joyerías" style="height: 64px; width: auto">
+      <h1 class="vl-h1">Sistema de diseño <em>v1</em></h1>
+    </div>
+    <p class="vl-lead" style="max-width: 52ch">Lujo clásico y cálido con ejecución contemporánea. Cada token tiene un preset equivalente en theme.json y una variable --wp--preset--*; cada componente usa BEM con prefijo .vl- y se convierte en un bloque de Gutenberg.</p>
+  </div>
+</header>
+
+<div class="vl-container vl-container--wide">
+
+<!-- 01 Color -->
+<section class="ds-sec" aria-labelledby="ds-color">
+  <div class="ds-sec__head"><span class="ds-sec__num">01 · COLOR</span><h2 id="ds-color" class="vl-h2">Paleta</h2></div>
+  <div class="ds-swatches">
+    <div class="ds-swatch"><div class="ds-swatch__chip" style="background: #302E29; color: #E9BF98">Aa</div><div class="ds-swatch__info"><b>Carbón cálido</b><code>carbon · #302E29</code><span>Header, footer, premium</span></div></div>
+    <div class="ds-swatch"><div class="ds-swatch__chip" style="background: #1F1D1A; color: #E9BF98">Aa</div><div class="ds-swatch__info"><b>Carbón profundo</b><code>carbon-deep · #1F1D1A</code><span>Footer, código, sombras</span></div></div>
+    <div class="ds-swatch"><div class="ds-swatch__chip" style="background: #E9BF98; color: #302E29">Aa</div><div class="ds-swatch__info"><b>Dorado champaña</b><code>champagne · #E9BF98</code><span>Acento sobre oscuro · 8.0:1</span></div></div>
+    <div class="ds-swatch"><div class="ds-swatch__chip" style="background: #C99A6E; color: #302E29">Aa</div><div class="ds-swatch__info"><b>Dorado</b><code>gold · #C99A6E</code><span>Bordes, íconos, degradado</span></div></div>
+    <div class="ds-swatch"><div class="ds-swatch__chip" style="background: #8A6544; color: #FFFFFF">Aa</div><div class="ds-swatch__info"><b>Dorado profundo</b><code>gold-deep · #8A6544</code><span>Botón / texto · 4.8:1 sobre marfil</span></div></div>
+    <div class="ds-swatch"><div class="ds-swatch__chip" style="background: linear-gradient(135deg, #E9BF98, #C99A6E); color: #302E29">Aa</div><div class="ds-swatch__info"><b>Degradado champaña</b><code>gradient · champagne</code><span>Solo detalles y bordes</span></div></div>
+    <div class="ds-swatch"><div class="ds-swatch__chip" style="background: #E4D2C2; color: #302E29">Aa</div><div class="ds-swatch__info"><b>Arena</b><code>sand · #E4D2C2</code><span>Bandas y tarjetas</span></div></div>
+    <div class="ds-swatch"><div class="ds-swatch__chip" style="background: #CFBFB0; color: #302E29">Aa</div><div class="ds-swatch__info"><b>Arena tostado</b><code>sand-dark · #CFBFB0</code><span>Bordes cálidos, hover</span></div></div>
+    <div class="ds-swatch"><div class="ds-swatch__chip" style="background: #FAF6F1; color: #302E29; border-bottom: 1px solid rgba(48,46,41,.1)">Aa</div><div class="ds-swatch__info"><b>Marfil</b><code>ivory · #FAF6F1</code><span>Fondo principal</span></div></div>
+    <div class="ds-swatch"><div class="ds-swatch__chip" style="background: #FFFFFF; color: #302E29; border-bottom: 1px solid rgba(48,46,41,.1)">Aa</div><div class="ds-swatch__info"><b>Blanco</b><code>white · #FFFFFF</code><span>Inputs, paneles</span></div></div>
+    <div class="ds-swatch"><div class="ds-swatch__chip" style="background: #22201C; color: #FAF6F1">Aa</div><div class="ds-swatch__info"><b>Tinta</b><code>ink · #22201C</code><span>Texto principal · 15.6:1</span></div></div>
+    <div class="ds-swatch"><div class="ds-swatch__chip" style="background: #6B655C; color: #FAF6F1">Aa</div><div class="ds-swatch__info"><b>Gris cálido</b><code>stone · #6B655C</code><span>Texto secundario · 5.3:1</span></div></div>
+  </div>
+  <p class="vl-meta" style="margin-top: 1.25rem">El dorado profundo pasó de #9A7350 (3.9:1, no cumple AA en texto) a #8A6544 (4.8:1 sobre marfil, 5.2:1 con texto blanco). Variaciones con color-mix(): --vl-gold-tint, --vl-gold-hover, --vl-line-light, --vl-line-dark.</p>
+</section>
+
+<!-- 02 Tipografía -->
+<section class="ds-sec" aria-labelledby="ds-type">
+  <div class="ds-sec__head"><span class="ds-sec__num">02 · TIPOGRAFÍA</span><h2 id="ds-type" class="vl-h2">Cormorant Garamond, Manrope y Jost</h2></div>
+  <div class="ds-type">
+    <div class="ds-type__row"><code>.vl-display<br>font-size--display<br>clamp(3.1rem … 7.25rem)</code><p class="vl-display">Ochenta años <em>contando</em></p></div>
+    <div class="ds-type__row"><code>.vl-h1 · xxl<br>clamp(2.6rem … 4.75rem)</code><p class="vl-h1">Para el sí, <em>y para siempre</em></p></div>
+    <div class="ds-type__row"><code>.vl-h2 · xl<br>clamp(2rem … 3.25rem)</code><p class="vl-h2">Relojes destacados</p></div>
+    <div class="ds-type__row"><code>.vl-h3 · lg<br>clamp(1.5rem … 2rem)</code><p class="vl-h3">Te esperamos en persona</p></div>
+    <div class="ds-type__row"><code>.vl-h4 · md · Cormorant 600</code><p class="vl-h4">Garantía en cada pieza</p></div>
+    <div class="ds-type__row"><code>.vl-lead · Manrope 400 · md</code><p class="vl-lead">Reserva la pieza que te gustó y la tendremos lista en la tienda que elijas, con un asesor dedicado.</p></div>
+    <div class="ds-type__row"><code>body · Manrope 400 · 16/1.6</code><p>Relojería suiza, oro y diamantes elegidos con el mismo cuidado de siempre. Texto de interfaz, formularios y descripciones.</p></div>
+    <div class="ds-type__row"><code>.vl-eyebrow · Jost 500<br>12px · tracking .26em</code><p class="vl-eyebrow vl-eyebrow--rule">Selección Villeda</p></div>
+    <div class="ds-type__row"><code>Menú · Cormorant 600<br>mayúsculas · tracking .2em</code><p style="font-family: var(--wp--preset--font-family--cormorant); font-weight: 600; letter-spacing: .2em; text-transform: uppercase; display: flex; gap: 2.5rem">Relojes <span>Joyería</span> <span>Boda</span> <span>Tiendas</span> <span>Historia</span></p></div>
+    <div class="ds-type__row"><code>.vl-price · tabular-nums</code><p class="vl-price" style="font-size: 1.5rem">Q 20,894.00 <span style="color: #6B655C">· Q 5,490.00 · Q 54,100.00</span></p></div>
+  </div>
+</section>
+
+<!-- 03 Espaciado + grid -->
+<section class="ds-sec" aria-labelledby="ds-space">
+  <div class="ds-sec__head"><span class="ds-sec__num">03 · ESPACIO Y GRID</span><h2 id="ds-space" class="vl-h2">Escala fluida y retícula</h2></div>
+  <div class="ds-space">
+    <div class="ds-space__row"><code class="ds-mono">spacing--10 · 0.25rem</code><span class="ds-space__bar" style="width: 4px"></span></div>
+    <div class="ds-space__row"><code class="ds-mono">spacing--20 · 0.5rem</code><span class="ds-space__bar" style="width: 8px"></span></div>
+    <div class="ds-space__row"><code class="ds-mono">spacing--30 · 1rem</code><span class="ds-space__bar" style="width: 16px"></span></div>
+    <div class="ds-space__row"><code class="ds-mono">spacing--40 · 1.5rem</code><span class="ds-space__bar" style="width: 24px"></span></div>
+    <div class="ds-space__row"><code class="ds-mono">spacing--50 · clamp(2rem … 3rem)</code><span class="ds-space__bar" style="width: 48px"></span></div>
+    <div class="ds-space__row"><code class="ds-mono">spacing--60 · clamp(3rem … 5rem)</code><span class="ds-space__bar" style="width: 80px"></span></div>
+    <div class="ds-space__row"><code class="ds-mono">spacing--70 · clamp(4.5rem … 8rem)</code><span class="ds-space__bar" style="width: 128px"></span></div>
+    <div class="ds-space__row"><code class="ds-mono">spacing--80 · clamp(6rem … 11rem)</code><span class="ds-space__bar" style="width: 176px"></span></div>
+  </div>
+  <div style="margin-top: 2.5rem; display: grid; gap: .75rem">
+    <div class="ds-grid" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <p class="vl-meta">12 columnas · contenido 1240 px (contentSize) · ancho 1360 px (wideSize) · margen lateral clamp(1.25rem … 3.5rem) · gutter 24 px. Breakpoints por container query sobre .vl-site: 1080 px y 640 px; tarjetas con su propio contenedor (card).</p>
+  </div>
+</section>
+
+<!-- 04 Botones -->
+<section class="ds-sec" aria-labelledby="ds-btn">
+  <div class="ds-sec__head"><span class="ds-sec__num">04 · BOTONES</span><h2 id="ds-btn" class="vl-h2">Botones y estados</h2></div>
+  <div class="ds-panel">
+    <div class="ds-states">
+      <small></small><small>Default</small><small>Hover</small><small>Focus</small><small>Active</small><small>Disabled</small>
+      <small>Primario</small><a class="vl-btn" href="#">Agendar visita</a><a class="vl-btn ds-hover" href="#">Agendar visita</a><a class="vl-btn ds-focus" href="#">Agendar visita</a><a class="vl-btn ds-active ds-hover" href="#">Agendar visita</a><a class="vl-btn is-disabled" href="#">Agendar visita</a>
+      <small>Secundario</small><a class="vl-btn vl-btn--secondary" href="#">Ver todos</a><a class="vl-btn vl-btn--secondary ds-hover" href="#">Ver todos</a><a class="vl-btn vl-btn--secondary ds-focus" href="#">Ver todos</a><a class="vl-btn vl-btn--secondary ds-hover ds-active" href="#">Ver todos</a><a class="vl-btn vl-btn--secondary is-disabled" href="#">Ver todos</a>
+      <small>Link</small><a class="vl-link" href="#">Conoce más</a><a class="vl-link" href="#" style="background-size: 0 1px; gap: .9rem">Conoce más</a><a class="vl-link ds-focus" href="#">Conoce más</a><a class="vl-link" href="#">Conoce más</a><a class="vl-link" href="#" style="opacity: .45">Conoce más</a>
+    </div>
+  </div>
+  <div class="ds-panel ds-panel--dark vl-on-dark" style="margin-top: 1.25rem">
+    <div class="ds-states">
+      <small style="color: #CFBFB0">Claro / oscuro</small><a class="vl-btn vl-btn--light" href="#">Explorar</a><a class="vl-btn vl-btn--light ds-hover" href="#">Explorar</a><a class="vl-btn vl-btn--light ds-focus" href="#">Explorar</a><a class="vl-btn vl-btn--light ds-hover ds-active" href="#">Explorar</a><a class="vl-btn vl-btn--light is-disabled" href="#">Explorar</a>
+      <small style="color: #CFBFB0">Ghost</small><a class="vl-btn vl-btn--ghost" href="#">Agenda tu visita</a><a class="vl-btn vl-btn--ghost ds-hover" href="#">Agenda tu visita</a><a class="vl-btn vl-btn--ghost ds-focus" href="#">Agenda tu visita</a><a class="vl-btn vl-btn--ghost ds-hover ds-active" href="#">Agenda tu visita</a><a class="vl-btn vl-btn--ghost is-disabled" href="#">Agenda tu visita</a>
+    </div>
+  </div>
+  <div class="ds-row" style="margin-top: 1.5rem">
+    <a class="vl-btn" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>Agregar al carrito</a>
+    <a class="vl-btn vl-btn--secondary" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="1"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>Reservar para ver en tienda</a>
+    <a class="vl-btn vl-btn--whatsapp" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4.5 19.5 5.6 16A7.8 7.8 0 1 1 8.3 18.6l-3.8.9Z"/><path d="M9.3 8.8c.2 2.6 2.4 5 5.2 5.6l1-1.2-1.6-.9-.8.7c-1-.4-2-1.4-2.4-2.4l.7-.8-.9-1.6-1.2.6Z"/></svg>Consultar por WhatsApp</a>
+    <a class="vl-btn vl-btn--sm" href="#">Pequeño · 44 px</a>
+    <button class="vl-icon-btn" type="button" aria-label="Lista de deseos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.1A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7.5 2.3C19.5 15.4 12 20 12 20Z"/></svg></button>
+    <a class="vl-icon-btn" href="#" aria-label="Carrito, 2 productos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg><span class="vl-count">2</span></a>
+  </div>
+  <p class="vl-meta" style="margin-top: 1rem">Alto mínimo 52 px (44 px en pequeño). Hover: relleno que barre de izquierda a derecha en 450 ms con ease-lux. En ficha de producto, “Agregar al carrito” y “Reservar para ver en tienda” comparten tamaño y peso.</p>
+</section>
+
+<!-- 05 Formularios, chips, badges -->
+<section class="ds-sec" aria-labelledby="ds-forms">
+  <div class="ds-sec__head"><span class="ds-sec__num">05 · FORMULARIOS</span><h2 id="ds-forms" class="vl-h2">Campos, chips y badges</h2></div>
+  <div class="ds-forms">
+    <div class="vl-field"><label class="vl-label" for="ds-1">Nombre completo</label><input id="ds-1" class="vl-input" type="text" placeholder="Ej. María López"><span class="vl-help">Default</span></div>
+    <div class="vl-field"><label class="vl-label" for="ds-2">Correo electrónico</label><input id="ds-2" class="vl-input ds-input-focus" type="email" value="maria@correo.com"><span class="vl-help">Focus</span></div>
+    <div class="vl-field is-error"><label class="vl-label" for="ds-3">Teléfono</label><input id="ds-3" class="vl-input" type="tel" value="5555"><span class="vl-help">Ingresa un número de 8 dígitos.</span></div>
+    <div class="vl-field"><label class="vl-label" for="ds-4">Tienda</label><select id="ds-4" class="vl-select"><option>[Sucursal Zona 10]</option><option>[Sucursal Centro Comercial]</option></select></div>
+    <div class="vl-field"><span class="vl-label">Preferencias</span><label class="vl-check"><input type="checkbox" checked="checked">Quiero recibir novedades</label></div>
+    <div class="ds-panel ds-panel--dark vl-on-dark" style="padding: 1.5rem"><div class="vl-field"><label class="vl-label" for="ds-6" style="color: #E9BF98">Newsletter</label><input id="ds-6" class="vl-input vl-input--underline" type="email" placeholder="tu@correo.com"></div></div>
+  </div>
+  <div class="ds-row" style="margin-top: 2rem">
+    <button class="vl-chip" type="button" aria-pressed="true">Para ella</button><button class="vl-chip" type="button" aria-pressed="false">Para él</button><button class="vl-chip" type="button" aria-pressed="false">Menos de Q5,000</button>
+    <button class="vl-chip" type="button" aria-pressed="false">Longines <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="ds-row" style="margin-top: 1.5rem">
+    <span class="vl-badge vl-badge--new">Nuevo</span><span class="vl-badge vl-badge--online">Compra en línea</span><span class="vl-badge vl-badge--instore">Pruébalo en tienda</span><span class="vl-badge vl-badge--stock">En existencia</span><span class="vl-badge vl-badge--low">Últimas piezas</span><span class="vl-badge vl-badge--soldout">Agotado</span><span class="vl-badge vl-badge--open">Abierto ahora</span>
+  </div>
+</section>
+
+<!-- 06 Tarjeta de producto -->
+<section class="ds-sec" aria-labelledby="ds-card">
+  <div class="ds-sec__head"><span class="ds-sec__num">06 · PRODUCTO</span><h2 id="ds-card" class="vl-h2">Tarjeta de producto (loop de WooCommerce)</h2></div>
+  <ul class="ds-cards products">
+    <li class="vl-product-card product"><div class="vl-product-card__media"><a class="woocommerce-LoopProduct-link" href="#"><img class="vl-product-card__img--main" src="/_blob/18761f023c5ec82c5587a03fe963e734" alt="Reloj Longines de acero con esfera azul"><img class="vl-product-card__img--alt" src="/_blob/18761f023c5ec82c5587a03fe963e734" alt=""></a><div class="vl-product-card__badges"><span class="vl-badge vl-badge--instore">Pruébalo en tienda</span></div><button class="vl-icon-btn vl-product-card__wish" type="button" aria-pressed="false" aria-label="Agregar a la lista de deseos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.1A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7.5 2.3C19.5 15.4 12 20 12 20Z"/></svg></button></div><div class="vl-product-card__body"><span class="vl-product-card__brand">Longines</span><h3 class="vl-product-card__title woocommerce-loop-product__title">HydroConquest 41 mm</h3><span class="vl-product-card__ref">Ref. L3.781.4.96.6</span><span class="price vl-price">Q 21,450.00</span><span class="vl-meta">Default</span></div></li>
+    <li class="vl-product-card product ds-card-hover"><div class="vl-product-card__media"><a class="woocommerce-LoopProduct-link" href="#"><img class="vl-product-card__img--main" src="/_blob/8e667f6ed1a7605c21c0a7fe6c1ff660" alt="Reloj Raymond Weil dorado"><img class="vl-product-card__img--alt" src="/_blob/8e667f6ed1a7605c21c0a7fe6c1ff660" alt=""></a><div class="vl-product-card__badges"><span class="vl-badge vl-badge--new">Nuevo</span></div><button class="vl-icon-btn vl-product-card__wish" type="button" aria-pressed="true" aria-label="Quitar de la lista de deseos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.1A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7.5 2.3C19.5 15.4 12 20 12 20Z"/></svg></button><button class="vl-product-card__quick" type="button">Vista rápida</button></div><div class="vl-product-card__body"><span class="vl-product-card__brand">Raymond Weil</span><h3 class="vl-product-card__title">Toccata Clásico</h3><span class="vl-product-card__ref">Ref. 2239-PC5-00509</span><span class="price vl-price">Q 9,850.00</span><span class="vl-meta">Hover · en lista de deseos</span></div></li>
+    <li class="vl-product-card product"><div class="vl-product-card__media"><a class="woocommerce-LoopProduct-link" href="#"><img class="vl-product-card__img--main" src="/_blob/f878b94adc4344c004b32032bafa037d" alt="Reloj Skagen con esfera verde"><img class="vl-product-card__img--alt" src="/_blob/f878b94adc4344c004b32032bafa037d" alt=""></a><div class="vl-product-card__badges"><span class="vl-badge vl-badge--online">Compra en línea</span></div><button class="vl-icon-btn vl-product-card__wish" type="button" aria-pressed="false" aria-label="Agregar a la lista de deseos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.1A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7.5 2.3C19.5 15.4 12 20 12 20Z"/></svg></button></div><div class="vl-product-card__body"><span class="vl-product-card__brand">Skagen</span><h3 class="vl-product-card__title">Signatur Verde</h3><span class="vl-product-card__ref">Ref. SKW6851</span><span class="price vl-price">Q 2,250.00</span><span class="vl-meta">Ticket bajo · compra directa</span></div></li>
+    <li class="vl-product-card product ds-soldout"><div class="vl-product-card__media"><a class="woocommerce-LoopProduct-link" href="#"><img class="vl-product-card__img--main" src="/_blob/e3f6a47c89686b06b1c193d77a4dc166" alt="Reloj Movado oro rosa"></a><div class="vl-product-card__badges"><span class="vl-badge vl-badge--soldout">Agotado</span></div></div><div class="vl-product-card__body"><span class="vl-product-card__brand">Movado</span><h3 class="vl-product-card__title">Museum Classic</h3><span class="vl-product-card__ref">Ref. 0607320</span><span class="price vl-price">Q 8,450.00</span><a class="vl-link" href="#">Avísame cuando llegue</a></div></li>
+  </ul>
+  <div class="ds-row" style="margin-top: 2rem; gap: 1.5rem; align-items: start">
+    <div style="flex: 1 1 280px; display: grid; gap: .75rem"><div class="vl-skeleton" style="aspect-ratio: 1"></div><div class="vl-skeleton" style="height: 12px; width: 40%"></div><div class="vl-skeleton" style="height: 18px; width: 80%"></div><div class="vl-skeleton" style="height: 14px; width: 30%"></div><span class="vl-meta">Skeleton de carga</span></div>
+    <p class="vl-meta" style="flex: 2 1 400px">Estructura: li.product › a.woocommerce-LoopProduct-link › img (1:1) · h3.woocommerce-loop-product__title · span.price › .woocommerce-Price-amount. Badges, corazón y “Vista rápida” se agregan con hooks (woocommerce_before_shop_loop_item_title). Hover: segunda imagen + zoom lento 1.4 s; la tarjeta usa container query propia para escalar el título.</p>
+  </div>
+</section>
+
+<!-- 07 Íconos -->
+<section class="ds-sec" aria-labelledby="ds-icons">
+  <div class="ds-sec__head"><span class="ds-sec__num">07 · ICONOGRAFÍA</span><h2 id="ds-icons" class="vl-h2">Íconos lineales 1.4 px · 24 × 24</h2></div>
+  <div class="ds-icons">
+    <div class="ds-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>buscar</div>
+    <div class="ds-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.6 4-5.2 7.5-5.2s6.3 1.6 7.5 5.2"/></svg>cuenta</div>
+    <div class="ds-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.1A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7.5 2.3C19.5 15.4 12 20 12 20Z"/></svg>deseos</div>
+    <div class="ds-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>carrito</div>
+    <div class="ds-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="1"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>cita</div>
+    <div class="ds-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4.5 19.5 5.6 16A7.8 7.8 0 1 1 8.3 18.6l-3.8.9Z"/><path d="M9.3 8.8c.2 2.6 2.4 5 5.2 5.6l1-1.2-1.6-.9-.8.7c-1-.4-2-1.4-2.4-2.4l.7-.8-.9-1.6-1.2.6Z"/></svg>whatsapp</div>
+    <div class="ds-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5Z"/></svg>asistente</div>
+    <div class="ds-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/></svg>tienda</div>
+    <div class="ds-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 3.5 5 6v5.5c0 4.4 3 7.6 7 9 4-1.4 7-4.6 7-9V6l-7-2.5Z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg>garantía</div>
+    <div class="ds-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="10" r="5.5"/><path d="m9.5 14.5-1.5 6 4-2 4 2-1.5-6"/></svg>autenticidad</div>
+    <div class="ds-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg>servicio</div>
+    <div class="ds-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M3 8h11v8H3zM14 11h4l3 3v2h-7z"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="17" cy="17.5" r="1.6"/></svg>envío</div>
+    <div class="ds-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg>menú</div>
+    <div class="ds-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>cerrar</div>
+    <div class="ds-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>flecha</div>
+    <div class="ds-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>filtros</div>
+  </div>
+</section>
+
+<!-- 08 Movimiento -->
+<section class="ds-sec" aria-labelledby="ds-motion">
+  <div class="ds-sec__head"><span class="ds-sec__num">08 · MOVIMIENTO</span><h2 id="ds-motion" class="vl-h2">Lento, preciso, sin rebotes</h2></div>
+  <div class="ds-motion">
+    <div style="display: grid; gap: .75rem"><div class="ds-motion__demo"><div class="ds-motion__line"><span>Ochenta años</span></div></div><span class="vl-meta">Split text por líneas · 1400 ms · ease-lux · stagger 120 ms</span></div>
+    <div style="display: grid; gap: .75rem"><div class="ds-motion__demo"><div class="ds-motion__mask"></div></div><span class="vl-meta">Máscara clip-path de recortada a completa · scroll-driven</span></div>
+    <div style="display: grid; gap: .75rem"><div class="ds-motion__demo"><div class="ds-motion__dial"><i></i></div></div><span class="vl-meta">Manecillas y bisel girando · linear · infinito</span></div>
+    <div style="display: grid; gap: .75rem"><div class="ds-motion__demo"><div class="ds-motion__track"><span>Longines</span><span>Tissot</span><span>Movado</span><span>Skagen</span><span>Longines</span><span>Tissot</span><span>Movado</span><span>Skagen</span></div></div><span class="vl-meta">Carrusel infinito de marcas · se pausa al hover</span></div>
+  </div>
+  <div class="ds-tokens" style="margin-top: 2rem">
+    <table class="ds-table"><thead><tr><th>Token</th><th>Valor</th><th>Uso</th></tr></thead><tbody>
+      <tr><td><code class="ds-mono">--wp--custom--duration--fast</code></td><td>200 ms</td><td>Color, hover de íconos</td></tr>
+      <tr><td><code class="ds-mono">--wp--custom--duration--base</code></td><td>450 ms</td><td>Botones, tabs, subrayados</td></tr>
+      <tr><td><code class="ds-mono">--wp--custom--duration--slow</code></td><td>900 ms</td><td>Mega menú, header sólido</td></tr>
+      <tr><td><code class="ds-mono">--wp--custom--duration--lux</code></td><td>1400 ms</td><td>Hero, zoom de imágenes</td></tr>
+    </tbody></table>
+    <table class="ds-table"><thead><tr><th>Easing</th><th>Curva</th><th>Uso</th></tr></thead><tbody>
+      <tr><td><code class="ds-mono">--wp--custom--ease--out</code></td><td>cubic-bezier(.22,1,.36,1)</td><td>Entradas y revelados</td></tr>
+      <tr><td><code class="ds-mono">--wp--custom--ease--in-out</code></td><td>cubic-bezier(.65,0,.35,1)</td><td>Respiración, loops</td></tr>
+      <tr><td><code class="ds-mono">--wp--custom--ease--lux</code></td><td>cubic-bezier(.76,0,.24,1)</td><td>Máscaras, rellenos, split text</td></tr>
+      <tr><td colspan="3" class="vl-meta">Solo transform y opacity (clip-path en máscaras). prefers-reduced-motion desactiva todo; en mobile se omiten parallax y cursor personalizado.</td></tr>
+    </tbody></table>
+  </div>
+</section>
+
+<!-- 09 theme.json -->
+<section class="ds-sec" aria-labelledby="ds-json">
+  <div class="ds-sec__head"><span class="ds-sec__num">09 · THEME.JSON</span><h2 id="ds-json" class="vl-h2">Presets listos para copiar</h2></div>
+<pre class="ds-code">
+{
+  "$schema": "https://schemas.wp.org/trunk/theme.json",
+  "version": 3,
+  "settings": {
+    "appearanceTools": true,
+    "layout": { "contentSize": "1240px", "wideSize": "1360px" },
+    "color": {
+      "defaultPalette": false,
+      "palette": [
+        { "slug": "carbon",      "name": "Carbón cálido",   "color": "#302E29" },
+        { "slug": "carbon-deep", "name": "Carbón profundo", "color": "#1F1D1A" },
+        { "slug": "champagne",   "name": "Dorado champaña", "color": "#E9BF98" },
+        { "slug": "gold",        "name": "Dorado",          "color": "#C99A6E" },
+        { "slug": "gold-deep",   "name": "Dorado profundo", "color": "#8A6544" },
+        { "slug": "sand",        "name": "Arena",           "color": "#E4D2C2" },
+        { "slug": "sand-dark",   "name": "Arena tostado",   "color": "#CFBFB0" },
+        { "slug": "ivory",       "name": "Marfil",          "color": "#FAF6F1" },
+        { "slug": "white",       "name": "Blanco",          "color": "#FFFFFF" },
+        { "slug": "ink",         "name": "Tinta",           "color": "#22201C" },
+        { "slug": "stone",       "name": "Gris cálido",     "color": "#6B655C" },
+        { "slug": "success",     "name": "Disponible",      "color": "#3F6B4E" }
+      ],
+      "gradients": [
+        { "slug": "champagne", "name": "Champaña", "gradient": "linear-gradient(135deg,#E9BF98 0%,#C99A6E 100%)" }
+      ]
+    },
+    "typography": {
+      "fluid": true,
+      "fontFamilies": [
+        { "slug": "cormorant", "name": "Cormorant Garamond", "fontFamily": "\"Cormorant Garamond\", serif",
+          "fontFace": [ { "fontFamily": "Cormorant Garamond", "fontWeight": "400 600", "fontStyle": "normal", "src": [ "file:./assets/fonts/cormorant-garamond.woff2" ] },
+                        { "fontFamily": "Cormorant Garamond", "fontWeight": "400 500", "fontStyle": "italic", "src": [ "file:./assets/fonts/cormorant-garamond-italic.woff2" ] } ] },
+        { "slug": "manrope", "name": "Manrope", "fontFamily": "Manrope, system-ui, sans-serif",
+          "fontFace": [ { "fontFamily": "Manrope", "fontWeight": "400 600", "src": [ "file:./assets/fonts/manrope.woff2" ] } ] },
+        { "slug": "jost", "name": "Jost", "fontFamily": "Jost, Manrope, sans-serif",
+          "fontFace": [ { "fontFamily": "Jost", "fontWeight": "400 500", "src": [ "file:./assets/fonts/jost.woff2" ] } ] }
+      ],
+      "fontSizes": [
+        { "slug": "xs",      "name": "XS",      "size": "0.75rem",  "fluid": false },
+        { "slug": "sm",      "name": "S",       "size": "0.875rem", "fluid": false },
+        { "slug": "base",    "name": "Base",    "size": "1rem",     "fluid": false },
+        { "slug": "md",      "name": "M",       "size": "1.25rem",  "fluid": { "min": "1.0625rem", "max": "1.25rem" } },
+        { "slug": "lg",      "name": "L",       "size": "2rem",     "fluid": { "min": "1.5rem",    "max": "2rem" } },
+        { "slug": "xl",      "name": "XL",      "size": "3.25rem",  "fluid": { "min": "2rem",      "max": "3.25rem" } },
+        { "slug": "xxl",     "name": "XXL",     "size": "4.75rem",  "fluid": { "min": "2.6rem",    "max": "4.75rem" } },
+        { "slug": "display", "name": "Display", "size": "7.25rem",  "fluid": { "min": "3.1rem",    "max": "7.25rem" } }
+      ]
+    },
+    "spacing": {
+      "units": [ "px", "rem", "%", "vw" ],
+      "spacingSizes": [
+        { "slug": "10", "name": "1", "size": "0.25rem" },
+        { "slug": "20", "name": "2", "size": "0.5rem" },
+        { "slug": "30", "name": "3", "size": "1rem" },
+        { "slug": "40", "name": "4", "size": "1.5rem" },
+        { "slug": "50", "name": "5", "size": "clamp(2rem, 1.6rem + 1.4vw, 3rem)" },
+        { "slug": "60", "name": "6", "size": "clamp(3rem, 2.2rem + 3vw, 5rem)" },
+        { "slug": "70", "name": "7", "size": "clamp(4.5rem, 3rem + 5vw, 8rem)" },
+        { "slug": "80", "name": "8", "size": "clamp(6rem, 3.5rem + 8vw, 11rem)" }
+      ]
+    },
+    "custom": {
+      "radius":   { "none": "0", "sm": "2px", "pill": "999px" },
+      "line":     { "hair": "1px" },
+      "duration": { "fast": "200ms", "base": "450ms", "slow": "900ms", "lux": "1400ms" },
+      "ease":     { "out": "cubic-bezier(.22,1,.36,1)", "in-out": "cubic-bezier(.65,0,.35,1)", "lux": "cubic-bezier(.76,0,.24,1)" },
+      "layout":   { "gutter": "clamp(1.25rem, 0.5rem + 3vw, 3.5rem)" }
+    }
+  },
+  "styles": {
+    "color": { "background": "var(--wp--preset--color--ivory)", "text": "var(--wp--preset--color--ink)" },
+    "typography": { "fontFamily": "var(--wp--preset--font-family--manrope)", "fontSize": "var(--wp--preset--font-size--base)", "lineHeight": "1.6" },
+    "elements": {
+      "heading": { "typography": { "fontFamily": "var(--wp--preset--font-family--cormorant)", "fontWeight": "500", "lineHeight": "1.04" } },
+      "link":    { "color": { "text": "var(--wp--preset--color--gold-deep)" } },
+      "button":  { "color": { "background": "var(--wp--preset--color--gold-deep)", "text": "var(--wp--preset--color--white)" },
+                   "border": { "radius": "var(--wp--custom--radius--sm)" },
+                   "typography": { "fontFamily": "var(--wp--preset--font-family--jost)", "fontSize": "0.8125rem", "letterSpacing": "0.18em", "textTransform": "uppercase" } }
+    }
+  }
+}
+</pre>
+  <p class="vl-meta" style="margin-top: 1rem">El CSS del prototipo (vl.css) ya usa estas mismas variables: --wp--preset--color--*, --wp--preset--font-family--*, --wp--preset--font-size--*, --wp--preset--spacing--* y --wp--custom--*. Al pasar a WordPress se borra el bloque :root de vl.css y theme.json las genera.</p>
+</section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":5200}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="es-GT">
+<head>
+<meta charset="utf-8">
+<title>Inicio — Joyerías Villeda</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/1ce67bdde6c672cd998188e0737fca01">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&amp;family=Jost:wght@400;500&amp;family=Manrope:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0;background:#302E29}
+a{color:inherit}a:hover{color:inherit}
+
+/* —— Hero editorial —— */
+.vl-hero{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 72% 40%,#4A453C 0%,#302E29 45%,#1F1D1A 100%);color:var(--wp--preset--color--ivory);min-height:880px;display:flex;align-items:center}
+.vl-hero::before{content:"";position:absolute;inset:112px var(--wp--custom--layout--gutter) 40px;border:1px solid var(--vl-line-dark);pointer-events:none}
+.vl-hero__inner{position:relative;display:grid;grid-template-columns:1.05fr .95fr;align-items:center;gap:2rem;padding-block:150px 90px}
+.vl-hero__copy{display:grid;gap:2rem;justify-items:start}
+.vl-hero__title{max-width:11ch}
+.vl-hero__ctas{display:flex;flex-wrap:wrap;gap:1rem}
+.vl-hero__media{position:relative;display:grid;place-items:center}
+.vl-hero__halo{position:absolute;width:86%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,#E9BF98 22%,transparent) 0%,transparent 65%);animation:vl-breathe 7s var(--wp--custom--ease--in-out) infinite}
+.vl-hero__orbit{position:absolute;width:100%;aspect-ratio:1;border-radius:50%;border:1px solid var(--vl-line-dark);animation:vl-spin 120s linear infinite}
+.vl-hero__orbit::after{content:"";position:absolute;top:-4px;left:50%;width:7px;height:7px;border-radius:50%;background:#E9BF98}
+.vl-hero__watch{position:relative;width:min(100%,560px);animation:vl-slow-zoom 2.6s var(--wp--custom--ease--out) both}
+.vl-hero__watch svg{display:block;width:100%;height:auto;filter:drop-shadow(0 50px 60px rgb(0 0 0 / .55))}
+.vl-hero__bezel{transform-origin:300px 300px;animation:vl-spin 90s linear infinite reverse}
+.vl-hero__hour{transform-origin:300px 300px;animation:vl-tick 43200s linear infinite;animation-delay:-36600s}
+.vl-hero__min{transform-origin:300px 300px;animation:vl-tick 3600s linear infinite;animation-delay:-600s}
+.vl-hero__sec{transform-origin:300px 300px;animation:vl-tick 60s linear infinite;animation-delay:-22s}
+.vl-hero__meta{position:absolute;left:var(--wp--custom--layout--gutter);right:var(--wp--custom--layout--gutter);bottom:40px;display:flex;justify-content:space-between;align-items:end;padding:0 2rem 1.5rem;font-family:var(--wp--preset--font-family--jost);font-size:.6875rem;letter-spacing:.26em;text-transform:uppercase;color:color-mix(in srgb,#FAF6F1 70%,transparent)}
+.vl-hero__cue{display:flex;align-items:center;gap:1rem}
+.vl-hero__cue i{display:block;width:1px;height:48px;background:#E9BF98;animation:vl-scroll-cue 2.4s var(--wp--custom--ease--in-out) infinite}
+
+/* —— Categorías visuales —— */
+.vl-categories__head{display:flex;justify-content:space-between;align-items:end;gap:2rem;margin-bottom:var(--wp--preset--spacing--50)}
+.vl-categories__grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.25rem}
+.vl-category-card{position:relative;display:block;overflow:hidden;aspect-ratio:4/5;background:#302E29;color:#FAF6F1}
+.vl-category-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform var(--wp--custom--duration--lux) var(--wp--custom--ease--out)}
+.vl-category-card:hover img{transform:scale(1.06)}
+.vl-category-card__body{position:absolute;inset:auto 0 0 0;padding:2rem;display:grid;gap:.5rem;background:linear-gradient(transparent,rgb(31 29 26 / .78))}
+.vl-category-card__title{font-family:var(--wp--preset--font-family--cormorant);font-size:2.25rem;font-weight:500;line-height:1}
+.vl-category-card__more{display:inline-flex;align-items:center;gap:.6rem;font-family:var(--wp--preset--font-family--jost);font-size:.75rem;letter-spacing:.22em;text-transform:uppercase;color:#E9BF98;transition:gap var(--wp--custom--duration--base) var(--wp--custom--ease--out)}
+.vl-category-card:hover .vl-category-card__more{gap:1rem}
+.vl-category-card--light{color:#22201C}
+.vl-category-card--light .vl-category-card__body{background:linear-gradient(transparent,rgb(250 246 241 / .9))}
+.vl-category-card--light .vl-category-card__more{color:#8A6544}
+
+/* —— Franja de marcas —— */
+.vl-brands{border-block:1px solid var(--vl-line-light);overflow:hidden;padding-block:2.25rem;background:var(--wp--preset--color--ivory)}
+.vl-brands__track{display:flex;width:max-content;animation:vl-marquee 48s linear infinite}
+.vl-brands:hover .vl-brands__track{animation-play-state:paused}
+.vl-brands__item{display:flex;align-items:center;gap:3.5rem;padding-right:3.5rem;font-family:var(--wp--preset--font-family--cormorant);font-size:1.875rem;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:#302E29;white-space:nowrap}
+.vl-brands__item a{display:inline-block;min-height:44px;line-height:44px;transition:transform var(--wp--custom--duration--base) var(--wp--custom--ease--out),color var(--wp--custom--duration--fast)}
+.vl-brands__item a:hover{color:#8A6544;transform:perspective(500px) rotateX(10deg) rotateY(-8deg) translateY(-2px)}
+.vl-brands__item span{width:7px;height:7px;transform:rotate(45deg);border:1px solid #C99A6E}
+
+/* —— Carrusel de productos con tabs —— */
+.vl-product-tabs__head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:1.5rem 2rem;margin-bottom:var(--wp--preset--spacing--50)}
+.vl-tabs{display:flex;gap:.25rem;border-bottom:1px solid var(--vl-line-light)}
+.vl-tabs__tab{position:relative;min-height:48px;padding:0 1.1rem;border:0;background:none;font-family:var(--wp--preset--font-family--jost);font-size:.8125rem;letter-spacing:.18em;text-transform:uppercase;color:var(--wp--preset--color--stone);transition:color var(--wp--custom--duration--fast)}
+.vl-tabs__tab::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:#302E29;transform:scaleX(0);transition:transform var(--wp--custom--duration--base) var(--wp--custom--ease--lux)}
+.vl-tabs__tab:hover{color:#22201C}
+.vl-tabs__tab[aria-selected="true"]{color:#22201C}
+.vl-tabs__tab[aria-selected="true"]::after{transform:scaleX(1)}
+.vl-product-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2.5rem 1.5rem}
+.vl-product-grid > li{animation:vl-fade-up 900ms var(--wp--custom--ease--out) both}
+.vl-product-grid > li:nth-child(2){animation-delay:80ms}
+.vl-product-grid > li:nth-child(3){animation-delay:160ms}
+.vl-product-grid > li:nth-child(4){animation-delay:240ms}
+
+/* —— Banner CTA visita —— */
+.vl-cta-visit{display:grid;grid-template-columns:1fr 1fr;background:var(--wp--preset--color--sand);overflow:hidden}
+.vl-cta-visit__media{position:relative;overflow:hidden;aspect-ratio:4/5;max-height:720px;width:100%}
+.vl-cta-visit__media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vl-cta-visit__body{display:grid;align-content:center;gap:1.75rem;padding:var(--wp--preset--spacing--60) clamp(1.5rem,6vw,6rem)}
+.vl-steps{display:grid;gap:0;border-top:1px solid var(--vl-line-light)}
+.vl-steps li{display:grid;grid-template-columns:3rem 1fr;gap:1rem;align-items:baseline;padding-block:1.1rem;border-bottom:1px solid var(--vl-line-light)}
+.vl-steps b{font-family:var(--wp--preset--font-family--cormorant);font-size:1.5rem;font-weight:500;color:#8A6544;font-style:italic}
+.vl-steps span{font-size:.9375rem}
+.vl-steps strong{display:block;font-weight:600}
+
+/* —— Joyería por material —— */
+.vl-materials__grid{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:1.25rem}
+.vl-material-card{position:relative;display:grid;grid-template-rows:auto auto;gap:1.25rem}
+.vl-material-card__media{overflow:hidden;aspect-ratio:4/5;background:#E4D2C2}
+.vl-material-card__media img{width:100%;height:100%;object-fit:cover;transition:transform var(--wp--custom--duration--lux) var(--wp--custom--ease--out)}
+.vl-material-card:hover img{transform:scale(1.05)}
+.vl-material-card__row{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;border-bottom:1px solid var(--vl-line-light);padding-bottom:1rem}
+
+/* —— Boda y compromiso —— */
+.vl-wedding__grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(2rem,6vw,7rem);align-items:center}
+.vl-wedding__media{position:relative;overflow:hidden;aspect-ratio:4/5}
+.vl-wedding__media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vl-wedding__frame{position:absolute;inset:18px;border:1px solid var(--vl-line-dark);pointer-events:none}
+.vl-wedding__body{display:grid;gap:2rem;justify-items:start}
+.vl-journey{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;width:100%;border-top:1px solid var(--vl-line-dark)}
+.vl-journey li{padding:1.25rem 1rem 0 0;display:grid;gap:.35rem}
+.vl-journey li + li{padding-left:1rem;border-left:1px solid var(--vl-line-dark)}
+.vl-journey small{font-family:var(--wp--preset--font-family--jost);font-size:.6875rem;letter-spacing:.24em;color:#E9BF98}
+.vl-journey span{font-family:var(--wp--preset--font-family--cormorant);font-size:1.375rem;line-height:1.15}
+
+/* —— Guía de regalos —— */
+.vl-gifts__head{display:grid;grid-template-columns:1fr auto;gap:2rem;align-items:end;margin-bottom:2rem}
+.vl-gifts__chips{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:var(--wp--preset--spacing--50)}
+.vl-gifts__grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.25rem}
+.vl-gift-card{display:grid;gap:1rem}
+.vl-gift-card__media{position:relative;overflow:hidden;aspect-ratio:4/5;background:#E4D2C2}
+.vl-gift-card__media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform var(--wp--custom--duration--lux) var(--wp--custom--ease--out)}
+.vl-gift-card:hover img{transform:scale(1.05)}
+.vl-gift-card__tag{position:absolute;left:14px;top:14px}
+
+/* —— Historia en breve —— */
+.vl-history__grid{display:grid;grid-template-columns:auto 1fr;gap:clamp(2rem,6vw,6rem);align-items:center}
+.vl-history__num{font-family:var(--wp--preset--font-family--cormorant);font-size:clamp(9rem,5rem + 14vw,19rem);line-height:.8;font-weight:400;letter-spacing:-.04em;background:linear-gradient(160deg,#E9BF98 10%,#8A6544 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.vl-history__body{display:grid;gap:1.75rem;justify-items:start}
+.vl-history__marks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.5rem;width:100%;padding-top:1.5rem;border-top:1px solid var(--vl-line-light)}
+.vl-history__marks b{display:block;font-family:var(--wp--preset--font-family--cormorant);font-size:1.75rem;font-weight:500;color:#8A6544}
+
+/* —— Confianza —— */
+.vl-trust{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-block:1px solid var(--vl-line-light)}
+.vl-trust__item{display:grid;gap:.75rem;padding:2.5rem 2rem;justify-items:start}
+.vl-trust__item + .vl-trust__item{border-left:1px solid var(--vl-line-light)}
+.vl-trust__icon{width:48px;height:48px;display:grid;place-items:center;border:1px solid #C99A6E;border-radius:50%;color:#8A6544}
+.vl-trust__icon svg{width:22px;height:22px}
+
+/* —— Tarjetas de tiendas —— */
+.vl-stores__head{display:flex;justify-content:space-between;align-items:end;gap:2rem;margin-bottom:var(--wp--preset--spacing--50)}
+.vl-stores__grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.25rem}
+.vl-store-card{display:grid;background:#FAF6F1;border:1px solid var(--vl-line-light);transition:box-shadow var(--wp--custom--duration--base),transform var(--wp--custom--duration--base) var(--wp--custom--ease--out)}
+.vl-store-card:hover{box-shadow:var(--wp--custom--shadow--lift);transform:translateY(-4px)}
+.vl-store-card__map{position:relative;aspect-ratio:16/9;background:#E4D2C2;background-image:linear-gradient(115deg,transparent 46%,#CFBFB0 46.5%,#CFBFB0 48%,transparent 48.5%),linear-gradient(20deg,transparent 58%,#FAF6F1 58.5%,#FAF6F1 61%,transparent 61.5%),repeating-linear-gradient(0deg,transparent 0 38px,rgb(48 46 41 / .06) 38px 39px),repeating-linear-gradient(90deg,transparent 0 38px,rgb(48 46 41 / .06) 38px 39px)}
+.vl-store-card__pin{position:absolute;left:50%;top:50%;translate:-50% -90%;color:#302E29}
+.vl-store-card__pin svg{width:36px;height:36px;fill:#E9BF98}
+.vl-store-card__body{display:grid;gap:.9rem;padding:1.75rem}
+.vl-store-card__row{display:flex;gap:.6rem;font-size:.9375rem;color:var(--wp--preset--color--stone)}
+.vl-store-card__actions{display:flex;flex-wrap:wrap;gap:.5rem 1.25rem;align-items:center;padding-top:.5rem}
+
+/* —— Visto en redes —— */
+.vl-social-feed__grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.5rem}
+.vl-social-feed__tile{position:relative;display:block;overflow:hidden;aspect-ratio:1;background:#E4D2C2}
+.vl-social-feed__tile img{width:100%;height:100%;object-fit:cover;transition:transform var(--wp--custom--duration--lux) var(--wp--custom--ease--out)}
+.vl-social-feed__tile::after{content:"";position:absolute;inset:0;background:rgb(48 46 41 / .45);opacity:0;transition:opacity var(--wp--custom--duration--base)}
+.vl-social-feed__tile:hover::after{opacity:1}
+.vl-social-feed__tile:hover img{transform:scale(1.08)}
+
+/* —— Newsletter —— */
+.vl-newsletter{display:grid;grid-template-columns:1fr 1fr;gap:3rem;align-items:end}
+.vl-newsletter__form{display:grid;grid-template-columns:1fr auto;gap:1rem;align-items:end}
+.vl-newsletter__note{grid-column:1/-1;font-size:.8125rem;color:color-mix(in srgb,#FAF6F1 80%,transparent)}
+
+@container site (max-width:1080px){
+  .vl-hero__inner{grid-template-columns:1fr;padding-block:120px 110px;text-align:left}
+  .vl-hero__media{order:-1;max-width:420px;justify-self:center}
+  .vl-hero{min-height:0}
+  .vl-product-grid,.vl-gifts__grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .vl-trust{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .vl-trust__item:nth-child(3){border-left:0}
+  .vl-trust__item:nth-child(n+3){border-top:1px solid var(--vl-line-light)}
+  .vl-social-feed__grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@container site (max-width:640px){
+  .vl-hero::before{inset:84px 14px 20px}
+  .vl-hero__inner{padding-block:96px 120px;gap:1rem}
+  .vl-hero__media{max-width:300px}
+  .vl-hero__ctas{display:grid;width:100%}
+  .vl-hero__meta{padding:0 1rem 1rem;bottom:20px}
+  .vl-hero__meta > span:first-child{display:none}
+  .vl-categories__head,.vl-product-tabs__head,.vl-stores__head{display:grid;justify-items:start;align-items:start}
+  .vl-categories__grid{grid-template-columns:1fr;gap:.75rem}
+  .vl-category-card{aspect-ratio:16/11}
+  .vl-brands__item{font-size:1.375rem;gap:2rem;padding-right:2rem}
+  .vl-tabs{width:100%;overflow-x:auto}
+  .vl-tabs__tab{padding:0 .8rem;flex:none}
+  .vl-product-grid{gap:2rem .75rem}
+  .vl-cta-visit{grid-template-columns:1fr}
+  .vl-cta-visit__media{aspect-ratio:16/11}
+  .vl-materials__grid{grid-template-columns:1fr;gap:2rem}
+  .vl-material-card__media{aspect-ratio:16/12}
+  .vl-wedding__grid{grid-template-columns:1fr}
+  .vl-journey{grid-template-columns:1fr}
+  .vl-journey li + li{border-left:0;padding-left:0;border-top:1px solid var(--vl-line-dark);margin-top:1rem}
+  .vl-gifts__head{grid-template-columns:1fr}
+  .vl-gifts__chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:.25rem}
+  .vl-gifts__chips .vl-chip{flex:none}
+  .vl-gifts__grid{gap:1.5rem .75rem}
+  .vl-history__grid{grid-template-columns:1fr;gap:1rem}
+  .vl-history__marks{grid-template-columns:1fr;gap:1rem}
+  .vl-trust{grid-template-columns:1fr}
+  .vl-trust__item{padding:1.75rem 0;border-left:0 !important}
+  .vl-trust__item + .vl-trust__item{border-top:1px solid var(--vl-line-light)}
+  .vl-stores__grid{grid-template-columns:1fr}
+  .vl-newsletter{grid-template-columns:1fr}
+  .vl-newsletter__form{grid-template-columns:1fr}
+  .vl-footer{padding-bottom:84px}
+}
+</style>
+</helmet>
+
+<div class="vl-site">
+
+<a class="vl-sr" href="#contenido">Saltar al contenido</a>
+
+<!-- ============ BLOQUE: Header (template part) ============ -->
+<header class="{{headerClass}}" data-vl-block="header">
+  <div class="vl-container vl-container--wide vl-header__bar">
+    <button class="vl-icon-btn vl-header__burger" type="button" aria-label="Abrir menú" onClick="{{openMenu}}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg>
+    </button>
+    <nav class="vl-header__nav" aria-label="Principal">
+      <div class="vl-header__item">
+        <a class="vl-header__navlink" href="#">Relojes</a>
+        <div class="vl-mega" data-vl-block="mega-menu">
+          <div class="vl-container vl-container--wide vl-mega__grid">
+            <div>
+              <p class="vl-eyebrow vl-mega__title">Marcas</p>
+              <div class="vl-mega__brands">
+                <a href="#">Raymond Weil</a><a href="#">Longines</a><a href="#">Tissot</a><a href="#">Movado</a><a href="#">Skagen</a><a href="#">Ferragamo</a><a href="#">Versace</a><a href="#">Fossil</a><a href="#">Guess</a><a href="#">Ver todas</a>
+              </div>
+            </div>
+            <div>
+              <p class="vl-eyebrow vl-mega__title">Categorías</p>
+              <ul class="vl-mega__list"><li><a href="#">Relojes para hombre</a></li><li><a href="#">Relojes para mujer</a></li><li><a href="#">Automáticos</a></li><li><a href="#">Deportivos y de buceo</a></li><li><a href="#">Cronógrafos</a></li><li><a href="#">Novedades</a></li></ul>
+            </div>
+            <div>
+              <p class="vl-eyebrow vl-mega__title">Por precio</p>
+              <ul class="vl-mega__list"><li><a href="#">Menos de Q5,000</a></li><li><a href="#">Q5,000 – Q15,000</a></li><li><a href="#">Q15,000 – Q30,000</a></li><li><a href="#">Más de Q30,000</a></li></ul>
+            </div>
+            <a class="vl-mega__feature" href="#">
+              <img src="/_blob/c718e42c7a180b91143e3f7f41809799" alt="Reloj automático de caja dorada sobre fondo oscuro">
+              <div><span class="vl-eyebrow">Pruébatelo en tienda</span><span class="vl-h3">Elige tu reloj y lo tenemos listo para tu visita</span><span class="vl-link">Agendar visita</span></div>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="vl-header__item">
+        <a class="vl-header__navlink" href="#">Joyería</a>
+        <div class="vl-mega">
+          <div class="vl-container vl-container--wide vl-mega__grid">
+            <div><p class="vl-eyebrow vl-mega__title">Por material</p><ul class="vl-mega__list"><li><a href="#">Oro</a></li><li><a href="#">Plata</a></li><li><a href="#">Diamantes</a></li></ul></div>
+            <div><p class="vl-eyebrow vl-mega__title">Por pieza</p><ul class="vl-mega__list"><li><a href="#">Anillos</a></li><li><a href="#">Cadenas y dijes</a></li><li><a href="#">Aretes</a></li><li><a href="#">Pulseras</a></li></ul></div>
+            <div><p class="vl-eyebrow vl-mega__title">Regalos</p><ul class="vl-mega__list"><li><a href="#">Para ella</a></li><li><a href="#">Para él</a></li><li><a href="#">Menos de Q5,000</a></li></ul></div>
+            <a class="vl-mega__feature" href="#">
+              <img src="/_blob/1d688453e8cfbc97523c3d725355855d" alt="Cadena de oro con anillo de diamante">
+              <div><span class="vl-eyebrow">Oro 18K</span><span class="vl-h3">Piezas para heredar</span><span class="vl-link">Ver colección</span></div>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="vl-header__item"><a class="vl-header__navlink" href="#">Boda</a></div>
+      <div class="vl-header__item"><a class="vl-header__navlink" href="#">Tiendas</a></div>
+      <div class="vl-header__item"><a class="vl-header__navlink" href="#">Historia</a></div>
+    </nav>
+    <a class="vl-header__logo" href="#" aria-label="Joyerías Villeda — Inicio">
+      <img src="/_blob/260bc889b8046514c68ffc8ecf777c0f" alt="Villeda Joyerías" width="146" height="46">
+    </a>
+    <div class="vl-header__tools">
+      <button class="vl-icon-btn" type="button" aria-label="Buscar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></button>
+      <a class="vl-icon-btn vl-hide-sm" href="#" aria-label="Mi cuenta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.6 4-5.2 7.5-5.2s6.3 1.6 7.5 5.2"/></svg></a>
+      <a class="vl-icon-btn vl-hide-sm" href="#" aria-label="Lista de deseos, {{wishCount}} piezas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.1A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7.5 2.3C19.5 15.4 12 20 12 20Z"/></svg><span class="vl-count">{{wishCount}}</span></a>
+      <a class="vl-icon-btn" href="#" aria-label="Carrito, 1 producto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg><span class="vl-count">1</span></a>
+      <a class="vl-btn vl-btn--ghost vl-btn--sm vl-header__cta" href="#">Agendar visita</a>
+    </div>
+  </div>
+</header>
+
+<sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}">
+<div class="vl-mobile-menu vl-on-dark" role="dialog" aria-modal="true" aria-label="Menú">
+  <div class="vl-mobile-menu__top">
+    <img src="/_blob/260bc889b8046514c68ffc8ecf777c0f" alt="Villeda Joyerías" style="height: 34px; width: auto">
+    <button class="vl-icon-btn" type="button" aria-label="Cerrar menú" onClick="{{closeMenu}}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div style="padding: 1rem 0 1.5rem"><label class="vl-sr" for="m-search">Buscar</label><input id="m-search" class="vl-input vl-input--underline" type="search" placeholder="Buscar marca, referencia o pieza"></div>
+  <details class="vl-mobile-menu__item" open="open"><summary>Relojes <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><div class="vl-mobile-menu__sub"><a href="#">Hombre</a><a href="#">Mujer</a><a href="#">Automáticos</a><a href="#">Por marca</a><a href="#">Por precio</a></div></details>
+  <details class="vl-mobile-menu__item"><summary>Joyería <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><div class="vl-mobile-menu__sub"><a href="#">Oro</a><a href="#">Plata</a><a href="#">Diamantes</a></div></details>
+  <details class="vl-mobile-menu__item"><summary>Boda <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><div class="vl-mobile-menu__sub"><a href="#">Anillos de compromiso</a><a href="#">Argollas de matrimonio</a><a href="#">Cita privada</a></div></details>
+  <details class="vl-mobile-menu__item"><summary>Tiendas <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><div class="vl-mobile-menu__sub"><a href="#">Ver sucursales y horarios</a><a href="#">Agendar visita</a></div></details>
+  <details class="vl-mobile-menu__item"><summary>Historia <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><div class="vl-mobile-menu__sub"><a href="#">Nuestra historia</a><a href="#">Servicios</a></div></details>
+  <div style="display: grid; gap: 10px; margin-top: 2rem"><a class="vl-btn vl-btn--light" href="#">Agendar visita</a><a class="vl-btn vl-btn--ghost" href="#">Mi cuenta</a></div>
+</div>
+</sc-if>
+
+<main id="contenido">
+
+<!-- ============ BLOQUE: Hero editorial ============ -->
+<section class="vl-hero vl-on-dark" data-vl-block="hero-editorial" aria-labelledby="hero-title">
+  <div class="vl-container vl-container--wide vl-hero__inner">
+    <div class="vl-hero__copy">
+      <p class="vl-eyebrow vl-eyebrow--rule vl-fade-in">Joyería y relojería en Guatemala desde hace 80 años</p>
+      <h1 id="hero-title" class="vl-display vl-hero__title"><span class="vl-split"><span>Ochenta años</span></span><span class="vl-split"><span>contando <em>historias</em></span></span><span class="vl-split"><span>que se heredan</span></span></h1>
+      <p class="vl-lead vl-fade-in" style="animation-delay: 500ms">Relojería suiza, oro y diamantes elegidos con el mismo cuidado de siempre. Descubre las piezas en línea y pruébatelas con calma en tu tienda Villeda.</p>
+      <div class="vl-hero__ctas vl-fade-in" style="animation-delay: 700ms">
+        <a class="vl-btn vl-btn--light" href="#">Explorar relojes</a>
+        <a class="vl-btn vl-btn--ghost" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="1"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>Agenda tu visita</a>
+      </div>
+    </div>
+    <div class="vl-hero__media">
+      <span class="vl-hero__halo" aria-hidden="true"></span>
+      <span class="vl-hero__orbit" aria-hidden="true"></span>
+      <div class="vl-hero__watch">
+        <svg viewBox="0 0 600 600" role="img" aria-label="Reloj automático de caja dorada y esfera negra, con el segundero en movimiento">
+          <defs>
+            <linearGradient id="hc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F8E2BC"/><stop offset=".45" stop-color="#C99A6E"/><stop offset=".7" stop-color="#E9BF98"/><stop offset="1" stop-color="#6E4D30"/></linearGradient>
+            <radialGradient id="hd" cx="40%" cy="32%" r="80%"><stop offset="0" stop-color="#2E2B27"/><stop offset="1" stop-color="#0C0B0A"/></radialGradient>
+            <linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".42" stop-color="#fff" stop-opacity="0"/></linearGradient>
+            <linearGradient id="hs" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#15130F"/><stop offset=".5" stop-color="#2E2A24"/><stop offset="1" stop-color="#15130F"/></linearGradient>
+          </defs>
+          <path d="M218 -10 L232 110 L368 110 L382 -10 Z" fill="url(#hs)"/>
+          <path d="M218 610 L232 490 L368 490 L382 610 Z" fill="url(#hs)"/>
+          <rect x="532" y="282" width="26" height="36" rx="5" fill="url(#hc)"/>
+          <circle cx="300" cy="300" r="240" fill="url(#hc)"/>
+          <circle cx="300" cy="300" r="224" fill="#16140F"/>
+          <g class="vl-hero__bezel" stroke="#E9BF98">
+            <line x1="300" y1="80" x2="300" y2="98" stroke-width="3"/><line x1="410" y1="109.5" x2="401" y2="125" stroke-width="1.5"/><line x1="490.5" y1="190" x2="475" y2="199" stroke-width="1.5"/><line x1="520" y1="300" x2="502" y2="300" stroke-width="3"/><line x1="490.5" y1="410" x2="475" y2="401" stroke-width="1.5"/><line x1="410" y1="490.5" x2="401" y2="475" stroke-width="1.5"/><line x1="300" y1="520" x2="300" y2="502" stroke-width="3"/><line x1="190" y1="490.5" x2="199" y2="475" stroke-width="1.5"/><line x1="109.5" y1="410" x2="125" y2="401" stroke-width="1.5"/><line x1="80" y1="300" x2="98" y2="300" stroke-width="3"/><line x1="109.5" y1="190" x2="125" y2="199" stroke-width="1.5"/><line x1="190" y1="109.5" x2="199" y2="125" stroke-width="1.5"/>
+            <circle cx="300" cy="300" r="212" fill="none" stroke-width=".6" stroke-dasharray="2 9.1"/>
+          </g>
+          <circle cx="300" cy="300" r="196" fill="url(#hd)"/>
+          <circle cx="300" cy="300" r="184" fill="none" stroke="#E9BF98" stroke-opacity=".35" stroke-width=".8" stroke-dasharray="1 8.63"/>
+          <g fill="#E9BF98">
+            <rect x="295" y="122" width="10" height="34" rx="1"/><rect x="444" y="295" width="34" height="10" rx="1"/><rect x="295" y="444" width="10" height="34" rx="1"/><rect x="122" y="295" width="34" height="10" rx="1"/>
+            <rect x="386" y="146" width="6" height="22" rx="1" transform="rotate(30 389 157)"/><rect x="448" y="208" width="6" height="22" rx="1" transform="rotate(60 451 219)"/><rect x="448" y="370" width="6" height="22" rx="1" transform="rotate(120 451 381)"/><rect x="386" y="432" width="6" height="22" rx="1" transform="rotate(150 389 443)"/><rect x="208" y="432" width="6" height="22" rx="1" transform="rotate(210 211 443)"/><rect x="146" y="370" width="6" height="22" rx="1" transform="rotate(240 149 381)"/><rect x="146" y="208" width="6" height="22" rx="1" transform="rotate(300 149 219)"/><rect x="208" y="146" width="6" height="22" rx="1" transform="rotate(330 211 157)"/>
+          </g>
+          <text x="300" y="214" text-anchor="middle" fill="#E9BF98" font-family="Cormorant Garamond, serif" font-size="26" letter-spacing="6">VILLEDA</text>
+          <text x="300" y="234" text-anchor="middle" fill="#E9BF98" fill-opacity=".7" font-family="Jost, sans-serif" font-size="8" letter-spacing="4">GUATEMALA</text>
+          <text x="300" y="390" text-anchor="middle" fill="#FAF6F1" fill-opacity=".6" font-family="Jost, sans-serif" font-size="9" letter-spacing="4">AUTOMATIC</text>
+          <g class="vl-hero__hour"><path d="M294 312 L297 196 L300 186 L303 196 L306 312 Z" fill="#E9BF98"/></g>
+          <g class="vl-hero__min"><path d="M296 318 L298.5 140 L300 128 L301.5 140 L304 318 Z" fill="#FAF6F1"/></g>
+          <g class="vl-hero__sec"><line x1="300" y1="340" x2="300" y2="122" stroke="#C99A6E" stroke-width="1.6"/><circle cx="300" cy="300" r="7" fill="#C99A6E"/></g>
+          <circle cx="300" cy="300" r="3" fill="#16140F"/>
+          <circle cx="300" cy="300" r="196" fill="url(#hg)"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+  <div class="vl-hero__meta" aria-hidden="true"><span>Relojería · Oro · Diamantes · Boda</span><span class="vl-hero__cue">Desliza <i></i></span></div>
+</section>
+
+<!-- ============ BLOQUE: Categorías visuales ============ -->
+<section class="vl-section" data-vl-block="categorias-visuales" aria-labelledby="cat-title">
+  <div class="vl-container vl-container--wide">
+    <div class="vl-categories__head vl-reveal">
+      <div style="display: grid; gap: 1rem"><p class="vl-eyebrow vl-eyebrow--rule">Colecciones</p><h2 id="cat-title" class="vl-h2">Encuentra la pieza <em>para cada momento</em></h2></div>
+      <p class="vl-lead" style="max-width: 40ch">Del primer reloj al anillo que cambia una vida: tres caminos para empezar.</p>
+    </div>
+    <div class="vl-categories__grid vl-stagger">
+      <a class="vl-category-card" href="#"><img src="/_blob/c718e42c7a180b91143e3f7f41809799" alt="Reloj con caja dorada y correa de cuero negro"><div class="vl-category-card__body"><span class="vl-eyebrow">800 piezas · 9 marcas</span><span class="vl-category-card__title">Relojes</span><span class="vl-category-card__more">Explorar <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></span></div></a>
+      <a class="vl-category-card vl-category-card--light" href="#"><img src="/_blob/1d688453e8cfbc97523c3d725355855d" alt="Cadena de oro y anillo con diamante sobre fondo arena"><div class="vl-category-card__body"><span class="vl-eyebrow">Oro · Plata · Diamantes</span><span class="vl-category-card__title">Joyería</span><span class="vl-category-card__more">Explorar <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></span></div></a>
+      <a class="vl-category-card" href="#"><img src="/_blob/44b675823bf6a6e60a30237675854fb4" alt="Anillo de compromiso con diamante junto a una argolla de oro"><div class="vl-category-card__body"><span class="vl-eyebrow">Anillos · Argollas</span><span class="vl-category-card__title">Boda y compromiso</span><span class="vl-category-card__more">Explorar <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></span></div></a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ BLOQUE: Grid de marcas (carrusel infinito) ============ -->
+<section class="vl-brands" data-vl-block="carrusel-marcas" aria-label="Marcas">
+  <div class="vl-brands__track">
+    <div class="vl-brands__item"><a href="#">Raymond Weil</a><span></span><a href="#">Longines</a><span></span><a href="#">Tissot</a><span></span><a href="#">Movado</a><span></span><a href="#">Skagen</a><span></span><a href="#">Ferragamo</a><span></span><a href="#">Versace</a><span></span><a href="#">Fossil</a><span></span><a href="#">Guess</a><span></span></div>
+    <div class="vl-brands__item" aria-hidden="true"><a href="#" tabindex="-1">Raymond Weil</a><span></span><a href="#" tabindex="-1">Longines</a><span></span><a href="#" tabindex="-1">Tissot</a><span></span><a href="#" tabindex="-1">Movado</a><span></span><a href="#" tabindex="-1">Skagen</a><span></span><a href="#" tabindex="-1">Ferragamo</a><span></span><a href="#" tabindex="-1">Versace</a><span></span><a href="#" tabindex="-1">Fossil</a><span></span><a href="#" tabindex="-1">Guess</a><span></span></div>
+  </div>
+</section>
+
+<!-- ============ BLOQUE: Carrusel de productos (tabs) ============ -->
+<section class="vl-section" data-vl-block="carrusel-productos" aria-labelledby="feat-title">
+  <div class="vl-container vl-container--wide">
+    <div class="vl-product-tabs__head vl-reveal">
+      <div style="display: grid; gap: 1rem"><p class="vl-eyebrow vl-eyebrow--rule">Selección Villeda</p><h2 id="feat-title" class="vl-h2">Relojes destacados</h2></div>
+      <div class="vl-tabs" role="tablist" aria-label="Filtrar relojes destacados">
+        <sc-for list="{{tabs}}" as="tab" hint-placeholder-count="4">
+          <button class="vl-tabs__tab" type="button" role="tab" aria-selected="{{tab.selected}}" onClick="{{tab.pick}}">{{tab.label}}</button>
+        </sc-for>
+      </div>
+    </div>
+    <ul class="vl-product-grid products columns-4" role="tabpanel">
+      <sc-for list="{{products}}" as="p" hint-placeholder-count="4">
+        <li class="vl-product-card product type-product">
+          <div class="vl-product-card__media">
+            <a class="woocommerce-LoopProduct-link" href="#" aria-label="{{p.brand}} {{p.title}}">
+              <img class="vl-product-card__img--main" src="{{p.img}}" alt="{{p.alt}}" width="800" height="800">
+              <img class="vl-product-card__img--alt" src="{{p.img}}" alt="" width="800" height="800">
+            </a>
+            <div class="vl-product-card__badges"><sc-for list="{{p.badges}}" as="b" hint-placeholder-count="1"><span class="{{b.cls}}">{{b.label}}</span></sc-for></div>
+            <button class="vl-icon-btn vl-product-card__wish" type="button" aria-pressed="{{p.wished}}" aria-label="Agregar {{p.title}} a la lista de deseos" onClick="{{p.toggleWish}}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.1A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7.5 2.3C19.5 15.4 12 20 12 20Z"/></svg></button>
+            <button class="vl-product-card__quick" type="button">Vista rápida</button>
+          </div>
+          <div class="vl-product-card__body">
+            <span class="vl-product-card__brand">{{p.brand}}</span>
+            <h3 class="vl-product-card__title woocommerce-loop-product__title"><a href="#">{{p.title}}</a></h3>
+            <span class="vl-product-card__ref">Ref. {{p.ref}}</span>
+            <span class="price vl-price"><span class="woocommerce-Price-amount amount"><bdi><span class="woocommerce-Price-currencySymbol">Q</span> {{p.price}}</bdi></span></span>
+          </div>
+        </li>
+      </sc-for>
+    </ul>
+    <div style="display: flex; justify-content: center; margin-top: var(--wp--preset--spacing--50)"><a class="vl-btn vl-btn--secondary" href="#">Ver los 800 relojes</a></div>
+  </div>
+</section>
+
+<!-- ============ BLOQUE: Banner CTA visita ============ -->
+<section class="vl-cta-visit" data-vl-block="banner-cta-visita" aria-labelledby="visit-title">
+  <div class="vl-cta-visit__media"><img class="vl-parallax" src="/_blob/8e667f6ed1a7605c21c0a7fe6c1ff660" alt="Reloj de caja dorada con esfera marfil y correa de cuero café"></div>
+  <div class="vl-cta-visit__body vl-reveal">
+    <p class="vl-eyebrow vl-eyebrow--rule">Pruébatelo en tienda</p>
+    <h2 id="visit-title" class="vl-h2">Un reloj se elige <em>en la muñeca</em></h2>
+    <p class="vl-lead">Reserva la pieza que te gustó y la tendremos lista en la tienda que elijas, con un asesor dedicado y sin ningún compromiso de compra.</p>
+    <ol class="vl-steps">
+      <li><b>i.</b><span><strong>Elige la pieza y la tienda</strong>Desde cualquier ficha de producto.</span></li>
+      <li><b>ii.</b><span><strong>Escoge día y hora</strong>Confirmación inmediata por correo y WhatsApp.</span></li>
+      <li><b>iii.</b><span><strong>Te esperamos</strong>Con el reloj ajustado a tu medida para probarlo.</span></li>
+    </ol>
+    <div style="display: flex; flex-wrap: wrap; gap: 1rem"><a class="vl-btn" href="#">Agenda tu visita</a><a class="vl-link" href="#">Ver tiendas y horarios</a></div>
+  </div>
+</section>
+
+<!-- ============ BLOQUE: Joyería por material ============ -->
+<section class="vl-section" data-vl-block="joyeria-material" aria-labelledby="mat-title">
+  <div class="vl-container vl-container--wide">
+    <div class="vl-categories__head vl-reveal">
+      <div style="display: grid; gap: 1rem"><p class="vl-eyebrow vl-eyebrow--rule">Joyería</p><h2 id="mat-title" class="vl-h2">Oro, plata <em>y diamantes</em></h2></div>
+      <a class="vl-link" href="#">Toda la joyería <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></a>
+    </div>
+    <div class="vl-materials__grid vl-stagger">
+      <a class="vl-material-card" href="#"><div class="vl-material-card__media"><img src="/_blob/e31c1df4e297ccba8ec1a50d8139da5e" alt="Cadena de eslabones de oro con dije"></div><div class="vl-material-card__row"><span class="vl-h3">Oro</span><span class="vl-meta">Cadenas, anillos, pulseras</span></div></a>
+      <a class="vl-material-card" href="#"><div class="vl-material-card__media"><img src="/_blob/c3e99641356e98e9f9fb70a35e4d7cc8" alt="Aretes de plata en forma de gota"></div><div class="vl-material-card__row"><span class="vl-h3">Plata</span><span class="vl-meta">Para regalar</span></div></a>
+      <a class="vl-material-card" href="#"><div class="vl-material-card__media"><img src="/_blob/405a2833d19add0e171e5e470059e9b9" alt="Dije con diamante en cadena fina"></div><div class="vl-material-card__row"><span class="vl-h3">Diamantes</span><span class="vl-meta">Piezas únicas</span></div></a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ BLOQUE: Boda y compromiso ============ -->
+<section class="vl-section vl-section--dark vl-on-dark" data-vl-block="boda-emocional" aria-labelledby="boda-title">
+  <div class="vl-container vl-container--wide vl-wedding__grid">
+    <div class="vl-wedding__media vl-reveal-mask"><img src="/_blob/44b675823bf6a6e60a30237675854fb4" alt="Anillo de compromiso con diamante y argolla de oro"><span class="vl-wedding__frame" aria-hidden="true"></span></div>
+    <div class="vl-wedding__body vl-reveal">
+      <p class="vl-eyebrow vl-eyebrow--rule">Boda y compromiso</p>
+      <h2 id="boda-title" class="vl-h1">Para el sí, <em>y para todos los días</em> que vienen después</h2>
+      <p class="vl-lead">Te acompañamos desde el anillo de compromiso hasta las argollas de matrimonio, en una cita privada con un asesor que conoce cada piedra y cada metal.</p>
+      <ol class="vl-journey">
+        <li><small>01</small><span>Anillo de compromiso</span></li>
+        <li><small>02</small><span>Argollas de matrimonio</span></li>
+        <li><small>03</small><span>Cita privada con un asesor</span></li>
+      </ol>
+      <div style="display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; align-items: center"><a class="vl-btn vl-btn--light" href="#">Agenda una cita privada</a><a class="vl-link" href="#">Guía para elegir tu anillo</a></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ BLOQUE: Guía de regalos (editable por temporada) ============ -->
+<section class="vl-section" data-vl-block="guia-regalos" aria-labelledby="gift-title">
+  <div class="vl-container vl-container--wide">
+    <div class="vl-gifts__head vl-reveal">
+      <div style="display: grid; gap: 1rem"><p class="vl-eyebrow vl-eyebrow--rule">Temporada · Navidad</p><h2 id="gift-title" class="vl-h2">Regalos que se <em>recuerdan</em></h2></div>
+      <a class="vl-link" href="#">Ver la guía completa</a>
+    </div>
+    <div class="vl-gifts__chips" role="group" aria-label="Filtrar regalos">
+      <sc-for list="{{giftChips}}" as="c" hint-placeholder-count="5"><button class="vl-chip" type="button" aria-pressed="{{c.on}}" onClick="{{c.pick}}">{{c.label}}</button></sc-for>
+    </div>
+    <div class="vl-gifts__grid vl-stagger">
+      <a class="vl-gift-card" href="#"><div class="vl-gift-card__media"><img src="/_blob/e3f6a47c89686b06b1c193d77a4dc166" alt="Reloj de caja rosada con esfera negra"><span class="vl-badge vl-gift-card__tag">Para ella</span></div><span class="vl-h3">Relojes que la acompañan</span></a>
+      <a class="vl-gift-card" href="#"><div class="vl-gift-card__media"><img src="/_blob/1340741b6b1e6289f9e5ea691d2f5f3c" alt="Reloj cronógrafo negro con correa de cuero"><span class="vl-badge vl-gift-card__tag">Para él</span></div><span class="vl-h3">Cronógrafos y automáticos</span></a>
+      <a class="vl-gift-card" href="#"><div class="vl-gift-card__media"><img src="/_blob/c3e99641356e98e9f9fb70a35e4d7cc8" alt="Aretes de plata"><span class="vl-badge vl-badge--online vl-gift-card__tag">Menos de Q5,000</span></div><span class="vl-h3">Detalles en plata</span></a>
+      <a class="vl-gift-card" href="#"><div class="vl-gift-card__media"><img src="/_blob/405a2833d19add0e171e5e470059e9b9" alt="Dije de diamante"><span class="vl-badge vl-badge--new vl-gift-card__tag">Pieza especial</span></div><span class="vl-h3">Diamantes para siempre</span></a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ BLOQUE: Historia en breve ============ -->
+<section class="vl-section vl-section--sand" data-vl-block="historia-breve" aria-labelledby="hist-title">
+  <div class="vl-container vl-history__grid">
+    <p class="vl-history__num vl-reveal" aria-hidden="true">80</p>
+    <div class="vl-history__body vl-reveal">
+      <p class="vl-eyebrow vl-eyebrow--rule">Nuestra historia</p>
+      <h2 id="hist-title" class="vl-h2">Tres generaciones <em>al servicio del tiempo</em></h2>
+      <p class="vl-lead">Lo que empezó como un pequeño taller familiar se convirtió en la casa donde muchas familias guatemaltecas eligieron su primer reloj, su anillo de compromiso y el regalo de toda una vida. Ochenta años después seguimos atendiendo como el primer día: con calma, con conocimiento y con palabra.</p>
+      <div class="vl-history__marks">
+        <div><b>[Año]</b><span class="vl-meta">Fundación de la primera tienda</span></div>
+        <div><b>[Año]</b><span class="vl-meta">Llegan las marcas suizas</span></div>
+        <div><b>Hoy</b><span class="vl-meta">Tiendas en Guatemala y showroom digital</span></div>
+      </div>
+      <a class="vl-link" href="#">Conoce nuestra historia</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ BLOQUE: Sellos de confianza ============ -->
+<section class="vl-section" style="padding-block: var(--wp--preset--spacing--60)" data-vl-block="sellos-confianza" aria-label="Por qué comprar en Villeda">
+  <div class="vl-container vl-container--wide">
+    <ul class="vl-trust vl-stagger">
+      <li class="vl-trust__item"><span class="vl-trust__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 3.5 5 6v5.5c0 4.4 3 7.6 7 9 4-1.4 7-4.6 7-9V6l-7-2.5Z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg></span><h3 class="vl-h4">Garantía en cada pieza</h3><p class="vl-meta">Garantía de fábrica y respaldo Villeda. [Condiciones por marca a confirmar]</p></li>
+      <li class="vl-trust__item"><span class="vl-trust__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="10" r="5.5"/><path d="m9.5 14.5-1.5 6 4-2 4 2-1.5-6"/></svg></span><h3 class="vl-h4">Autenticidad garantizada</h3><p class="vl-meta">Piezas originales con su documentación. [Distribución oficial a confirmar]</p></li>
+      <li class="vl-trust__item"><span class="vl-trust__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg></span><h3 class="vl-h4">Servicio en tienda</h3><p class="vl-meta">Servicio de relojes en cualquiera de nuestras 7 tiendas. Cambios dentro de 30 días.</p></li>
+      <li class="vl-trust__item"><span class="vl-trust__icon" style="font-family: var(--wp--preset--font-family--cormorant); font-size: 1.25rem">80</span><h3 class="vl-h4">80 años de confianza</h3><p class="vl-meta">Una casa familiar guatemalteca que responde por lo que vende.</p></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ BLOQUE: Tarjetas de tiendas ============ -->
+<section class="vl-section vl-section--sand" data-vl-block="tarjetas-tiendas" aria-labelledby="store-title">
+  <div class="vl-container vl-container--wide">
+    <div class="vl-stores__head vl-reveal">
+      <div style="display: grid; gap: 1rem"><p class="vl-eyebrow vl-eyebrow--rule">Tiendas</p><h2 id="store-title" class="vl-h2">Te esperamos <em>en persona</em></h2></div>
+      <a class="vl-btn vl-btn--secondary" href="#">Ver las 7 tiendas</a>
+    </div>
+    <div class="vl-stores__grid vl-stagger">
+      <sc-for list="{{stores}}" as="s" hint-placeholder-count="3">
+        <article class="vl-store-card">
+          <div class="vl-store-card__map" role="img" aria-label="Mapa de ubicación de {{s.name}}"><span class="vl-store-card__pin"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3" fill="#302E29"/></svg></span></div>
+          <div class="vl-store-card__body">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem"><h3 class="vl-h3">{{s.name}}</h3><span class="{{s.statusCls}}">{{s.status}}</span></div>
+            <p class="vl-store-card__row">{{s.address}}</p>
+            <p class="vl-store-card__row">{{s.hours}}</p>
+            <p class="vl-store-card__row"><a href="{{s.tel}}">PBX {{s.phone}}</a></p>
+            <div class="vl-store-card__actions"><a class="vl-btn vl-btn--sm" href="#">Agendar en esta tienda</a><a class="vl-link" href="{{s.waze}}" target="_blank" rel="noopener">Cómo llegar con Waze</a></div>
+          </div>
+        </article>
+      </sc-for>
+    </div>
+  </div>
+</section>
+
+<!-- ============ BLOQUE: Visto en redes ============ -->
+<section class="vl-section" data-vl-block="visto-en-redes" aria-labelledby="social-title">
+  <div class="vl-container vl-container--wide">
+    <div class="vl-categories__head vl-reveal">
+      <div style="display: grid; gap: 1rem"><p class="vl-eyebrow vl-eyebrow--rule">Visto en redes</p><h2 id="social-title" class="vl-h2">@joyeriasvilleda</h2></div>
+      <div class="vl-social" style="color: #302E29">
+        <a href="#" aria-label="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="12" cy="12" r="3.6"/><circle cx="17" cy="7" r=".8" fill="currentColor"/></svg></a>
+        <a href="#" aria-label="TikTok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M14 4v10.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 4c.4 2.4 2 4 4.5 4.3"/></svg></a>
+        <a href="#" aria-label="Facebook"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M13.5 20v-7h2.4l.4-2.8h-2.8V8.5c0-.8.3-1.4 1.4-1.4h1.5V4.6A19 19 0 0 0 14.2 4.5c-2.2 0-3.6 1.3-3.6 3.7v2H8.2V13h2.4v7"/></svg></a>
+      </div>
+    </div>
+    <div class="vl-social-feed__grid">
+      <a class="vl-social-feed__tile" href="#" aria-label="Publicación de Instagram 1"><img src="/_blob/18761f023c5ec82c5587a03fe963e734" alt=""></a>
+      <a class="vl-social-feed__tile" href="#" aria-label="Publicación de Instagram 2"><img src="/_blob/813e5bcf93fcae0122ca038ec9417bb1" alt=""></a>
+      <a class="vl-social-feed__tile" href="#" aria-label="Publicación de Instagram 3"><img src="/_blob/f878b94adc4344c004b32032bafa037d" alt=""></a>
+      <a class="vl-social-feed__tile" href="#" aria-label="Publicación de Instagram 4"><img src="/_blob/e31c1df4e297ccba8ec1a50d8139da5e" alt=""></a>
+      <a class="vl-social-feed__tile" href="#" aria-label="Publicación de Instagram 5"><img src="/_blob/bab8f77a8092ee80cfbf9b8c397acb51" alt=""></a>
+      <a class="vl-social-feed__tile" href="#" aria-label="Publicación de Instagram 6"><img src="/_blob/a2c44a5b8524c9830cbf2d26af22083a" alt=""></a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ BLOQUE: Newsletter ============ -->
+<section class="vl-section vl-section--dark vl-on-dark" style="padding-block: var(--wp--preset--spacing--60)" data-vl-block="newsletter" aria-labelledby="news-title">
+  <div class="vl-container vl-container--wide vl-newsletter">
+    <div style="display: grid; gap: 1rem"><p class="vl-eyebrow vl-eyebrow--rule">Novedades y lanzamientos</p><h2 id="news-title" class="vl-h2">Sé el primero en <em>conocerlas</em></h2></div>
+    <form class="vl-newsletter__form" action="#">
+      <div class="vl-field"><label class="vl-label" for="nl-email" style="color: #E9BF98">Correo electrónico</label><input id="nl-email" class="vl-input vl-input--underline" type="email" placeholder="tu@correo.com" autocomplete="email"></div>
+      <button class="vl-btn vl-btn--light" type="submit">Suscribirme</button>
+      <p class="vl-newsletter__note">Un correo al mes, sin spam. Puedes darte de baja cuando quieras.</p>
+    </form>
+  </div>
+</section>
+
+</main>
+
+<!-- ============ BLOQUE: Footer (template part) ============ -->
+<footer class="vl-footer vl-on-dark" data-vl-block="footer">
+  <div class="vl-container vl-container--wide">
+    <div class="vl-footer__grid">
+      <div style="display: grid; gap: 1.5rem; align-content: start">
+        <img src="/_blob/260bc889b8046514c68ffc8ecf777c0f" alt="Villeda Joyerías" style="height: 50px; width: auto">
+        <p style="max-width: 32ch; font-size: .9375rem">Joyería y relojería familiar guatemalteca. 80 años contando historias que se heredan.</p>
+        <div class="vl-social">
+          <a href="#" aria-label="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="12" cy="12" r="3.6"/><circle cx="17" cy="7" r=".8" fill="currentColor"/></svg></a>
+          <a href="#" aria-label="Facebook"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M13.5 20v-7h2.4l.4-2.8h-2.8V8.5c0-.8.3-1.4 1.4-1.4h1.5V4.6A19 19 0 0 0 14.2 4.5c-2.2 0-3.6 1.3-3.6 3.7v2H8.2V13h2.4v7"/></svg></a>
+          <a href="#" aria-label="TikTok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M14 4v10.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 4c.4 2.4 2 4 4.5 4.3"/></svg></a>
+        </div>
+      </div>
+      <nav aria-label="Comprar"><p class="vl-footer__title">Comprar</p><div class="vl-footer__links"><a href="#">Relojes</a><a href="#">Joyería</a><a href="#">Boda y compromiso</a><a href="#">Regalos</a><a href="#">Marcas</a></div></nav>
+      <nav aria-label="Tiendas"><p class="vl-footer__title">Tiendas</p><div class="vl-footer__links"><a href="#">Sucursales y horarios</a><a href="#">Agendar visita</a><a href="#">Servicios</a><a href="#">Reservas en tienda</a></div></nav>
+      <nav aria-label="Ayuda"><p class="vl-footer__title">Ayuda</p><div class="vl-footer__links"><a href="#">Preguntas frecuentes</a><a href="#">Envíos y devoluciones</a><a href="#">Garantías</a><a href="#">Contacto</a></div></nav>
+      <nav aria-label="Villeda"><p class="vl-footer__title">Villeda</p><div class="vl-footer__links"><a href="#">Nuestra historia</a><a href="#">Mi cuenta</a><a href="#">Lista de deseos</a><a href="https://wa.me/50253444405?text=Hola%2C%20vengo%20del%20sitio%20web%20de%20Villeda.">WhatsApp 5344-4405</a></div></nav>
+    </div>
+    <div class="vl-footer__legal"><span>© 2026 Joyerías Villeda. Todos los derechos reservados.</span><span style="display: flex; gap: 1.5rem"><a href="#">Términos y condiciones</a><a href="#">Privacidad</a><a href="#">Cookies</a></span></div>
+  </div>
+</footer>
+
+<!-- ============ BLOQUE: Dock (barra móvil + chatbot) ============ -->
+<div class="vl-dock" data-vl-block="dock-movil">
+  <button class="vl-chat-bubble" type="button" aria-label="Abrir asistente virtual Villeda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5Z"/><path d="M8.5 10h.01M12 10h.01M15.5 10h.01" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+  <span class="vl-chat-hint" aria-hidden="true">¿Buscas un reloj? Te ayudo a encontrarlo.</span>
+  <nav class="vl-dock__bar vl-on-dark" aria-label="Acciones rápidas">
+    <a class="vl-btn vl-btn--light vl-btn--sm" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="1"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>Agendar visita</a>
+    <a class="vl-btn vl-btn--ghost vl-btn--sm" href="https://wa.me/50253444405?text=Hola%2C%20vengo%20del%20sitio%20web%20de%20Villeda%20y%20me%20gustar%C3%ADa%20recibir%20asesor%C3%ADa."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4.5 19.5 5.6 16A7.8 7.8 0 1 1 8.3 18.6l-3.8.9Z"/><path d="M9.3 8.8c.2 2.6 2.4 5 5.2 5.6l1-1.2-1.6-.9-.8.7c-1-.4-2-1.4-2.4-2.4l.7-.8-.9-1.6-1.2.6Z"/></svg>WhatsApp</a>
+  </nav>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":8600}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { tab: 'hombre', wish: {}, scrolled: false, menuOpen: false, gift: 'ella' };
+    this.onScroll = () => {
+      const s = (window.scrollY || document.documentElement.scrollTop) > 40;
+      if (s !== this.state.scrolled) this.setState({ scrolled: s });
+    };
+  }
+  componentDidMount() { window.addEventListener('scroll', this.onScroll, { passive: true }); }
+  componentWillUnmount() { window.removeEventListener('scroll', this.onScroll); }
+  renderVals() {
+    const IMG = {
+      long: '/_blob/18761f023c5ec82c5587a03fe963e734', rw: '/_blob/8e667f6ed1a7605c21c0a7fe6c1ff660',
+      tis: '/_blob/1340741b6b1e6289f9e5ea691d2f5f3c', mov: '/_blob/e3f6a47c89686b06b1c193d77a4dc166',
+      ska: '/_blob/f878b94adc4344c004b32032bafa037d', fos: '/_blob/bab8f77a8092ee80cfbf9b8c397acb51'
+    };
+    const B = {
+      store: { label: 'Pruébalo en tienda', cls: 'vl-badge vl-badge--instore' },
+      online: { label: 'Compra en línea', cls: 'vl-badge vl-badge--online' },
+      nuevo: { label: 'Nuevo', cls: 'vl-badge vl-badge--new' },
+      low: { label: 'Últimas piezas', cls: 'vl-badge vl-badge--low' }
+    };
+    const P = {
+      p1: { brand: 'Longines', title: 'HydroConquest 41 mm', ref: 'L3.781.4.96.6', price: '21,450.00', img: IMG.long, alt: 'Reloj Longines de acero con esfera azul', badges: [B.store] },
+      p2: { brand: 'Raymond Weil', title: 'Clásico de vestir', ref: '2239-PC5-00509', price: '20,894.00', img: IMG.rw, alt: 'Reloj Raymond Weil dorado con esfera marfil', badges: [B.nuevo] },
+      p3: { brand: 'Tissot', title: 'Chrono XL Classic', ref: 'T116.617.36.051.00', price: '6,980.00', img: IMG.tis, alt: 'Reloj Tissot cronógrafo negro', badges: [B.low] },
+      p4: { brand: 'Movado', title: 'Museum Classic', ref: '0607320', price: '8,450.00', img: IMG.mov, alt: 'Reloj Movado oro rosa con esfera negra', badges: [B.store] },
+      p5: { brand: 'Skagen', title: 'Signatur Verde', ref: 'SKW6851', price: '2,250.00', img: IMG.ska, alt: 'Reloj Skagen de acero con esfera verde', badges: [B.online] },
+      p6: { brand: 'Fossil', title: 'Neutra Chronograph', ref: 'FS5380', price: '1,690.00', img: IMG.fos, alt: 'Reloj Fossil cronógrafo con esfera crema', badges: [B.online] }
+    };
+    const sets = { hombre: ['p1', 'p3', 'p2', 'p6'], mujer: ['p4', 'p5', 'p2', 'p1'], automaticos: ['p1', 'p2', 'p4', 'p3'], novedades: ['p2', 'p5', 'p6', 'p4'] };
+    const labels = [['hombre', 'Hombre'], ['mujer', 'Mujer'], ['automaticos', 'Automáticos'], ['novedades', 'Novedades']];
+    const wish = this.state.wish;
+    const products = sets[this.state.tab].map((k) => ({
+      ...P[k], wished: wish[k] ? 'true' : 'false',
+      toggleWish: () => this.setState({ wish: { ...wish, [k]: !wish[k] } })
+    }));
+    const giftLabels = [['ella', 'Para ella'], ['el', 'Para él'], ['q5', 'Menos de Q5,000'], ['q15', 'Q5,000 – Q15,000'], ['esp', 'Piezas especiales']];
+    const gtHour = (new Date().getUTCHours() + 18) % 24;
+    const isOpen = gtHour >= 10 && gtHour < 20;
+    const waze = (q) => 'https://waze.com/ul?q=' + encodeURIComponent(q) + '&navigate=yes';
+    const mk = (name, address, wazeQ, phone, tel) => ({
+      name, address, phone, tel: 'tel:+502' + tel,
+      hours: 'Lun – Dom 10:00 – 20:00',
+      status: isOpen ? 'Abierto ahora' : 'Cerrado · abre 10:00',
+      statusCls: isOpen ? 'vl-badge vl-badge--open' : 'vl-badge vl-badge--soldout',
+      waze: waze(wazeQ)
+    });
+    // Home muestra 3 de las 7 tiendas; el listado completo vive en /tiendas/
+    const stores = [
+      mk('Oakland Place', 'Diagonal 6 13-01, Zona 10, Ciudad de Guatemala', 'Oakland Place, Diagonal 6 13-01 Zona 10, Guatemala', '2336-5696', '23365696'),
+      mk('C.C. Miraflores', '21 Avenida 4-32, Zona 11, Ciudad de Guatemala', 'Centro Comercial Miraflores, Guatemala', '2474-2671', '24742671'),
+      mk('Galerías La Pradera', '20 Calle 25-85, Zona 10, Ciudad de Guatemala', 'Galerías La Pradera, Zona 10, Guatemala', '2385-4109', '23854109')
+    ];
+    return {
+      headerClass: 'vl-header vl-on-dark' + (this.state.scrolled ? ' is-solid' : ''),
+      menuOpen: this.state.menuOpen,
+      openMenu: () => this.setState({ menuOpen: true }),
+      closeMenu: () => this.setState({ menuOpen: false }),
+      wishCount: String(Object.values(wish).filter(Boolean).length),
+      tabs: labels.map(([id, label]) => ({ label, selected: this.state.tab === id ? 'true' : 'false', pick: () => this.setState({ tab: id }) })),
+      products,
+      giftChips: giftLabels.map(([id, label]) => ({ label, on: this.state.gift === id ? 'true' : 'false', pick: () => this.setState({ gift: id }) })),
+      stores: stores
+    };
+  }
+}
+</script>
+</body>
+</html>

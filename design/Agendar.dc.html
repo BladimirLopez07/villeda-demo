@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es-GT">
+<head>
+<meta charset="utf-8">
+<title>Agendar visita — Joyerías Villeda</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/1ce67bdde6c672cd998188e0737fca01">
+<link rel="stylesheet" href="/_blob/82ac8e6f44a3b41a7609416312c40f61">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&amp;family=Jost:wght@400;500&amp;family=Manrope:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0;background:#FAF6F1}
+a{color:inherit}a:hover{color:inherit}
+</style>
+</helmet>
+<div class="vl-site">
+<a class="vl-sr" href="#contenido">Saltar al contenido</a>
+<dc-import name="Header" active="" hint-size="100%,88px"></dc-import>
+<main id="contenido">
+<section class="vl-page-hero vl-page-hero--light" style="padding-block: var(--wp--preset--spacing--50)" data-vl-block="hero-pagina">
+  <div class="vl-container vl-container--wide vl-page-hero__inner">
+    <nav aria-label="Ruta de navegación"><ol class="vl-breadcrumb"><li><a href="Main.dc.html">Inicio</a></li><li aria-current="page">Agendar visita</li></ol></nav>
+    <h1 class="vl-h1">Agenda tu visita</h1>
+    <p class="vl-lead">Una cita sin compromiso con un asesor y las piezas que te interesan, listas para probar.</p>
+  </div>
+</section>
+<section class="vl-section" style="padding-top: var(--wp--preset--spacing--50)" data-vl-block="agendar-cita">
+  <div class="vl-container vl-container--wide vl-booking">
+    <div>
+      <ol class="vl-stepper" aria-label="Pasos">
+        <sc-for list="{{steps}}" as="st" hint-placeholder-count="6"><li class="{{st.cls}}" aria-current="{{st.cur}}"><span>{{st.n}}. {{st.label}}</span></li></sc-for>
+      </ol>
+      <sc-if value="{{s0}}" hint-placeholder-val="{{ true }}"><div class="vl-booking__panel"><h2 class="vl-h2">¿En qué tienda te esperamos?</h2>
+        <div class="vl-radio-cards"><sc-for list="{{stores}}" as="o" hint-placeholder-count="7"><button class="vl-radio-card" type="button" aria-pressed="{{o.on}}" onClick="{{o.pick}}"><b>{{o.name}}</b><small>{{o.address}}</small></button></sc-for></div></div></sc-if>
+      <sc-if value="{{s1}}" hint-placeholder-val="{{ false }}"><div class="vl-booking__panel"><div class="vl-between"><h2 class="vl-h2">Elige el día</h2><span class="vl-eyebrow">Noviembre 2026</span></div>
+        <div class="vl-calendar" role="grid" aria-label="Noviembre 2026"><span class="vl-calendar__dow">L</span><span class="vl-calendar__dow">M</span><span class="vl-calendar__dow">M</span><span class="vl-calendar__dow">J</span><span class="vl-calendar__dow">V</span><span class="vl-calendar__dow">S</span><span class="vl-calendar__dow">D</span>
+          <sc-for list="{{blanks}}" as="b" hint-placeholder-count="6"><span></span></sc-for>
+          <sc-for list="{{days}}" as="d" hint-placeholder-count="30"><button type="button" disabled="{{d.off}}" aria-pressed="{{d.on}}" aria-label="{{d.n}} de noviembre" onClick="{{d.pick}}">{{d.n}}</button></sc-for>
+        </div></div></sc-if>
+      <sc-if value="{{s2}}" hint-placeholder-val="{{ false }}"><div class="vl-booking__panel"><h2 class="vl-h2">Elige la hora</h2>
+        <div class="vl-slots"><sc-for list="{{slots}}" as="t" hint-placeholder-count="10"><button type="button" disabled="{{t.off}}" aria-pressed="{{t.on}}" onClick="{{t.pick}}">{{t.label}}</button></sc-for></div>
+        <p class="vl-meta">Las citas duran unos 30 minutos. Horarios tachados ya están reservados.</p></div></sc-if>
+      <sc-if value="{{s3}}" hint-placeholder-val="{{ false }}"><div class="vl-booking__panel"><h2 class="vl-h2">¿Qué te gustaría ver? <span class="vl-meta" style="font-family: var(--wp--preset--font-family--manrope); font-size: 1rem">(opcional)</span></h2>
+        <div class="vl-radio-cards"><sc-for list="{{interests}}" as="o" hint-placeholder-count="4"><button class="vl-radio-card" type="button" aria-pressed="{{o.on}}" onClick="{{o.pick}}"><b>{{o.name}}</b><small>{{o.sub}}</small></button></sc-for></div>
+        <div class="vl-field"><label class="vl-label" for="ref">Referencia o producto específico</label><input id="ref" class="vl-input" value="Raymond Weil 2239-PC5-00509"><span class="vl-help">Viene precargado cuando reservas desde una ficha de producto.</span></div></div></sc-if>
+      <sc-if value="{{s4}}" hint-placeholder-val="{{ false }}"><div class="vl-booking__panel"><h2 class="vl-h2">Tus datos</h2>
+        <div class="vl-form-grid">
+          <div class="vl-field"><label class="vl-label" for="fn">Nombre completo</label><input id="fn" class="vl-input" autocomplete="name"></div>
+          <div class="vl-field"><label class="vl-label" for="fw">WhatsApp</label><input id="fw" class="vl-input" type="tel" placeholder="5555-5555" autocomplete="tel"></div>
+          <div class="vl-field is-full"><label class="vl-label" for="fe">Correo electrónico</label><input id="fe" class="vl-input" type="email" autocomplete="email"></div>
+          <div class="vl-field is-full"><label class="vl-label" for="fm">¿Algo que debamos saber?</label><textarea id="fm" class="vl-input vl-textarea" placeholder="Ej. talla de muñeca, si es un regalo, presupuesto…"></textarea></div>
+          <label class="vl-check is-full"><input type="checkbox" checked="checked">Recibir confirmación y recordatorio por WhatsApp</label>
+        </div></div></sc-if>
+      <sc-if value="{{s5}}" hint-placeholder-val="{{ false }}"><div class="vl-confirm vl-booking__panel"><span class="vl-confirm__seal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><h2 class="vl-h2">¡Te esperamos!</h2><p class="vl-lead" style="text-align: center">{{summaryLine}}</p><p class="vl-meta">Te enviamos la confirmación por correo y WhatsApp. Puedes reprogramar o cancelar desde Mi cuenta.</p><div class="vl-row" style="justify-content: center"><a class="vl-btn vl-btn--secondary" href="{{wazeHref}}" target="_blank" rel="noopener">Cómo llegar con Waze</a><a class="vl-btn" href="Cuenta.dc.html">Ver mis citas</a></div></div></sc-if>
+      <sc-if value="{{showNav}}" hint-placeholder-val="{{ true }}"><div class="vl-booking__nav"><button class="vl-btn vl-btn--secondary" type="button" onClick="{{prev}}" disabled="{{isFirst}}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M19 12H5m5-5-5 5 5 5"/></svg>Atrás</button><button class="vl-btn" type="button" onClick="{{next}}">{{nextLabel}}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></button></div></sc-if>
+    </div>
+    <aside class="vl-booking__summary" aria-label="Resumen de la cita">
+      <p class="vl-eyebrow">Tu cita</p>
+      <dl><div><dt>Tienda</dt><dd>{{sumStore}}</dd></div><div><dt>Fecha</dt><dd>{{sumDate}}</dd></div><div><dt>Hora</dt><dd>{{sumTime}}</dd></div><div><dt>Interés</dt><dd>{{sumInterest}}</dd></div></dl>
+      <hr class="vl-divider">
+      <p class="vl-meta">¿Prefieres escribirnos? <a class="vl-link" href="https://wa.me/50253444405?text=Hola%2C%20quiero%20agendar%20una%20visita%20en%20tienda.">WhatsApp 5344-4405</a></p>
+    </aside>
+  </div>
+</section>
+</main>
+<dc-import name="Footer" hint-size="100%,620px"></dc-import>
+<div class="vl-dock" data-vl-block="dock-movil">
+  <a class="vl-chat-bubble" href="ChatMobile.dc.html" aria-label="Abrir asistente virtual Villeda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5Z"/><path d="M8.5 10h.01M12 10h.01M15.5 10h.01" stroke-width="2.2" stroke-linecap="round"/></svg></a>
+  <nav class="vl-dock__bar vl-on-dark" aria-label="Acciones rápidas">
+    <a class="vl-btn vl-btn--light vl-btn--sm" href="Agendar.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="1"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>Agendar visita</a>
+    <a class="vl-btn vl-btn--ghost vl-btn--sm" href="https://wa.me/50253444405?text=Hola%2C%20quiero%20agendar%20una%20visita%20en%20tienda."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4.5 19.5 5.6 16A7.8 7.8 0 1 1 8.3 18.6l-3.8.9Z"/><path d="M9.3 8.8c.2 2.6 2.4 5 5.2 5.6l1-1.2-1.6-.9-.8.7c-1-.4-2-1.4-2.4-2.4l.7-.8-.9-1.6-1.2.6Z"/></svg>WhatsApp</a>
+  </nav>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1900}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { step: 0, store: 'oak', day: 24, slot: '13:00', interest: 'relojes' }; }
+  renderVals() {
+    const S = [{"id": "oak", "name": "Oakland Place", "zone": "Zona 10", "address": "Diagonal 6 13-01, Zona 10, Ciudad de Guatemala", "phone": "2336-5696", "tel": "23365696", "waze": "Oakland Place, Diagonal 6 13-01 Zona 10, Guatemala", "x": 58, "y": 52}, {"id": "gpr", "name": "Galerías La Pradera", "zone": "Zona 10", "address": "Blvd. Los Próceres / 20 Calle 25-85, Zona 10", "phone": "2385-4109 · 2367-3544", "tel": "23854109", "waze": "Galerías La Pradera, Zona 10, Guatemala", "x": 64, "y": 44}, {"id": "pro", "name": "C.C. Próceres", "zone": "Zona 10", "address": "[16 Calle 2-00], Zona 10, Ciudad de Guatemala", "phone": "2332-8396", "tel": "23328396", "waze": "Centro Comercial Próceres, Zona 10, Guatemala", "x": 54, "y": 40}, {"id": "mir", "name": "C.C. Miraflores", "zone": "Zona 11", "address": "21 Avenida 4-32, Zona 11, Ciudad de Guatemala", "phone": "2474-2671 · 2470-3407", "tel": "24742671", "waze": "Centro Comercial Miraflores, Guatemala", "x": 30, "y": 46}, {"id": "per", "name": "C.C. Peri Roosevelt", "zone": "Calzada Roosevelt", "address": "Calzada Roosevelt, Zona 7, Ciudad de Guatemala", "phone": "2464-9969", "tel": "24649969", "waze": "Centro Comercial Peri Roosevelt, Guatemala", "x": 20, "y": 34}, {"id": "por", "name": "C.C. Portales", "zone": "Zona 17", "address": "Km 4.5 Carretera al Atlántico 3-20, Zona 17", "phone": "2256-2860 · 2256-2800", "tel": "22562860", "waze": "Centro Comercial Portales, Zona 17, Guatemala", "x": 78, "y": 16}, {"id": "prc", "name": "C.C. Pradera Concepción", "zone": "Carretera a El Salvador", "address": "Km 15.5 Carretera a El Salvador, Santa Catarina Pinula", "phone": "6633-9512 · 6634-7205", "tel": "66339512", "waze": "Pradera Concepción, Carretera a El Salvador, Guatemala", "x": 82, "y": 82}];
+    const s = this.state, set = (o) => this.setState(o);
+    const L = ['Tienda', 'Fecha', 'Hora', 'Producto', 'Datos', 'Confirmación'];
+    const store = S.find((x) => x.id === s.store);
+    const T = ['10:00', '10:30', '11:00', '11:30', '12:00', '13:00', '14:00', '15:00', '16:30', '18:00'];
+    const I = [['relojes', 'Relojes', 'Pruébate los modelos que elegiste'], ['joyeria', 'Joyería', 'Oro, plata y diamantes'], ['boda', 'Boda y compromiso', 'Cita privada con un asesor'], ['servicio', 'Servicio', 'Ajuste, batería, mantenimiento']];
+    const dayName = (d) => ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][new Date(2026, 10, d).getDay()];
+    const fmtDate = (d) => d ? dayName(d) + ' ' + d + ' de noviembre' : '—';
+    const flags = {}; for (let i = 0; i < 6; i++) flags['s' + i] = s.step === i;
+    return {
+      ...flags,
+      steps: L.map((label, i) => ({ label, n: String(i + 1), cls: i < s.step ? 'is-done' : i === s.step ? 'is-current' : '', cur: i === s.step ? 'step' : 'false' })),
+      stores: S.map((o) => ({ ...o, on: o.id === s.store ? 'true' : 'false', pick: () => set({ store: o.id }) })),
+      blanks: [1, 2, 3, 4, 5, 6],
+      days: Array.from({ length: 30 }, (_, i) => i + 1).map((n) => ({ n: String(n), off: n < 20, on: n === s.day ? 'true' : 'false', pick: () => set({ day: n }) })),
+      slots: T.map((t, i) => ({ label: t, off: i === 2 || i === 7, on: t === s.slot ? 'true' : 'false', pick: () => set({ slot: t }) })),
+      interests: I.map(([v, name, sub]) => ({ name, sub, on: v === s.interest ? 'true' : 'false', pick: () => set({ interest: v }) })),
+      sumStore: store ? store.name : '—', sumDate: fmtDate(s.day), sumTime: s.slot || '—', sumInterest: (I.find((x) => x[0] === s.interest) || [, '—'])[1],
+      summaryLine: (store ? store.name : '') + ' · ' + fmtDate(s.day) + ' a las ' + s.slot,
+      wazeHref: store ? 'https://waze.com/ul?q=' + encodeURIComponent(store.waze) + '&navigate=yes' : '#',
+      showNav: s.step < 5, isFirst: s.step === 0,
+      nextLabel: s.step === 4 ? 'Confirmar cita' : 'Continuar',
+      next: () => set({ step: Math.min(5, s.step + 1) }), prev: () => set({ step: Math.max(0, s.step - 1) })
+    };
+  }
+}
+</script>
+</body>
+</html>

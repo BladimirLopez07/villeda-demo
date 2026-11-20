@@ -1,0 +1,17 @@
+# WordPress core, uploads and everything else under app/ is not versioned,
+# except our own theme and plugin.
+/app/*
+!/app/public/
+/app/public/*
+!/app/public/wp-content/
+/app/public/wp-content/*
+!/app/public/wp-content/themes/
+!/app/public/wp-content/plugins/
+/app/public/wp-content/themes/*
+!/app/public/wp-content/themes/villeda/
+/app/public/wp-content/plugins/*
+!/app/public/wp-content/plugins/villeda-core/
+
+/conf/
+/logs/
+.DS_Store

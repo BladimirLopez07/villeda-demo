@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="es-GT">
+<head>
+<meta charset="utf-8">
+<title>Portal de asesores — Joyerías Villeda</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/1ce67bdde6c672cd998188e0737fca01">
+<link rel="stylesheet" href="/_blob/82ac8e6f44a3b41a7609416312c40f61">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&amp;family=Jost:wght@400;500&amp;family=Manrope:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0;background:#FAF6F1}
+a{color:inherit}a:hover{color:inherit}
+</style>
+</helmet>
+<div class="vl-site vl-staff" data-vl-block="portal-asesores">
+  <aside class="vl-staff__side vl-on-dark">
+    <div class="vl-stack" style="gap: .5rem"><img src="/_blob/260bc889b8046514c68ffc8ecf777c0f" alt="Villeda Joyerías" style="height: 38px; width: auto"><span class="vl-eyebrow" style="font-size: .625rem">Portal de asesores</span></div>
+    <nav class="vl-staff__nav" aria-label="Portal"><a href="#" class="is-active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="1"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>Agenda<span class="vl-count">8</span></a><a href="#" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>Reservas de piezas<span class="vl-count">4</span></a><a href="#" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4.5 19.5 5.6 16A7.8 7.8 0 1 1 8.3 18.6l-3.8.9Z"/><path d="M9.3 8.8c.2 2.6 2.4 5 5.2 5.6l1-1.2-1.6-.9-.8.7c-1-.4-2-1.4-2.4-2.4l.7-.8-.9-1.6-1.2.6Z"/></svg>Leads de WhatsApp<span class="vl-count">5</span></a><a href="#" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.6 4-5.2 7.5-5.2s6.3 1.6 7.5 5.2"/></svg>Clientes</a><a href="#" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/></svg>Tiendas y horarios</a><a href="#" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.5M12 18v2.5M3.5 12H6M18 12h2.5M6 6l1.8 1.8M16.2 16.2 18 18M6 18l1.8-1.8M16.2 7.8 18 6"/></svg>Reportes</a></nav>
+    <div class="vl-stack" style="gap: .5rem; font-size: .8125rem; color: #CFBFB0"><span class="vl-eyebrow" style="font-size: .625rem">Ver como (demo de permisos)</span><div class="vl-row" style="gap: .35rem"><sc-for list="{{roles}}" as="r" hint-placeholder-count="2"><button class="vl-chip" type="button" aria-pressed="{{r.on}}" onClick="{{r.pick}}" style="min-height: 36px; font-size: .75rem; color: inherit; border-color: rgba(233,191,152,.35)">{{r.label}}</button></sc-for></div><b style="color: #FAF6F1">{{who.name}}</b><span>{{who.scope}}</span></div>
+  </aside>
+  <main class="vl-staff__main">
+    <div class="vl-staff__top">
+      <div class="vl-stack" style="gap: .35rem"><p class="vl-eyebrow">Jueves 19 de noviembre de 2026</p><h1 class="vl-h2">Agenda de citas</h1></div>
+      <div class="vl-row">
+        <sc-if value="{{isManager}}" hint-placeholder-val="{{ true }}"><label class="vl-sr" for="stf">Tienda</label><select id="stf" class="vl-select" style="width: auto; min-height: 44px" onChange="{{onStore}}"><option value="all">Todas las tiendas</option><option>Oakland Place</option><option>Galerías La Pradera</option><option>C.C. Próceres</option><option>C.C. Miraflores</option><option>C.C. Peri Roosevelt</option><option>C.C. Portales</option><option>C.C. Pradera Concepción</option></select></sc-if><sc-if value="{{isAdvisor}}" hint-placeholder-val="{{ false }}"><span class="vl-badge vl-badge--instore"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/></svg> Oakland Place</span></sc-if>
+        <div class="vl-tabs" role="tablist" aria-label="Vista" style="border: 0"><sc-for list="{{views}}" as="v" hint-placeholder-count="2"><button class="vl-tabs__tab" type="button" role="tab" aria-selected="{{v.selected}}" onClick="{{v.pick}}">{{v.label}}</button></sc-for></div>
+        <a class="vl-btn vl-btn--sm" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nueva cita</a>
+      </div>
+    </div>
+    <div class="vl-staff__kpis">
+      <div class="vl-kpi"><span class="vl-eyebrow">Citas hoy</span><b>{{k.total}}</b><small>{{k.storesLabel}}</small></div>
+      <div class="vl-kpi"><span class="vl-eyebrow">Por confirmar</span><b>{{k.pend}}</b><small>Escribir por WhatsApp</small></div>
+      <div class="vl-kpi"><span class="vl-eyebrow">Llegaron</span><b>{{k.came}}</b><small>{{k.noshow}} no asistieron</small></div>
+      <div class="vl-kpi"><span class="vl-eyebrow">Ventas</span><b>{{k.sold}}</b><small>desde citas del sitio</small></div>
+      <div class="vl-kpi"><span class="vl-eyebrow">Conversión</span><b>{{k.conv}}</b><small>visitas que compraron</small></div>
+    </div>
+    <sc-if value="{{isDay}}" hint-placeholder-val="{{ true }}">
+    <div class="vl-staff__grid">
+      <section class="vl-panel" aria-label="Agenda del día">
+        <div class="vl-panel__head"><h2 class="vl-h4">Hoy · por hora</h2><div class="vl-row" style="gap: .4rem"><span class="vl-status vl-status--pendiente">Por confirmar</span><span class="vl-status vl-status--confirmada">Confirmada</span><span class="vl-status vl-status--llego">Llegó</span><span class="vl-status vl-status--compro">Compró</span><span class="vl-status vl-status--noasistio">No asistió</span></div></div>
+        <div class="vl-agenda">
+          <sc-for list="{{rows}}" as="r" hint-placeholder-count="8"><div class="vl-agenda__row"><span class="vl-agenda__hour">{{r.hour}}</span><div class="vl-agenda__slot">
+            <sc-for list="{{r.items}}" as="a" hint-placeholder-count="1"><button class="vl-appt" type="button" aria-pressed="{{a.sel}}" onClick="{{a.pick}}" style="{{a.color}}"><span class="vl-appt__bar"></span><span class="vl-appt__who"><b>{{a.name}}</b><span>{{a.store}} · {{a.product}}</span><span>{{a.advisorLabel}}</span></span><span class="{{a.stCls}}">{{a.stLabel}}</span></button></sc-for>
+          </div></div></sc-for>
+        </div>
+      </section>
+      <aside class="vl-panel vl-detail" aria-label="Detalle de la cita">
+        <div class="vl-between" style="align-items: start"><div class="vl-stack" style="gap: .25rem"><span class="vl-eyebrow">{{d.t}} · {{d.store}}</span><h2 class="vl-h3">{{d.name}}</h2></div><span class="{{d.stCls}}">{{d.stLabel}}</span></div>
+        <div class="vl-detail__product"><img src="{{d.img}}" alt=""><span class="vl-stack" style="gap: .15rem"><span class="vl-eyebrow" style="font-size: .625rem">Pieza a preparar</span><b>{{d.product}}</b></span></div>
+        <div class="vl-between" style="padding: .75rem; background: #F3EEE7; align-items: center"><span class="vl-stack" style="gap: .1rem"><span class="vl-eyebrow" style="font-size: .625rem">Atiende</span><b>{{d.advisor}}</b></span><sc-if value="{{d.canTake}}" hint-placeholder-val="{{ true }}"><button class="vl-btn vl-btn--sm" type="button" onClick="{{d.take}}">Tomar esta cita</button></sc-if></div>
+        <dl><div><dt>WhatsApp</dt><dd>{{d.phone}}</dd></div><div><dt>Interés</dt><dd>{{d.interest}}</dd></div><div><dt>Origen</dt><dd>{{d.src}}</dd></div><div><dt>Notas</dt><dd>{{d.noteText}}</dd></div></dl>
+        <a class="vl-btn vl-btn--whatsapp vl-btn--block" href="{{d.waHref}}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4.5 19.5 5.6 16A7.8 7.8 0 1 1 8.3 18.6l-3.8.9Z"/><path d="M9.3 8.8c.2 2.6 2.4 5 5.2 5.6l1-1.2-1.6-.9-.8.7c-1-.4-2-1.4-2.4-2.4l.7-.8-.9-1.6-1.2.6Z"/></svg>Confirmar por WhatsApp</a>
+        <div class="vl-detail__actions">
+          <button class="vl-btn vl-btn--secondary vl-btn--sm" type="button" onClick="{{d.setConf}}">Confirmada</button>
+          <button class="vl-btn vl-btn--secondary vl-btn--sm" type="button" onClick="{{d.setCame}}">Llegó</button>
+          <button class="vl-btn vl-btn--sm" type="button" onClick="{{d.setSold}}">Registrar venta</button>
+          <button class="vl-btn vl-btn--secondary vl-btn--sm" type="button" onClick="{{d.setNo}}">No asistió</button>
+        </div>
+        <a class="vl-link" href="#">Reprogramar cita</a>
+      </aside>
+    </div>
+    </sc-if>
+    <sc-if value="{{isWeek}}" hint-placeholder-val="{{ false }}">
+      <section class="vl-panel" aria-label="Semana"><div class="vl-panel__head"><h2 class="vl-h4">Semana del 16 al 22 de noviembre</h2><span class="vl-meta">Sábado es el día con más citas: considera más asesores en Oakland Place.</span></div>
+        <div class="vl-week"><div class="vl-week__day"><span class="vl-week__label">Lun<b>16</b></span><span class="vl-week__item">3 citas · Oakland Place</span><span class="vl-week__item">2 citas · C.C. Miraflores</span></div><div class="vl-week__day"><span class="vl-week__label">Mar<b>17</b></span><span class="vl-week__item">2 citas · Oakland Place</span><span class="vl-week__item">1 citas · Galerías La Pradera</span></div><div class="vl-week__day"><span class="vl-week__label">Mié<b>18</b></span><span class="vl-week__item">4 citas · Oakland Place</span><span class="vl-week__item">1 citas · C.C. Miraflores</span><span class="vl-week__item">2 citas · Galerías La Pradera</span></div><div class="vl-week__day is-today"><span class="vl-week__label">Jue<b>19</b></span><span class="vl-week__item" style="--_c: #8A6544">8 citas · 4 tiendas (hoy)</span></div><div class="vl-week__day"><span class="vl-week__label">Vie<b>20</b></span><span class="vl-week__item">3 citas · Oakland Place</span><span class="vl-week__item">2 citas · C.C. Miraflores</span><span class="vl-week__item">1 citas · C.C. Portales</span></div><div class="vl-week__day"><span class="vl-week__label">Sáb<b>21</b></span><span class="vl-week__item">6 citas · Oakland Place</span><span class="vl-week__item">4 citas · Galerías La Pradera</span><span class="vl-week__item">3 citas · C.C. Miraflores</span><span class="vl-week__item">2 citas · C.C. Pradera Concepción</span></div><div class="vl-week__day"><span class="vl-week__label">Dom<b>22</b></span><span class="vl-week__item">4 citas · Oakland Place</span><span class="vl-week__item">1 citas · C.C. Peri Roosevelt</span></div></div>
+      </section>
+    </sc-if>
+    <div class="vl-grid-2" style="gap: 1.25rem; align-items: start">
+      <section class="vl-panel" aria-label="Piezas para preparar"><div class="vl-panel__head"><h2 class="vl-h4">Piezas para preparar hoy</h2><span class="vl-meta">Reservadas desde el sitio</span></div>
+        <ul class="vl-prep"><li><img src="/_blob/8e667f6ed1a7605c21c0a7fe6c1ff660" alt=""><span><b>Raymond Weil 2239-PC5-00509</b><br><span class="vl-meta">10:00 · Oakland Place · Ana Morales</span></span><label class="vl-check" style="min-height: 0"><input type="checkbox"><span class="vl-sr">Pieza lista</span></label></li><li><img src="/_blob/1340741b6b1e6289f9e5ea691d2f5f3c" alt=""><span><b>Tissot Chrono XL Classic</b><br><span class="vl-meta">10:00 · Galerías La Pradera · Mario Díaz</span></span><label class="vl-check" style="min-height: 0"><input type="checkbox"><span class="vl-sr">Pieza lista</span></label></li><li><img src="/_blob/1340741b6b1e6289f9e5ea691d2f5f3c" alt=""><span><b>Versace VE8F00524</b><br><span class="vl-meta">10:30 · Oakland Place · Carlos Méndez</span></span><label class="vl-check" style="min-height: 0"><input type="checkbox"><span class="vl-sr">Pieza lista</span></label></li><li><img src="/_blob/18761f023c5ec82c5587a03fe963e734" alt=""><span><b>Raymond Weil 7741-SC7-52021</b><br><span class="vl-meta">13:00 · Oakland Place · Diego Ramírez</span></span><label class="vl-check" style="min-height: 0"><input type="checkbox" checked="checked"><span class="vl-sr">Pieza lista</span></label></li><li><img src="/_blob/e3f6a47c89686b06b1c193d77a4dc166" alt=""><span><b>Versace VE6G00823</b><br><span class="vl-meta">15:00 · Galerías La Pradera · Sofía Castillo</span></span><label class="vl-check" style="min-height: 0"><input type="checkbox" checked="checked"><span class="vl-sr">Pieza lista</span></label></li><li><img src="/_blob/18761f023c5ec82c5587a03fe963e734" alt=""><span><b>Longines HydroConquest 41 mm</b><br><span class="vl-meta">16:30 · Oakland Place · Javier López</span></span><label class="vl-check" style="min-height: 0"><input type="checkbox"><span class="vl-sr">Pieza lista</span></label></li></ul></section>
+      <section class="vl-panel" aria-label="Leads de WhatsApp"><div class="vl-panel__head"><h2 class="vl-h4">Leads del sitio (WhatsApp)</h2><span class="vl-meta">Joyería, boda y relojes</span></div>
+        <ul class="vl-leads">
+          <li><b>Joyería · cadena o dije en oro</b><span class="vl-meta">Presupuesto Q2,500 – Q10,000 · regalo · hace 12 min · asistente</span></li>
+          <li><b>Boda · anillo de compromiso</b><span class="vl-meta">En 1 a 3 meses · quiere cita privada · hace 40 min · página Boda</span></li>
+          <li><b>Reloj · Raymond Weil 2239-PC5-00509</b><span class="vl-meta">Quiere probárselo en Oakland Place · hace 1 h · ficha de producto</span></li>
+          <li><b>Avísame cuando llegue · Versace VE2R00822</b><span class="vl-meta">Producto agotado · ayer · ficha de producto</span></li>
+          <li><b>Joyería · aretes de plata</b><span class="vl-meta">Menos de Q2,500 · ayer · página Joyería</span></li>
+        </ul></section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1700}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { store: 'all', view: 'day', sel: 'a1', st: {}, role: 'gerente', adv: {} }; }
+  renderVals() {
+    const A = [{"id": "a1", "t": "10:00", "store": "Oakland Place", "name": "Ana Morales", "phone": "5512-3344", "interest": "Relojes", "product": "Raymond Weil 2239-PC5-00509", "img": "/_blob/8e667f6ed1a7605c21c0a7fe6c1ff660", "src": "Ficha de producto", "st": "confirmada", "note": "Talla de muñeca 16 cm.", "adv": "Pablo G."}, {"id": "a8", "t": "10:00", "store": "Galerías La Pradera", "name": "Mario Díaz", "phone": "5301-2290", "interest": "Relojes", "product": "Tissot Chrono XL Classic", "img": "/_blob/1340741b6b1e6289f9e5ea691d2f5f3c", "src": "Agendar visita", "st": "noasistio", "note": ""}, {"id": "a2", "t": "10:30", "store": "Oakland Place", "name": "Carlos Méndez", "phone": "4420-1188", "interest": "Relojes", "product": "Versace VE8F00524", "img": "/_blob/1340741b6b1e6289f9e5ea691d2f5f3c", "src": "Asistente (chatbot)", "st": "pendiente", "note": "Comparar con un cronógrafo similar."}, {"id": "a3", "t": "11:30", "store": "C.C. Miraflores", "name": "Lucía Herrera", "phone": "5790-6612", "interest": "Boda · cita privada", "product": "Anillo de compromiso · presupuesto Q10,000 – Q25,000", "img": "/_blob/813e5bcf93fcae0122ca038ec9417bb1", "src": "Página Boda", "st": "confirmada", "note": "Viene con su pareja. Prefiere oro blanco.", "adv": "Rosa L."}, {"id": "a4", "t": "13:00", "store": "Oakland Place", "name": "Diego Ramírez", "phone": "3018-4477", "interest": "Relojes", "product": "Raymond Weil 7741-SC7-52021", "img": "/_blob/18761f023c5ec82c5587a03fe963e734", "src": "Ficha de producto", "st": "llego", "note": "", "adv": "Pablo G."}, {"id": "a5", "t": "15:00", "store": "Galerías La Pradera", "name": "Sofía Castillo", "phone": "5566-9021", "interest": "Regalo", "product": "Versace VE6G00823", "img": "/_blob/e3f6a47c89686b06b1c193d77a4dc166", "src": "Guía de regalos", "st": "compro", "note": "Regalo de Navidad, pidió empaque.", "adv": "Karla M."}, {"id": "a6", "t": "16:30", "store": "Oakland Place", "name": "Javier López", "phone": "4133-7720", "interest": "Relojes", "product": "Longines HydroConquest 41 mm", "img": "/_blob/18761f023c5ec82c5587a03fe963e734", "src": "Asistente → WhatsApp", "st": "pendiente", "note": ""}, {"id": "a7", "t": "18:00", "store": "C.C. Miraflores", "name": "Andrea Paz", "phone": "5870-3345", "interest": "Servicio", "product": "Ajuste de pulsera", "img": "/_blob/bab8f77a8092ee80cfbf9b8c397acb51", "src": "Servicios", "st": "confirmada", "note": ""}], H = ["10:00", "10:30", "11:00", "11:30", "12:00", "13:00", "14:00", "15:00", "16:30", "18:00"];
+    const s = this.state, set = (o) => this.setState(o);
+    const L = { pendiente: 'Por confirmar', confirmada: 'Confirmada', llego: 'Llegó', compro: 'Compró', noasistio: 'No asistió' };
+    const C = { pendiente: '#C99A6E', confirmada: '#3F6B4E', llego: '#2E4A73', compro: '#302E29', noasistio: '#A3432F' };
+    const scope = s.role === 'asesor' ? 'Oakland Place' : s.store;
+    const list = A.map((a) => ({ ...a, st: s.st[a.id] || a.st, adv: s.adv[a.id] || a.adv || '' })).filter((a) => scope === 'all' || a.store === scope);
+    const deco = (a) => ({ ...a, stLabel: L[a.st], stCls: 'vl-status vl-status--' + a.st, color: '--_c:' + C[a.st], sel: a.id === s.sel ? 'true' : 'false', advisorLabel: a.adv ? 'Atiende: ' + a.adv : 'Sin asignar · cualquier asesor', pick: () => set({ sel: a.id }) });
+    const rows = H.map((h) => ({ hour: h, items: list.filter((a) => a.t === h).map(deco) })).filter((r) => r.items.length);
+    const cur = list.find((a) => a.id === s.sel) || list[0] || null;
+    const setSt = (v) => () => cur && set({ st: { ...s.st, [cur.id]: v } });
+    const came = list.filter((a) => a.st === 'llego' || a.st === 'compro').length, sold = list.filter((a) => a.st === 'compro').length;
+    const first = cur ? cur.name.split(' ')[0] : '';
+    const msg = cur ? 'Hola ' + first + ', te escribimos de Joyerías Villeda para confirmar tu cita de hoy a las ' + cur.t + ' en ' + cur.store + '. Te tendremos listo: ' + cur.product + '. ¿Nos confirmas tu asistencia?' : '';
+    const d = cur ? { ...deco(cur), noteText: cur.note || '—', waHref: 'https://wa.me/502' + cur.phone.replace('-', '') + '?text=' + encodeURIComponent(msg),
+      advisor: cur.adv || 'Cualquier asesor disponible', canTake: !cur.adv, take: () => set({ adv: { ...s.adv, [cur.id]: s.role === 'asesor' ? 'Pablo G. (tú)' : 'María José R. (tú)' } }), setConf: setSt('confirmada'), setCame: setSt('llego'), setSold: setSt('compro'), setNo: setSt('noasistio') } : {};
+    const nStores = new Set(list.map((a) => a.store)).size;
+    return {
+      onStore: (e) => set({ store: e.target.value }),
+      isManager: s.role === 'gerente', isAdvisor: s.role === 'asesor',
+      roles: [['gerente', 'Gerente'], ['asesor', 'Asesor']].map(([v, l]) => ({ label: l, on: s.role === v ? 'true' : 'false', pick: () => set({ role: v, sel: v === 'asesor' ? 'a1' : s.sel }) })),
+      who: s.role === 'gerente' ? { name: 'María José R.', scope: 'Gerente · ve las 7 tiendas' } : { name: 'Pablo G.', scope: 'Asesor · solo Oakland Place' },
+      views: [['day', 'Hoy'], ['week', 'Semana']].map(([v, l]) => ({ label: l, selected: s.view === v ? 'true' : 'false', pick: () => set({ view: v }) })),
+      isDay: s.view === 'day', isWeek: s.view === 'week',
+      k: { total: String(list.length), storesLabel: nStores + (nStores === 1 ? ' tienda' : ' tiendas'), pend: String(list.filter((a) => a.st === 'pendiente').length),
+        came: String(came), noshow: String(list.filter((a) => a.st === 'noasistio').length), sold: String(sold), conv: came ? Math.round((sold / came) * 100) + '%' : '—' },
+      rows, d
+    };
+  }
+}
+</script>
+</body>
+</html>

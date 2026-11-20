@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# WP-CLI for the Local site "villeda-demo" (Local must have the site started).
+L="$HOME/Library/Application Support/Local"
+PHP="$L/lightning-services/php-8.2.29+0/bin/darwin/bin/php"
+SOCK="$L/run/zaukZg6hf/mysql/mysqld.sock"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+exec "$PHP" -d mysqli.default_socket="$SOCK" -d pdo_mysql.default_socket="$SOCK" \
+  /Applications/Local.app/Contents/Resources/extraResources/bin/wp-cli/wp-cli.phar --path="$ROOT/app/public" "$@"

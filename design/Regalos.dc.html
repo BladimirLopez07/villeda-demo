@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="es-GT">
+<head>
+<meta charset="utf-8">
+<title>Regalos — Joyerías Villeda</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/1ce67bdde6c672cd998188e0737fca01">
+<link rel="stylesheet" href="/_blob/82ac8e6f44a3b41a7609416312c40f61">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&amp;family=Jost:wght@400;500&amp;family=Manrope:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0;background:#FAF6F1}
+a{color:inherit}a:hover{color:inherit}
+</style>
+</helmet>
+<div class="vl-site">
+<a class="vl-sr" href="#contenido">Saltar al contenido</a>
+<dc-import name="Header" active="" hint-size="100%,88px"></dc-import>
+<main id="contenido">
+<section class="vl-page-hero vl-page-hero--split vl-on-dark" data-vl-block="guia-regalos-temporada">
+  <div class="vl-container vl-container--wide vl-page-hero__inner">
+    <div class="vl-page-hero__copy">
+      <nav aria-label="Ruta de navegación"><ol class="vl-breadcrumb"><li><a href="Main.dc.html">Inicio</a></li><li aria-current="page">Regalos</li></ol></nav>
+      <div class="vl-tabs" role="tablist" aria-label="Temporadas" style="width: 100%">
+        <sc-for list="{{tabs}}" as="t" hint-placeholder-count="6"><button class="vl-tabs__tab" type="button" role="tab" aria-selected="{{t.selected}}" onClick="{{t.pick}}">{{t.label}}</button></sc-for>
+      </div>
+      <p class="vl-eyebrow vl-eyebrow--rule">Guía de regalos · {{season.label}}</p>
+      <h1 class="vl-display" style="font-size: clamp(2.8rem, 1.6rem + 4vw, 5.5rem)" key="{{season.id}}"><span class="vl-split"><span>{{season.title}}</span></span></h1>
+      <p class="vl-lead vl-fade-in" key="{{season.sub}}">{{season.sub}}</p>
+      <div class="vl-row"><a class="vl-btn vl-btn--light" href="#ideas">Ver ideas</a><a class="vl-btn vl-btn--ghost" href="Agendar.dc.html">Asesoría en tienda</a></div>
+    </div>
+    <div class="vl-page-hero__media"><img src="{{season.img}}" alt="" key="{{season.img}}"><span class="vl-page-hero__frame" aria-hidden="true"></span></div>
+  </div>
+</section>
+<section class="vl-section" id="ideas" data-vl-block="regalos-presupuesto">
+  <div class="vl-container vl-container--wide">
+    <div class="vl-section-head"><div><p class="vl-eyebrow vl-eyebrow--rule">Por presupuesto</p><h2 class="vl-h2">El regalo justo, <em>a tu medida</em></h2></div></div>
+    <div class="vl-budget vl-stagger">
+      <a href="Catalogo.dc.html"><span class="vl-eyebrow">Hasta</span><b>Q2,500</b><span class="vl-meta">Plata, Skagen, Fossil y Guess</span></a>
+      <a href="Catalogo.dc.html"><span class="vl-eyebrow">Hasta</span><b>Q5,000</b><span class="vl-meta">Relojes de moda y oro 14K</span></a>
+      <a href="Catalogo.dc.html"><span class="vl-eyebrow">Entre</span><b>Q5,000 – Q15,000</b><span class="vl-meta">Versace, Tissot, Movado y diamantes</span></a>
+      <a href="Catalogo.dc.html"><span class="vl-eyebrow">Piezas</span><b>Especiales</b><span class="vl-meta">Raymond Weil, Longines y alta joyería</span></a>
+    </div>
+  </div>
+</section>
+<section class="vl-section vl-section--sand" data-vl-block="regalos-persona">
+  <div class="vl-container vl-container--wide">
+    <div class="vl-section-head"><div><p class="vl-eyebrow vl-eyebrow--rule">Por persona</p><h2 class="vl-h2">¿Para quién es?</h2></div></div>
+    <div class="vl-grid-4 vl-stagger">
+      <a class="vl-tile" href="Catalogo.dc.html"><div class="vl-media vl-media--4x5"><img src="/_blob/e3f6a47c89686b06b1c193d77a4dc166" alt="Reloj de dama oro rosa"></div><div class="vl-tile__body"><h3 class="vl-h3">Para ella</h3><span class="vl-link">Ver ideas</span></div></a>
+      <a class="vl-tile" href="Catalogo.dc.html"><div class="vl-media vl-media--4x5"><img src="/_blob/1340741b6b1e6289f9e5ea691d2f5f3c" alt="Reloj cronógrafo negro"></div><div class="vl-tile__body"><h3 class="vl-h3">Para él</h3><span class="vl-link">Ver ideas</span></div></a>
+      <a class="vl-tile" href="Boda.dc.html"><div class="vl-media vl-media--4x5"><img src="/_blob/a2c44a5b8524c9830cbf2d26af22083a" alt="Argollas de oro"></div><div class="vl-tile__body"><h3 class="vl-h3">Para parejas</h3><span class="vl-link">Ver ideas</span></div></a>
+      <a class="vl-tile" href="Catalogo.dc.html"><div class="vl-media vl-media--4x5"><img src="/_blob/f878b94adc4344c004b32032bafa037d" alt="Reloj de acero esfera verde"></div><div class="vl-tile__body"><h3 class="vl-h3">Para graduados</h3><span class="vl-link">Ver ideas</span></div></a>
+    </div>
+  </div>
+</section>
+<section class="vl-section" data-vl-block="carrusel-productos">
+  <div class="vl-container vl-container--wide">
+    <div class="vl-section-head"><div><p class="vl-eyebrow vl-eyebrow--rule">Favoritos de temporada</p><h2 class="vl-h2">Relojes para regalar</h2></div><a class="vl-link" href="Catalogo.dc.html">Ver todos</a></div>
+    <ul class="vl-product-grid products"><li class="vl-product-card product type-product">
+  <div class="vl-product-card__media">
+    <a class="woocommerce-LoopProduct-link" href="Producto.dc.html" aria-label="Versace Dama acero y oro rosa"><img class="vl-product-card__img--main" src="/_blob/e3f6a47c89686b06b1c193d77a4dc166" alt="Reloj de dama oro rosa" width="800" height="800"><img class="vl-product-card__img--alt" src="/_blob/e3f6a47c89686b06b1c193d77a4dc166" alt="" width="800" height="800"></a>
+    <div class="vl-product-card__badges"><span class="vl-badge vl-badge--online">Compra en línea</span></div>
+    <button class="vl-icon-btn vl-product-card__wish" type="button" aria-pressed="false" aria-label="Agregar Dama acero y oro rosa a la lista de deseos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.1A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7.5 2.3C19.5 15.4 12 20 12 20Z"/></svg></button>
+    <button class="vl-product-card__quick" type="button">Vista rápida</button>
+  </div>
+  <div class="vl-product-card__body">
+    <span class="vl-product-card__brand">Versace</span>
+    <h3 class="vl-product-card__title woocommerce-loop-product__title"><a href="Producto.dc.html">Dama acero y oro rosa</a></h3>
+    <span class="vl-product-card__ref">Ref. VE6G00823</span>
+    <span class="price vl-price"><span class="woocommerce-Price-amount amount"><bdi><span class="woocommerce-Price-currencySymbol">Q</span> 5,594.00</bdi></span></span>
+  </div>
+</li><li class="vl-product-card product type-product">
+  <div class="vl-product-card__media">
+    <a class="woocommerce-LoopProduct-link" href="Producto.dc.html" aria-label="Skagen Signatur"><img class="vl-product-card__img--main" src="/_blob/f878b94adc4344c004b32032bafa037d" alt="Reloj Skagen de acero con esfera verde" width="800" height="800"><img class="vl-product-card__img--alt" src="/_blob/f878b94adc4344c004b32032bafa037d" alt="" width="800" height="800"></a>
+    <div class="vl-product-card__badges"><span class="vl-badge vl-badge--online">Compra en línea</span></div>
+    <button class="vl-icon-btn vl-product-card__wish" type="button" aria-pressed="false" aria-label="Agregar Signatur a la lista de deseos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.1A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7.5 2.3C19.5 15.4 12 20 12 20Z"/></svg></button>
+    <button class="vl-product-card__quick" type="button">Vista rápida</button>
+  </div>
+  <div class="vl-product-card__body">
+    <span class="vl-product-card__brand">Skagen</span>
+    <h3 class="vl-product-card__title woocommerce-loop-product__title"><a href="Producto.dc.html">Signatur</a></h3>
+    <span class="vl-product-card__ref">Ref. SKW6851</span>
+    <span class="price vl-price"><span class="woocommerce-Price-amount amount"><bdi><span class="woocommerce-Price-currencySymbol">Q</span> 2,250.00</bdi></span></span>
+  </div>
+</li><li class="vl-product-card product type-product">
+  <div class="vl-product-card__media">
+    <a class="woocommerce-LoopProduct-link" href="Producto.dc.html" aria-label="Raymond Weil Dama esfera verde"><img class="vl-product-card__img--main" src="/_blob/f878b94adc4344c004b32032bafa037d" alt="Reloj de acero con esfera verde" width="800" height="800"><img class="vl-product-card__img--alt" src="/_blob/f878b94adc4344c004b32032bafa037d" alt="" width="800" height="800"></a>
+    <div class="vl-product-card__badges"><span class="vl-badge vl-badge--instore">Pruébalo en tienda</span></div>
+    <button class="vl-icon-btn vl-product-card__wish" type="button" aria-pressed="false" aria-label="Agregar Dama esfera verde a la lista de deseos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.1A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7.5 2.3C19.5 15.4 12 20 12 20Z"/></svg></button>
+    <button class="vl-product-card__quick" type="button">Vista rápida</button>
+  </div>
+  <div class="vl-product-card__body">
+    <span class="vl-product-card__brand">Raymond Weil</span>
+    <h3 class="vl-product-card__title woocommerce-loop-product__title"><a href="Producto.dc.html">Dama esfera verde</a></h3>
+    <span class="vl-product-card__ref">Ref. 5485-STP-00300</span>
+    <span class="price vl-price"><span class="woocommerce-Price-amount amount"><bdi><span class="woocommerce-Price-currencySymbol">Q</span> 10,985.00</bdi></span></span>
+  </div>
+</li><li class="vl-product-card product type-product">
+  <div class="vl-product-card__media">
+    <a class="woocommerce-LoopProduct-link" href="Producto.dc.html" aria-label="Fossil Neutra Chronograph"><img class="vl-product-card__img--main" src="/_blob/bab8f77a8092ee80cfbf9b8c397acb51" alt="Reloj Fossil cronógrafo con esfera crema" width="800" height="800"><img class="vl-product-card__img--alt" src="/_blob/bab8f77a8092ee80cfbf9b8c397acb51" alt="" width="800" height="800"></a>
+    <div class="vl-product-card__badges"><span class="vl-badge vl-badge--online">Compra en línea</span></div>
+    <button class="vl-icon-btn vl-product-card__wish" type="button" aria-pressed="false" aria-label="Agregar Neutra Chronograph a la lista de deseos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.1A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7.5 2.3C19.5 15.4 12 20 12 20Z"/></svg></button>
+    <button class="vl-product-card__quick" type="button">Vista rápida</button>
+  </div>
+  <div class="vl-product-card__body">
+    <span class="vl-product-card__brand">Fossil</span>
+    <h3 class="vl-product-card__title woocommerce-loop-product__title"><a href="Producto.dc.html">Neutra Chronograph</a></h3>
+    <span class="vl-product-card__ref">Ref. FS5380</span>
+    <span class="price vl-price"><span class="woocommerce-Price-amount amount"><bdi><span class="woocommerce-Price-currencySymbol">Q</span> 1,690.00</bdi></span></span>
+  </div>
+</li></ul>
+    <div class="vl-wa-cta" style="margin-top: var(--wp--preset--spacing--50)"><span class="vl-wa-cta__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="4" y="9" width="16" height="11" rx="1"/><path d="M3 9h18M12 9v11M12 9c-1.5-3-5-4-5-1.5S10 9 12 9Zm0 0c1.5-3 5-4 5-1.5S14 9 12 9Z"/></svg></span><div class="vl-stack" style="gap: .35rem"><h3 class="vl-h3">¿Prefieres regalar joyería?</h3><p class="vl-meta">Dinos para quién es y tu presupuesto, y te enviamos opciones de oro, plata y diamantes por WhatsApp.</p></div><a class="vl-btn vl-btn--whatsapp" href="https://wa.me/50253444405?text=Hola%2C%20busco%20joyer%C3%ADa%20para%20regalar.%20Es%20para%3A%20___%20%C2%B7%20Presupuesto%3A%20___"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4.5 19.5 5.6 16A7.8 7.8 0 1 1 8.3 18.6l-3.8.9Z"/><path d="M9.3 8.8c.2 2.6 2.4 5 5.2 5.6l1-1.2-1.6-.9-.8.7c-1-.4-2-1.4-2.4-2.4l.7-.8-.9-1.6-1.2.6Z"/></svg>Pedir opciones</a></div>
+  </div>
+</section>
+<section class="vl-section vl-section--sand" style="padding-block: var(--wp--preset--spacing--60)" data-vl-block="servicios-regalo">
+  <div class="vl-container vl-container--wide">
+    <ul class="vl-trust vl-stagger" style="grid-template-columns: repeat(3, minmax(0, 1fr)); display: grid">
+      <li class="vl-trust__item" style="padding: 2rem; display: grid; gap: .75rem"><span class="vl-trust__icon" style="width: 48px; height: 48px; display: grid; place-items: center; border: 1px solid #C99A6E; border-radius: 50%; color: #8A6544"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="4" y="9" width="16" height="11" rx="1"/><path d="M3 9h18M12 9v11M12 9c-1.5-3-5-4-5-1.5S10 9 12 9Zm0 0c1.5-3 5-4 5-1.5S14 9 12 9Z"/></svg></span><h3 class="vl-h4">Empaque de regalo</h3><p class="vl-meta">[Disponible en tienda y en línea · a confirmar]</p></li>
+      <li class="vl-trust__item" style="padding: 2rem; display: grid; gap: .75rem; border-left: 1px solid rgba(48,46,41,.14)"><span style="width: 48px; height: 48px; display: grid; place-items: center; border: 1px solid #C99A6E; border-radius: 50%; color: #8A6544"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="10" r="5.5"/><path d="m9.5 14.5-1.5 6 4-2 4 2-1.5-6"/></svg></span><h3 class="vl-h4">Ticket de regalo</h3><p class="vl-meta">Cambios dentro de 30 días en cualquier tienda Villeda.</p></li>
+      <li class="vl-trust__item" style="padding: 2rem; display: grid; gap: .75rem; border-left: 1px solid rgba(48,46,41,.14)"><span style="width: 48px; height: 48px; display: grid; place-items: center; border: 1px solid #C99A6E; border-radius: 50%; color: #8A6544"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M3 8h11v8H3zM14 11h4l3 3v2h-7z"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="17" cy="17.5" r="1.6"/></svg></span><h3 class="vl-h4">Envío gratis</h3><p class="vl-meta">En Ciudad de Guatemala, en 24 a 48 horas.</p></li>
+    </ul>
+  </div>
+</section>
+</main>
+<dc-import name="Footer" hint-size="100%,620px"></dc-import>
+<div class="vl-dock" data-vl-block="dock-movil">
+  <a class="vl-chat-bubble" href="ChatMobile.dc.html" aria-label="Abrir asistente virtual Villeda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5Z"/><path d="M8.5 10h.01M12 10h.01M15.5 10h.01" stroke-width="2.2" stroke-linecap="round"/></svg></a>
+  <nav class="vl-dock__bar vl-on-dark" aria-label="Acciones rápidas">
+    <a class="vl-btn vl-btn--light vl-btn--sm" href="Agendar.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="1"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>Agendar visita</a>
+    <a class="vl-btn vl-btn--ghost vl-btn--sm" href="https://wa.me/50253444405?text=Hola%2C%20busco%20un%20regalo%20y%20me%20gustar%C3%ADa%20asesor%C3%ADa."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4.5 19.5 5.6 16A7.8 7.8 0 1 1 8.3 18.6l-3.8.9Z"/><path d="M9.3 8.8c.2 2.6 2.4 5 5.2 5.6l1-1.2-1.6-.9-.8.7c-1-.4-2-1.4-2.4-2.4l.7-.8-.9-1.6-1.2.6Z"/></svg>WhatsApp</a>
+  </nav>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 4000}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { s: 'navidad' }; }
+  renderVals() {
+    const S = [{"id": "navidad", "label": "Navidad", "title": "Regalos que se recuerdan", "sub": "Este diciembre, regala algo que se quede para siempre. Envío gratis en la capital y ticket de regalo en cada compra.", "img": "/_blob/c718e42c7a180b91143e3f7f41809799"}, {"id": "madre", "label": "Día de la Madre", "title": "Para ella, el 10 de mayo", "sub": "Joyas y relojes para la mujer que te enseñó el valor del tiempo.", "img": "/_blob/1d688453e8cfbc97523c3d725355855d"}, {"id": "padre", "label": "Día del Padre", "title": "Para el que te dio su tiempo", "sub": "Relojes automáticos, cronógrafos y clásicos que se heredan.", "img": "/_blob/c718e42c7a180b91143e3f7f41809799"}, {"id": "sanvalentin", "label": "San Valentín", "title": "Amor en oro y diamantes", "sub": "Dijes, aretes y anillos para decirlo sin palabras.", "img": "/_blob/44b675823bf6a6e60a30237675854fb4"}, {"id": "graduacion", "label": "Graduaciones", "title": "Su primer gran reloj", "sub": "Un regalo que acompaña el primer día del resto de su vida.", "img": "/_blob/c718e42c7a180b91143e3f7f41809799"}, {"id": "aniversario", "label": "Aniversarios", "title": "Un año más, una pieza más", "sub": "Celebra cada aniversario con una joya que cuente su historia.", "img": "/_blob/44b675823bf6a6e60a30237675854fb4"}];
+    const cur = S.find((x) => x.id === this.state.s);
+    return { season: cur, tabs: S.map((x) => ({ label: x.label, selected: x.id === this.state.s ? 'true' : 'false', pick: () => this.setState({ s: x.id }) })) };
+  }
+}
+</script>
+</body>
+</html>
