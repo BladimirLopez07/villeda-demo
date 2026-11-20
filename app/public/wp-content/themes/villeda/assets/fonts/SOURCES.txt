@@ -1,0 +1,4 @@
+cormorant-garamond-italic.woff2	Cormorant Garamond	italic	400 500	latin	https://fonts.gstatic.com/s/cormorantgaramond/v21/co3ZmX5slCNuHLi8bLeY9MK7whWMhyjYrEtImSqn7B6D.woff2
+cormorant-garamond.woff2	Cormorant Garamond	normal	400 600	latin	https://fonts.gstatic.com/s/cormorantgaramond/v21/co3bmX5slCNuHLi8bLeY9MK7whWMhyjYqXtKky2F7g.woff2
+jost.woff2	Jost	normal	400 500	latin	https://fonts.gstatic.com/s/jost/v20/92zatBhPNqw73oTd4jQmfxI.woff2
+manrope.woff2	Manrope	normal	400 600	latin	https://fonts.gstatic.com/s/manrope/v23/xn7gYHE41ni1AdIRggexSvfedN4.woff2
