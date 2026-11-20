@@ -1,0 +1,4 @@
+/* regalos-persona — ported from css/vl.css + css/vl-pages.css by tests/lib/css_split.py */
+
+/* ---------- Utilidades de layout ---------- */
+.vl-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem; }

@@ -1,0 +1,13 @@
+/* como-comprar-joyeria — ported from css/vl.css + css/vl-pages.css by tests/lib/css_split.py */
+
+/* ---------- Joyería sin inventario en línea: vitrina + consulta por WhatsApp ---------- */
+.vl-info-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-block: 1px solid var(--vl-line-light); }
+.vl-info-strip > div { display: flex; gap: 1rem; align-items: flex-start; padding: 1.75rem 1.5rem; }
+.vl-info-strip > div + div { border-left: 1px solid var(--vl-line-light); }
+.vl-info-strip svg { width: 24px; height: 24px; flex: none; color: var(--wp--preset--color--gold-deep); }
+
+/* ---------- Portal de asesores (citas por tienda) ---------- */
+@container site (max-width: 1080px) {
+  .vl-info-strip { grid-template-columns: 1fr; }
+  .vl-info-strip > div + div { border-left: 0; border-top: 1px solid var(--vl-line-light); }
+}

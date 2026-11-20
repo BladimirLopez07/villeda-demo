@@ -81,10 +81,10 @@ exec "$PHP" -d mysqli.default_socket="$SOCK" -d pdo_mysql.default_socket="$SOCK"
 
 **Files:** Create `assets/fonts/{cormorant-garamond,cormorant-garamond-italic,manrope,jost}.woff2`, `assets/fonts/LICENSE-OFL.txt`, `tests/checks/03-fonts.sh`.
 
-- [ ] **Step 1: Check first:** front page HTML has `@font-face` for the 4 families/styles with `src` under `/wp-content/themes/villeda/assets/fonts/`; each URL returns 200 with `content-type` `font/woff2` and `file` reports `Web Open Font Format (Version 2)`; front page and `base.css` contain no `fonts.googleapis.com` / `fonts.gstatic.com`.
-- [ ] **Step 2: Run** → FAIL.
-- [ ] **Step 3: Download** variable latin-subset woff2 from the Google Fonts CSS2 API (request with a modern Chrome User-Agent): `Cormorant+Garamond:ital,wght@0,400..600;1,400..500`, `Manrope:wght@400..600`, `Jost:wght@400..500`; take the `/* latin */` block's URL for each face. Add OFL license text.
-- [ ] **Step 4: Run** → `PASS 03-fonts`. Commit "Self-host theme fonts".
+- [x] **Step 1: Check first:** front page HTML has `@font-face` for the 4 families/styles with `src` under `/wp-content/themes/villeda/assets/fonts/`; each URL returns 200 with `content-type` `font/woff2` and `file` reports `Web Open Font Format (Version 2)`; front page and `base.css` contain no `fonts.googleapis.com` / `fonts.gstatic.com`.
+- [x] **Step 2: Run** → FAIL.
+- [x] **Step 3: Download** variable latin-subset woff2 from the Google Fonts CSS2 API (request with a modern Chrome User-Agent): `Cormorant+Garamond:ital,wght@0,400..600;1,400..500`, `Manrope:wght@400..600`, `Jost:wght@400..500`; take the `/* latin */` block's URL for each face. Add OFL license text.
+- [x] **Step 4: Run** → `PASS 03-fonts`. Commit "Self-host theme fonts".
 
 **Acceptance:** 4 woff2 served locally via theme.json `fontFace`; no Google Fonts requests.
 

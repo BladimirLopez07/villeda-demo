@@ -1,0 +1,59 @@
+/* catalogo — ported from css/vl.css + css/vl-pages.css by tests/lib/css_split.py */
+
+/* ---------- Catálogo (shop) ---------- */
+.vl-shop { display: grid; grid-template-columns: 272px minmax(0, 1fr); gap: clamp(2rem, 4vw, 4rem); align-items: start; }
+.vl-filters { display: grid; gap: 0; position: sticky; top: 24px; }
+.vl-filter { border-top: 1px solid var(--vl-line-light); }
+.vl-filter:last-child { border-bottom: 1px solid var(--vl-line-light); }
+.vl-filter summary { list-style: none; display: flex; justify-content: space-between; align-items: center; min-height: 56px; cursor: pointer; font-family: var(--wp--preset--font-family--jost); font-size: .75rem; letter-spacing: .22em; text-transform: uppercase; }
+.vl-filter summary::-webkit-details-marker { display: none; }
+.vl-filter summary svg { width: 16px; height: 16px; transition: transform var(--wp--custom--duration--base) var(--wp--custom--ease--out); }
+.vl-filter[open] summary svg { transform: rotate(45deg); }
+.vl-filter__body { display: grid; gap: 0; padding-bottom: 1rem; }
+.vl-filter__body .vl-check { justify-content: space-between; font-size: .9375rem; min-height: 40px; }
+.vl-filter__body .vl-check span { display: inline-flex; gap: .75rem; align-items: center; }
+.vl-filter__body small { color: var(--wp--preset--color--stone); font-variant-numeric: tabular-nums; }
+.vl-filter__future { font-size: .8125rem; color: var(--wp--preset--color--stone); padding: .5rem 0 1rem; }
+.vl-range { display: grid; grid-template-columns: 1fr auto 1fr; gap: .5rem; align-items: center; }
+.vl-range .vl-input { min-height: 44px; font-variant-numeric: tabular-nums; }
+.vl-range__track { grid-column: 1 / -1; position: relative; height: 2px; background: var(--vl-line-light); margin: 1rem 0 .5rem; }
+.vl-range__track span { position: absolute; left: 0; right: 30%; top: 0; bottom: 0; background: var(--wp--preset--color--gold-deep); }
+.vl-range__track span::before, .vl-range__track span::after { content: ""; position: absolute; top: 50%; width: 18px; height: 18px; border-radius: 50%; background: var(--wp--preset--color--white); border: 1px solid var(--wp--preset--color--gold-deep); translate: -50% -50%; }
+.vl-range__track span::before { left: 0; }
+.vl-range__track span::after { left: 100%; }
+.vl-shop__toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; padding-bottom: 1.25rem; margin-bottom: 1.25rem; border-bottom: 1px solid var(--vl-line-light); }
+.vl-shop__count { font-size: .9375rem; color: var(--wp--preset--color--stone); }
+.vl-shop__count b { color: var(--wp--preset--color--ink); font-variant-numeric: tabular-nums; }
+.vl-shop__active { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 2rem; align-items: center; }
+.vl-shop__active .vl-chip { min-height: 36px; font-size: .8125rem; background: var(--wp--preset--color--white); }
+.vl-shop__active .vl-chip svg { width: 12px; height: 12px; }
+.vl-shop__sort { display: flex; align-items: center; gap: .75rem; }
+.vl-shop__sort .vl-select { min-height: 44px; width: auto; padding-right: 2.5rem; }
+.vl-shop__filterbtn { display: none; }
+.vl-shop__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem 1.5rem; }
+.vl-shop__banner { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 2rem; padding: 2rem 2.5rem; background: var(--wp--preset--color--carbon); color: var(--wp--preset--color--ivory); position: relative; overflow: hidden; }
+.vl-shop__banner::before { content: ""; position: absolute; inset: 10px; border: 1px solid var(--vl-line-dark); pointer-events: none; }
+.vl-shop__banner-icon { width: 56px; height: 56px; border-radius: 50%; border: 1px solid var(--wp--preset--color--champagne); display: grid; place-items: center; color: var(--wp--preset--color--champagne); }
+.vl-shop__banner-icon svg { width: 24px; height: 24px; }
+.vl-loadmore { display: grid; justify-items: center; gap: 1rem; margin-top: var(--wp--preset--spacing--60); }
+.vl-loadmore__bar { width: 240px; height: 2px; background: var(--vl-line-light); position: relative; }
+.vl-loadmore__bar span { position: absolute; inset: 0 auto 0 0; width: 4%; background: var(--wp--preset--color--gold-deep); }
+.vl-drawer-backdrop { position: fixed; inset: 0; z-index: 90; background: rgb(31 29 26 / .5); animation: vl-fade-in-plain 400ms both; }
+@keyframes vl-fade-in-plain { from { opacity: 0; } }
+.vl-drawer { position: fixed; z-index: 91; inset: 0 0 0 auto; width: min(420px, 92%); background: var(--wp--preset--color--ivory); display: grid; grid-template-rows: auto 1fr auto; animation: vl-drawer-in 600ms var(--wp--custom--ease--lux) both; }
+@keyframes vl-drawer-in { from { transform: translateX(100%); } }
+.vl-drawer__head { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.25rem; border-bottom: 1px solid var(--vl-line-light); }
+.vl-drawer__body { overflow: auto; padding: 0 1.25rem; }
+.vl-drawer__foot { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; padding: 1rem 1.25rem; border-top: 1px solid var(--vl-line-light); }
+
+/* ---------- Responsive (container queries) ---------- */
+@container site (max-width: 1080px) {
+  .vl-shop { grid-template-columns: 1fr; }
+  .vl-filters { display: none; }
+  .vl-shop__filterbtn { display: inline-flex; }
+}
+@container site (max-width: 640px) {
+  .vl-shop__banner { grid-template-columns: 1fr; padding: 1.75rem; gap: 1rem; }
+  .vl-shop__toolbar { gap: .75rem; }
+  .vl-shop__sort label { display: none; }
+}

@@ -1,0 +1,6 @@
+/* banner-marca — ported from css/vl.css + css/vl-pages.css by tests/lib/css_split.py */
+
+/* Línea de tiempo (scroll horizontal; GSAP pin + contador de años en producción) */
+.vl-brand-hero__name { font-family: var(--wp--preset--font-family--cormorant); font-size: clamp(3.5rem, 1.5rem + 7vw, 8.5rem); font-weight: 400; letter-spacing: .14em; text-transform: uppercase; line-height: .95; }
+.vl-brand-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; padding-top: 2rem; border-top: 1px solid var(--vl-line-dark); width: 100%; }
+.vl-brand-facts b { display: block; font-family: var(--wp--preset--font-family--cormorant); font-size: 2.25rem; font-weight: 500; color: var(--wp--preset--color--champagne); line-height: 1.1; }

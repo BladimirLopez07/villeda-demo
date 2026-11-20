@@ -1,0 +1,8 @@
+/* contacto — ported from css/vl.css + css/vl-pages.css by tests/lib/css_split.py */
+
+/* ---------- FAQ + contacto ---------- */
+.vl-contact { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); gap: clamp(2rem, 5vw, 5rem); align-items: start; }
+.vl-contact__card { display: grid; gap: 1.25rem; padding: 2rem; background: var(--wp--preset--color--carbon); color: var(--wp--preset--color--ivory); }
+.vl-contact__line { display: flex; gap: 1rem; align-items: flex-start; }
+.vl-contact__line svg { width: 22px; height: 22px; flex: none; color: var(--wp--preset--color--champagne); margin-top: 2px; }
+.vl-contact__line a:hover { color: var(--wp--preset--color--champagne); }

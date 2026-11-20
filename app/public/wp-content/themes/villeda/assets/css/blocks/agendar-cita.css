@@ -1,0 +1,45 @@
+/* agendar-cita — ported from css/vl.css + css/vl-pages.css by tests/lib/css_split.py */
+
+/* ---------- Utilidades de layout ---------- */
+.vl-divider { height: 1px; background: var(--vl-line-light); border: 0; margin: 0; }
+
+/* ---------- Agendar cita ---------- */
+.vl-booking { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: clamp(2rem, 4vw, 4rem); align-items: start; }
+.vl-stepper { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .5rem; margin-bottom: 2.5rem; counter-reset: step; }
+.vl-stepper li { display: grid; gap: .5rem; font-size: .75rem; color: var(--wp--preset--color--stone); }
+.vl-stepper li::before { content: ""; height: 2px; background: var(--vl-line-light); transition: background var(--wp--custom--duration--slow) var(--wp--custom--ease--out); }
+.vl-stepper li.is-done::before, .vl-stepper li.is-current::before { background: var(--wp--preset--color--gold-deep); }
+.vl-stepper li.is-current { color: var(--wp--preset--color--ink); font-weight: 600; }
+.vl-booking__panel { display: grid; gap: 1.5rem; animation: vl-fade-up 600ms var(--wp--custom--ease--out) both; }
+.vl-radio-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.vl-radio-card { display: grid; gap: .25rem; text-align: left; padding: 1.1rem 1.25rem; min-height: 88px; border: 1px solid var(--vl-line-light); background: var(--wp--preset--color--white); cursor: pointer; transition: border-color var(--wp--custom--duration--fast), background var(--wp--custom--duration--fast); }
+.vl-radio-card:hover { border-color: var(--wp--preset--color--sand-dark); }
+.vl-radio-card[aria-pressed="true"] { border-color: var(--wp--preset--color--gold-deep); background: var(--vl-gold-tint); box-shadow: inset 0 0 0 1px var(--wp--preset--color--gold-deep); }
+.vl-radio-card b { font-family: var(--wp--preset--font-family--cormorant); font-size: 1.3rem; font-weight: 600; }
+.vl-radio-card small { color: var(--wp--preset--color--stone); font-size: .8125rem; }
+.vl-calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .4rem; }
+.vl-calendar__dow { text-align: center; font-family: var(--wp--preset--font-family--jost); font-size: .6875rem; letter-spacing: .16em; color: var(--wp--preset--color--stone); padding-bottom: .25rem; }
+.vl-calendar button { min-height: 48px; border: 1px solid var(--vl-line-light); background: var(--wp--preset--color--white); font-variant-numeric: tabular-nums; }
+.vl-calendar button:disabled { opacity: .35; cursor: not-allowed; background: transparent; }
+.vl-calendar button[aria-pressed="true"] { background: var(--wp--preset--color--carbon); color: var(--wp--preset--color--ivory); border-color: var(--wp--preset--color--carbon); }
+.vl-slots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .5rem; }
+.vl-slots button { min-height: 48px; border: 1px solid var(--vl-line-light); background: var(--wp--preset--color--white); font-variant-numeric: tabular-nums; }
+.vl-slots button[aria-pressed="true"] { background: var(--wp--preset--color--carbon); color: var(--wp--preset--color--ivory); border-color: var(--wp--preset--color--carbon); }
+.vl-slots button:disabled { opacity: .35; text-decoration: line-through; }
+.vl-booking__nav { display: flex; justify-content: space-between; gap: 1rem; padding-top: 1.5rem; border-top: 1px solid var(--vl-line-light); }
+.vl-booking__summary { position: sticky; top: 24px; background: var(--wp--preset--color--white); border: 1px solid var(--vl-line-light); padding: 1.75rem; display: grid; gap: 1.25rem; }
+.vl-booking__summary dl { display: grid; gap: .9rem; margin: 0; }
+.vl-booking__summary dl div { display: grid; gap: .15rem; }
+.vl-booking__summary dt { font-family: var(--wp--preset--font-family--jost); font-size: .6875rem; letter-spacing: .2em; text-transform: uppercase; color: var(--wp--preset--color--stone); }
+.vl-booking__summary dd { margin: 0; }
+.vl-confirm { display: grid; justify-items: center; text-align: center; gap: 1.25rem; padding: 3rem 2rem; background: var(--wp--preset--color--white); border: 1px solid var(--vl-line-light); }
+.vl-confirm__seal { width: 88px; height: 88px; border-radius: 50%; border: 1px solid var(--wp--preset--color--gold); display: grid; place-items: center; color: var(--wp--preset--color--gold-deep); animation: vl-pop 800ms var(--wp--custom--ease--out) both; }
+.vl-confirm__seal svg { width: 40px; height: 40px; }
+
+/* ---------- Responsive (container queries) ---------- */
+@container site (max-width: 640px) {
+  .vl-stepper { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .vl-stepper li span { display: none; }
+  .vl-slots { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .vl-calendar button { min-height: 44px; }
+}

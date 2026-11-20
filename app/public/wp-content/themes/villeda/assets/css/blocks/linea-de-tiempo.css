@@ -1,0 +1,22 @@
+/* linea-de-tiempo — ported from css/vl.css + css/vl-pages.css by tests/lib/css_split.py */
+
+/* Línea de tiempo (scroll horizontal; GSAP pin + contador de años en producción) */
+.vl-timeline { position: relative; }
+.vl-timeline__track { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(340px, 30%); gap: 2rem; overflow-x: auto; scroll-snap-type: x mandatory; padding: 0 var(--wp--custom--layout--gutter) 2rem; scrollbar-width: thin; scrollbar-color: var(--wp--preset--color--champagne) transparent; }
+.vl-timeline__item { scroll-snap-align: start; display: grid; gap: 1.25rem; align-content: start; position: relative; padding-top: 2.5rem; }
+.vl-timeline__item::before { content: ""; position: absolute; top: 0; left: 0; right: -2rem; height: 1px; background: var(--vl-line-dark); }
+.vl-timeline__item::after { content: ""; position: absolute; top: -5px; left: 0; width: 11px; height: 11px; border-radius: 50%; background: var(--wp--preset--color--champagne); box-shadow: 0 0 0 6px color-mix(in srgb, var(--wp--preset--color--champagne) 20%, transparent); }
+.vl-timeline__year { font-family: var(--wp--preset--font-family--cormorant); font-size: clamp(3.5rem, 2rem + 4vw, 6rem); line-height: .9; font-weight: 400; background: linear-gradient(160deg, #E9BF98, #C99A6E); -webkit-background-clip: text; background-clip: text; color: transparent; font-variant-numeric: lining-nums; }
+.vl-timeline__photo { aspect-ratio: 4 / 3; filter: sepia(.35); }
+.vl-timeline__progress { margin: 1rem var(--wp--custom--layout--gutter) 0; height: 1px; background: var(--vl-line-dark); position: relative; }
+.vl-timeline__progress span { position: absolute; inset: 0 auto 0 0; width: 22%; background: var(--wp--preset--color--champagne); }
+@supports (animation-timeline: scroll()) {
+  .vl-timeline__track { scroll-timeline: --vl-tl x; }
+  .vl-timeline__progress span { width: 100%; transform-origin: left; animation: vl-progress linear both; animation-timeline: --vl-tl; }
+  @keyframes vl-progress { from { transform: scaleX(.12); } to { transform: scaleX(1); } }
+}
+
+/* ---------- Responsive (container queries) ---------- */
+@container site (max-width: 640px) {
+  .vl-timeline__track { grid-auto-columns: 82%; }
+}

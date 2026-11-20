@@ -1,0 +1,9 @@
+/* banner-cookies — ported from css/vl.css + css/vl-pages.css by tests/lib/css_split.py */
+
+/* ---------- Estados globales ---------- */
+.vl-cookie { display: grid; grid-template-columns: auto 1fr auto; gap: 1.5rem; align-items: center; padding: 1.25rem 1.5rem; background: var(--wp--preset--color--carbon); color: var(--wp--preset--color--ivory); box-shadow: var(--wp--custom--shadow--lift); animation: vl-fade-up 800ms var(--wp--custom--ease--out) both; }
+
+/* ---------- Responsive (container queries) ---------- */
+@container site (max-width: 640px) {
+  .vl-cookie { grid-template-columns: 1fr; }
+}

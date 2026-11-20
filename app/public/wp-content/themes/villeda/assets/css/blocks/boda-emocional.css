@@ -1,0 +1,9 @@
+/* boda-emocional — ported from css/vl.css + css/vl-pages.css by tests/lib/css_split.py */
+
+/* ---------- 10. MOVIMIENTO ---------- */
+@keyframes vl-unclip { from { clip-path: inset(18% 18% 18% 18%); transform: scale(1.12); } to { clip-path: inset(0 0 0 0); transform: none; } }
+
+/* Revelado al hacer scroll — rango "entry": termina cuando el elemento acaba de entrar (no depende de la altura del viewport). CSS scroll-driven; GSAP ScrollTrigger como respaldo en producción */
+@supports (animation-timeline: view()) {
+  .vl-reveal-mask { animation: vl-unclip linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
+}

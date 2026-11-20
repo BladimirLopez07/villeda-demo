@@ -1,0 +1,20 @@
+/* especificaciones — ported from css/vl.css + css/vl-pages.css by tests/lib/css_split.py */
+
+/* ---------- Ficha de producto ---------- */
+.vl-specs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 3rem; }
+.vl-specs > div { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; padding-block: 1rem; border-bottom: 1px solid var(--vl-line-light); font-size: .9375rem; animation: vl-fade-up 700ms var(--wp--custom--ease--out) both; }
+.vl-specs > div:nth-child(2) { animation-delay: 60ms; }
+.vl-specs > div:nth-child(3) { animation-delay: 120ms; }
+.vl-specs > div:nth-child(4) { animation-delay: 180ms; }
+.vl-specs > div:nth-child(5) { animation-delay: 240ms; }
+.vl-specs > div:nth-child(6) { animation-delay: 300ms; }
+.vl-specs > div:nth-child(7) { animation-delay: 360ms; }
+.vl-specs > div:nth-child(8) { animation-delay: 420ms; }
+.vl-specs dt { color: var(--wp--preset--color--stone); }
+.vl-specs dd { margin: 0; font-weight: 500; }
+.vl-specs-empty { padding: 1.5rem; border: 1px dashed var(--wp--preset--color--sand-dark); font-size: .875rem; color: var(--wp--preset--color--stone); }
+
+/* ---------- Responsive (container queries) ---------- */
+@container site (max-width: 640px) {
+  .vl-specs { grid-template-columns: 1fr; }
+}

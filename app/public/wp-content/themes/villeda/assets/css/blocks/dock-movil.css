@@ -1,0 +1,15 @@
+/* dock-movil — ported from css/vl.css + css/vl-pages.css by tests/lib/css_split.py */
+
+/* Barra inferior móvil + chatbot flotante */
+.vl-dock { position: sticky; bottom: 0; z-index: 60; height: 0; }
+.vl-dock__bar { display: none; }
+
+/* ---------- 11. RESPONSIVE (container queries sobre .vl-site) ---------- */
+@container site (max-width: 640px) {
+  .vl-dock__bar {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; position: absolute; left: 0; right: 0; bottom: 0;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--wp--preset--color--carbon) 96%, transparent);
+    backdrop-filter: blur(10px); border-top: 1px solid var(--vl-line-dark);
+  }
+  .vl-dock__bar .vl-btn { padding: 0 .75rem; letter-spacing: .14em; }
+}

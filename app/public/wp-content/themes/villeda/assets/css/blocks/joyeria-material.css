@@ -1,0 +1,4 @@
+/* joyeria-material — ported from css/vl.css + css/vl-pages.css by tests/lib/css_split.py */
+
+/* ---------- Utilidades de layout ---------- */
+.vl-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }

@@ -1,0 +1,4 @@
+/* cita-editorial — ported from css/vl.css + css/vl-pages.css by tests/lib/css_split.py */
+
+/* ---------- Bloques editoriales (boda, historia, marca, servicios) ---------- */
+.vl-quote { font-family: var(--wp--preset--font-family--cormorant); font-style: italic; font-size: var(--wp--preset--font-size--xl); line-height: 1.15; text-align: center; max-width: 24ch; margin-inline: auto; text-wrap: balance; }

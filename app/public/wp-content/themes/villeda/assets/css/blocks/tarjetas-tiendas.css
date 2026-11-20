@@ -1,0 +1,25 @@
+/* tarjetas-tiendas — ported from css/vl.css + css/vl-pages.css by tests/lib/css_split.py */
+
+/* ---------- Tiendas ---------- */
+.vl-stores-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; align-items: start; }
+.vl-stores-list { display: grid; gap: 1rem; }
+.vl-store-row { display: grid; grid-template-columns: 1fr auto; gap: 1rem 2rem; padding: 1.5rem 1.75rem; background: var(--wp--preset--color--white); border: 1px solid var(--vl-line-light); transition: border-color var(--wp--custom--duration--fast), box-shadow var(--wp--custom--duration--base); }
+.vl-store-row:hover, .vl-store-row.is-active { border-color: var(--wp--preset--color--gold); box-shadow: var(--wp--custom--shadow--soft); }
+.vl-store-row__meta { display: grid; gap: .35rem; font-size: .9375rem; color: var(--wp--preset--color--stone); }
+.vl-store-row__meta a { color: var(--wp--preset--color--ink); }
+.vl-store-row__actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: center; }
+.vl-map { position: sticky; top: 24px; aspect-ratio: 4 / 5; background: #E9DED2; overflow: hidden; border: 1px solid var(--vl-line-light); }
+.vl-map__roads { position: absolute; inset: 0; background-image: linear-gradient(118deg, transparent 47%, #FAF6F1 47.4%, #FAF6F1 49.2%, transparent 49.6%), linear-gradient(28deg, transparent 60%, #FAF6F1 60.3%, #FAF6F1 61.6%, transparent 62%), linear-gradient(170deg, transparent 30%, #FAF6F1 30.3%, #FAF6F1 31.2%, transparent 31.6%), linear-gradient(80deg, transparent 72%, #CFBFB0 72.2%, #CFBFB0 73%, transparent 73.2%), repeating-linear-gradient(0deg, transparent 0 46px, rgb(48 46 41 / .05) 46px 47px), repeating-linear-gradient(90deg, transparent 0 46px, rgb(48 46 41 / .05) 46px 47px); }
+.vl-map__pin { position: absolute; translate: -50% -100%; display: grid; justify-items: center; gap: .25rem; }
+.vl-map__pin svg { width: 34px; height: 34px; fill: var(--wp--preset--color--carbon); stroke: var(--wp--preset--color--champagne); }
+.vl-map__pin span { background: var(--wp--preset--color--carbon); color: var(--wp--preset--color--ivory); font-size: .6875rem; padding: .15rem .45rem; white-space: nowrap; }
+.vl-map__pin.is-active svg { fill: var(--wp--preset--color--gold-deep); transform: scale(1.2); }
+.vl-map__note { position: absolute; left: 12px; bottom: 12px; font-size: .75rem; background: var(--wp--preset--color--ivory); padding: .35rem .6rem; color: var(--wp--preset--color--stone); }
+
+/* ---------- Responsive (container queries) ---------- */
+@container site (max-width: 1080px) {
+  .vl-map { aspect-ratio: 16 / 10; order: -1; }
+}
+@container site (max-width: 640px) {
+  .vl-store-row { grid-template-columns: 1fr; padding: 1.25rem; }
+}

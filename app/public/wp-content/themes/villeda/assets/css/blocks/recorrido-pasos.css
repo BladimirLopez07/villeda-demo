@@ -1,0 +1,20 @@
+/* recorrido-pasos — ported from css/vl.css + css/vl-pages.css by tests/lib/css_split.py */
+
+/* ---------- Bloques editoriales (boda, historia, marca, servicios) ---------- */
+.vl-feature-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--vl-line-light); }
+.vl-feature-list > li { padding: 2rem 1.75rem 0 0; display: grid; gap: .75rem; align-content: start; }
+.vl-feature-list > li + li { padding-left: 1.75rem; border-left: 1px solid var(--vl-line-light); }
+.vl-feature-list__n { font-family: var(--wp--preset--font-family--cormorant); font-style: italic; font-size: 2.5rem; line-height: 1; color: var(--wp--preset--color--gold-deep); }
+.vl-on-dark .vl-feature-list { border-color: var(--vl-line-dark); }
+.vl-on-dark .vl-feature-list > li + li { border-color: var(--vl-line-dark); }
+.vl-on-dark .vl-feature-list__n { color: var(--wp--preset--color--champagne); }
+
+/* ---------- Responsive (container queries) ---------- */
+@container site (max-width: 1080px) {
+  .vl-feature-list > li:nth-child(3) { border-left: 0; padding-left: 0; }
+}
+@container site (max-width: 640px) {
+  .vl-feature-list > li, .vl-feature-list > li + li { padding: 1.5rem 0; border-left: 0; }
+  .vl-feature-list > li + li { border-top: 1px solid var(--vl-line-light); }
+  .vl-on-dark .vl-feature-list > li + li { border-top-color: var(--vl-line-dark); }
+}

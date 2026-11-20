@@ -6,6 +6,21 @@ import sys
 
 DESIGN = "design/DesignSystem.dc.html"
 THEME = "app/public/wp-content/themes/villeda/theme.json"
+VL_CSS = "css/vl.css"
+
+# Documented delta from §09. §09 omits these, but css/vl.css needs them:
+# - spacing.defaultSpacingSizes false: WP 6.6+ drops theme spacing presets whose slugs
+#   (20-80) collide with the default scale unless this is false.
+# - custom.shadow.* and custom.layout.content/wide: used by vl.css as --wp--custom--* vars;
+#   values copied from the css/vl.css :root (checked below at test time).
+# Every other difference from §09 still fails.
+ALLOWED_ADDITIONS = {
+    "settings.spacing.defaultSpacingSizes": False,
+    "settings.custom.shadow.soft": "0 1px 2px rgb(48 46 41 / .06), 0 12px 32px -12px rgb(48 46 41 / .18)",
+    "settings.custom.shadow.lift": "0 2px 4px rgb(48 46 41 / .06), 0 28px 56px -20px rgb(48 46 41 / .32)",
+    "settings.custom.layout.content": "1240px",
+    "settings.custom.layout.wide": "1360px",
+}
 
 
 def extract():
@@ -36,6 +51,41 @@ def diff(a, b, path, out):
         out.append(f"{path}: design={json.dumps(a)[:80]} theme={json.dumps(b)[:80]}")
 
 
+def vl_root_vars():
+    css = re.sub(r"/\*.*?\*/", "", open(VL_CSS, encoding="utf-8").read(), flags=re.S)
+    m = re.search(r":root\s*\{(.*?)\}", css, re.S)
+    return {k: " ".join(v.split()) for k, v in re.findall(r"(--[\w-]+)\s*:\s*([^;]+);", m.group(1))} if m else {}
+
+
+def take_allowed(theme, design, out):
+    """Check and remove ALLOWED_ADDITIONS from theme so the rest can be deep-compared."""
+    root = vl_root_vars()
+    for path, value in ALLOWED_ADDITIONS.items():
+        keys = path.split(".")
+        node, dnode = theme, design
+        for k in keys[:-1]:
+            node = node.get(k, {}) if isinstance(node, dict) else {}
+            dnode = dnode.get(k, {}) if isinstance(dnode, dict) else {}
+        if keys[-1] in dnode:
+            out.append(f"{path}: allowed addition is now in §09; drop it from ALLOWED_ADDITIONS")
+        if not isinstance(node, dict) or keys[-1] not in node:
+            out.append(f"{path}: allowed addition missing from theme.json")
+            continue
+        if node[keys[-1]] != value:
+            out.append(f"{path}: theme={json.dumps(node[keys[-1]])} allowed={json.dumps(value)}")
+        if keys[1] == "custom":
+            var = "--wp--custom--" + "--".join(keys[2:])
+            if root.get(var) != value:
+                out.append(f"{path}: allowed value {json.dumps(value)} != {VL_CSS} :root {var}: {root.get(var)!r}")
+        del node[keys[-1]]
+        if not node:  # drop an object that only held allowed additions, unless §09 has it
+            parent, dparent = theme, design
+            for k in keys[:-2]:
+                parent, dparent = parent[k], dparent.get(k, {})
+            if keys[-2] not in dparent:
+                del parent[keys[-2]]
+
+
 def main():
     design = extract()
     try:
@@ -43,6 +93,7 @@ def main():
     except (OSError, ValueError) as e:
         sys.exit(f"FAIL: cannot load {THEME}: {e}")
     out = []
+    take_allowed(theme, design, out)
     for key in ("settings", "styles"):
         if key not in design:
             out.append(f"{key}: missing in design")

@@ -14,6 +14,9 @@ python3 -I tests/lib/themejson.py || err "theme.json check failed"
 html=$(curl -s http://localhost:10003/) || html=""
 echo "$html" | grep -qi -e '--wp--preset--color--gold-deep: #8a6544' || err "front end lacks --wp--preset--color--gold-deep: #8a6544"
 echo "$html" | grep -qi -e '--wp--custom--layout--gutter' || err "front end lacks --wp--custom--layout--gutter"
+# Theme spacing presets must win over WP's default scale (settings.spacing.defaultSpacingSizes: false).
+echo "$html" | tr -d '[:space:]' | grep -qF -e '--wp--preset--spacing--50:clamp(2rem,1.6rem+1.4vw,3rem)' \
+  || err "front end lacks --wp--preset--spacing--50: clamp(2rem, 1.6rem + 1.4vw, 3rem)"
 
 n=$(bin/wp eval 'echo count(wp_get_global_settings(["color","palette","theme"]));' 2>/dev/null) || n=""
 [ "$n" = "12" ] || err "theme palette count is '$n', expected 12"

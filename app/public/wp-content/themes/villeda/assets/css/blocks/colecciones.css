@@ -1,0 +1,4 @@
+/* colecciones — ported from css/vl.css + css/vl-pages.css by tests/lib/css_split.py */
+
+/* Línea de tiempo (scroll horizontal; GSAP pin + contador de años en producción) */
+.vl-collections { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem; }

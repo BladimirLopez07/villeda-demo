@@ -1,0 +1,8 @@
+/* servicios — ported from css/vl.css + css/vl-pages.css by tests/lib/css_split.py */
+
+/* Línea de tiempo (scroll horizontal; GSAP pin + contador de años en producción) */
+.vl-services { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+.vl-service-card { display: grid; gap: 1rem; align-content: start; padding: 2.25rem; background: var(--wp--preset--color--white); border: 1px solid var(--vl-line-light); transition: transform var(--wp--custom--duration--base) var(--wp--custom--ease--out), box-shadow var(--wp--custom--duration--base); }
+.vl-service-card:hover { transform: translateY(-4px); box-shadow: var(--wp--custom--shadow--lift); }
+.vl-service-card__meta { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; font-size: .8125rem; color: var(--wp--preset--color--stone); padding-top: 1rem; border-top: 1px solid var(--vl-line-light); }
+.vl-service-card--cta { background: var(--wp--preset--color--carbon); color: var(--wp--preset--color--ivory); border-color: transparent; align-content: end; }
