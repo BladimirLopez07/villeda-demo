@@ -10,7 +10,9 @@ Assignment of a rule (selector list) to a file:
     shared context classes (CONTEXT) are skipped in favour of the next .vl-* class;
   * OVERRIDES wins; otherwise a root used in the boards (design/*.dc.html, inside <x-dc>)
     inside exactly one data-vl-block and never outside one goes to that block;
-  * everything else (shared roots, no .vl- class, mixed lists) goes to base.css;
+  * a selector with no .vl- class is attributed by its first .woocommerce-* class (full
+    name), using the same board-usage rule;
+  * everything else (shared roots, no .vl-/.woocommerce- class, mixed lists) goes to base.css;
   * @keyframes X goes to the only file whose rules use X in animation / animation-name,
     else base. Rules inside @media/@container/@supports keep their wrapper.
 """
@@ -76,8 +78,8 @@ def class_owners():
             blk = a.get("data-vl-block")
             cur = blk or (self.stack[-1] if self.stack else None)
             for c in (a.get("class") or "").split():
-                if c.startswith("vl-"):
-                    d = owners.setdefault(root_of(c), {})
+                if c.startswith(("vl-", "woocommerce-")):
+                    d = owners.setdefault(root_of(c) if c.startswith("vl-") else c, {})
                     k = cur or "_none"
                     d[k] = d.get(k, 0) + 1
             if t not in VOID:
@@ -363,6 +365,11 @@ class Assigner:
             if root is None:
                 ctx = [root_of(c) for c in re.findall(r"\.(vl-[A-Za-z0-9_-]+)", sel)]
                 root = ctx[0] if ctx else None
+            if root is None:
+                # No .vl- class: a .woocommerce-* class (full name) is attributed by board
+                # usage like a .vl- root (one data-vl-block only -> that block, else base).
+                wc = re.findall(r"\.(woocommerce-[A-Za-z0-9_-]+)", sel)
+                root = wc[0] if wc else None
             roots.append(root)
         return roots
 

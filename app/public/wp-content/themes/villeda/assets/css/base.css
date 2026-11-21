@@ -258,9 +258,6 @@ a:hover > .vl-media img, .vl-media:hover img { transform: scale(1.05); }
 .vl-totals td { text-align: right; font-variant-numeric: tabular-nums; }
 .vl-totals .order-total th, .vl-totals .order-total td { font-size: 1.25rem; font-weight: 600; border-bottom: 0; }
 .woocommerce-message, .woocommerce-info { display: flex; gap: 1rem; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 1rem 1.25rem; margin-bottom: 2rem; background: var(--vl-gold-tint); border-left: 2px solid var(--wp--preset--color--gold-deep); font-size: .9375rem; list-style: none; }
-.woocommerce-MyAccount-navigation ul { display: grid; gap: .25rem; }
-.woocommerce-MyAccount-navigation a { display: flex; align-items: center; gap: .75rem; min-height: 48px; padding: 0 1rem; border-left: 1px solid var(--vl-line-light); font-size: .9375rem; }
-.woocommerce-MyAccount-navigation .is-active a { border-color: var(--wp--preset--color--gold-deep); color: var(--wp--preset--color--gold-deep); background: var(--vl-gold-tint); }
 .vl-table-wrap { overflow-x: auto; }
 
 /* ---------- Responsive (container queries) ---------- */
