@@ -45,6 +45,27 @@ while IFS='|' read -r path want_code active; do
   true
 done <<< "$pages"
 
+# Front end: hand-written a11y.css (skip link on focus) loads after base, has the rule, and its var()s resolve.
+css=app/public/wp-content/themes/villeda/assets/css
+home=$(curl -s "$base/") || home=""
+echo "$home" | python3 -I tests/lib/style_order.py "front end" villeda-a11y || fail=1
+if [ -f "$css/a11y.css" ]; then
+  grep -qE '\.vl-sr:focus-visible' "$css/a11y.css" || err "a11y.css lacks a .vl-sr:focus-visible rule"
+  for v in $(grep -oE 'var\(--[a-z0-9-]+' "$css/a11y.css" | sed 's/var(//' | sort -u); do
+    echo "$home" | grep -qE -e "$v:" || err "a11y.css uses var($v), not defined on the front end"
+  done
+else
+  err "missing $css/a11y.css"
+fi
+
+# Site Editor: the editor canvas iframe gets its styles from _wp_get_iframed_editor_assets() (admin context,
+# enqueue_block_assets). villeda-base must be registered there, and base + block styles + a11y must print in order.
+reg=$(bin/wp --exec='define("WP_ADMIN", true);' eval 'echo isset( wp_styles()->registered["villeda-base"] ) ? "yes" : "no";' 2>/dev/null) || reg=""
+[ "$reg" = "yes" ] || err "editor (WP_ADMIN): villeda-base is not registered after init"
+bin/wp --exec='define("WP_ADMIN", true);' eval '$a = _wp_get_iframed_editor_assets(); echo $a["styles"];' 2>/dev/null \
+  | python3 -I tests/lib/style_order.py "editor iframe" villeda-block-header villeda-block-mega-menu villeda-block-footer villeda-a11y \
+  || fail=1
+
 # Theme images exist (copied from assets/img, byte-identical).
 for f in logo-ivory.png watch-gold-dark-bg.svg chain-ring-gold-set.svg; do
   cmp -s "assets/img/$f" "app/public/wp-content/themes/villeda/assets/img/$f" \

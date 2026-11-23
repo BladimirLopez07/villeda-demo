@@ -12,18 +12,40 @@ add_action(
 	}
 );
 
+add_action( 'init', 'villeda_register_styles', 9 );
+
+/**
+ * Register the global stylesheets in every context (front end, editor, REST), so block styles
+ * that depend on `villeda-base` can always resolve it.
+ */
+function villeda_register_styles() {
+	$ver = wp_get_theme()->get( 'Version' );
+	wp_register_style( 'villeda-base', get_theme_file_uri( 'assets/css/base.css' ), array(), $ver );
+	// Hand-written accessibility additions (not from the design CSS); see the file header.
+	wp_register_style( 'villeda-a11y', get_theme_file_uri( 'assets/css/a11y.css' ), array( 'villeda-base' ), $ver );
+}
+
 add_action( 'wp_enqueue_scripts', 'villeda_enqueue_assets' );
 
 /**
- * Enqueue the base stylesheet.
+ * Enqueue the base stylesheet (and the a11y additions after it) on the front end.
  */
 function villeda_enqueue_assets() {
-	wp_enqueue_style(
-		'villeda-base',
-		get_theme_file_uri( 'assets/css/base.css' ),
-		array(),
-		wp_get_theme()->get( 'Version' )
-	);
+	wp_enqueue_style( 'villeda-base' );
+	wp_enqueue_style( 'villeda-a11y' );
+}
+
+add_action( 'enqueue_block_assets', 'villeda_enqueue_editor_assets' );
+
+/**
+ * Same stylesheets in the editor canvas iframe (_wp_get_iframed_editor_assets() collects what
+ * enqueue_block_assets enqueues). The front end is handled by villeda_enqueue_assets().
+ */
+function villeda_enqueue_editor_assets() {
+	if ( is_admin() ) {
+		wp_enqueue_style( 'villeda-base' );
+		wp_enqueue_style( 'villeda-a11y' );
+	}
 }
 
 add_action( 'init', 'villeda_enqueue_block_styles' );
