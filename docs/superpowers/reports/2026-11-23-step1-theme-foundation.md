@@ -87,8 +87,8 @@ Blocks: step 3 (product/store data), step 7 (chatbot flows). Not step 2.
 
 ## Out-of-scope flags
 (Not applied. The full text is in `.claude/flags.md`.)
-- **medium — mega-menu column titles and the focus ring inside the mega menu have 1.58:1 contrast** (WCAG AA fail). The design's `.vl-on-dark .vl-eyebrow` turns them champagne on the ivory panel. The port is faithful; deciding the color is up to you or the designer. Suggested fix: gold-deep #8A6544 inside `.vl-mega`.
-- **medium — the site is in English/UTC** (`lang="en-US"`, WCAG 3.1.1). This is a site setting, not theme code. Suggested fix: `bin/wp language core install es_GT --activate` (or es_ES), plus `timezone_string America/Guatemala`.
+- **medium — mega-menu column titles and the focus ring inside the mega menu have 1.58:1 contrast** (WCAG AA fail). The design's `.vl-on-dark .vl-eyebrow` turns them champagne on the ivory panel. The port is faithful; deciding the color is up to you or the designer. Suggested fix: gold-deep #8A6544 inside `.vl-mega`. **Resolved 2026-11-23, see Follow-ups.**
+- **medium — the site is in English/UTC** (`lang="en-US"`, WCAG 3.1.1). This is a site setting, not theme code. Suggested fix: `bin/wp language core install es_GT --activate` (or es_ES), plus `timezone_string America/Guatemala`. **Resolved 2026-11-23, see Follow-ups.**
 - **medium — the overlay header can't stick inside the template-part wrapper.** `.vl-header{position:sticky; margin-bottom:-88px}` sits inside `div.wp-block-template-part`. Found by CSS analysis, not run yet. Suggested fix: in step 2, render the header block outside a part on the front page, or give the wrapper `display:contents`.
 - **low — the mobile-menu search input has no form or name**, as on the board. Fix it when search is built.
 - **low — the footer legal links are `href="#"`**, as on the board.
@@ -117,3 +117,10 @@ Log entry: `## 2026-11-23 · villeda-demo · Villeda step 1: import + theme foun
 2. Open a PR, titled "Step 1: theme foundation (theme.json, fonts, CSS split, header/footer)", with the body taken from this report.
 3. Merge into `main` after you review it.
 4. Next: step 2 (Home blocks). Decide the mega-menu title color and the site language/timezone (two-minute settings); the sticky overlay header flag belongs in step 2.
+
+## Follow-ups (2026-11-23, commit 5763c39)
+Owner replies to "things that need your call": mega-menu contrast **yes**, Spanish/Guatemala **yes**, public canvas **ok** (accepted), `generator/` + `brief/` **ok** (owner will supply them before steps 3 and 7).
+- **Mega-menu contrast.** Hand-written override in `assets/css/a11y.css`: `.vl-on-dark .vl-mega .vl-mega__title` and the `:focus-visible` outline inside `.vl-mega` use gold-deep #8A6544 (4.85:1 on ivory). The flag's suggested `.vl-mega .vl-eyebrow` was too wide: it also turned the feature-card captions on carbon gold-deep (7.99:1 → 2.60:1). The verifier caught that, and the selector was narrowed. Check 06. Still to do: move the override into the design CSS source.
+- **Locale.** Local site set to `es_GT` and `America/Guatemala`. The es_GT pack prints `<html lang="es">`, which is valid. Check 07. These are database settings, not in git: repeat them on staging and production. Site title ("villeda-demo") not changed.
+- Verifier: FAIL (the caption leak), then PASS after the fix. Chrome computed styles, mutation tests on check 06, screenshot `step1/mega-contrast-1440.png`.
+
