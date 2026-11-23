@@ -65,4 +65,8 @@ function villeda_register_blocks() {
 
 // The header block prints the design's own skip link (<a class="vl-sr" href="#contenido">) as the
 // first focusable element, so WordPress' automatic "Skip to content" link would be a duplicate.
+// Both hooks must go: wp_enqueue_block_template_skip_link() is what unhooks the deprecated
+// wp_footer fallback (which injects a link with JS), and get_the_block_template_html() skips the
+// server-side link as soon as either hook is missing.
 remove_action( 'wp_enqueue_scripts', 'wp_enqueue_block_template_skip_link' );
+remove_action( 'wp_footer', 'the_block_template_skip_link' );

@@ -156,8 +156,19 @@ focusable = [n for n in t.order if (n.tag == "a" and n.attrs.get("href")) or n.t
 first = focusable[0] if focusable else None
 if not first or first.attrs.get("href") != "#contenido" or first.all_text() != "Saltar al contenido":
     fail("first focusable element is not <a href=\"#contenido\">Saltar al contenido</a>")
+skips = [n for n in t.order if n.tag == "a" and n.attrs.get("href") == "#contenido"]
+if len(skips) != 1:
+    fail(f'{len(skips)} <a href="#contenido"> links (want exactly 1, the design skip link)')
 if doc.find(id="wp-skip-link"):
     fail("WordPress' own skip link (#wp-skip-link) is still printed (duplicate skip link)")
+# Legacy core fallback (the_block_template_skip_link on wp_footer) injects a second link with JS at runtime.
+if re.search(r"id=['\"]skip-link-styles['\"]", html):
+    fail('WordPress legacy skip-link styles (<style id="skip-link-styles">) are printed')
+if "skip-link screen-reader-text" in html:
+    fail("output contains WordPress' 'skip-link screen-reader-text' link markup")
+for s in (n for n in t.order if n.tag == "script"):
+    if re.search(r"skipLink|skip-link", " ".join(s.text)):
+        fail(f"a <script{(' id=' + s.attrs['id']) if s.attrs.get('id') else ''}> references skipLink/skip-link (runtime-injected WP skip link)")
 
 # --- nav -------------------------------------------------------------------------
 nav = header.find("nav", aria_label="Principal")
