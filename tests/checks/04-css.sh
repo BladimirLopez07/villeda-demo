@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Check 04: design CSS split losslessly into base.css + blocks/*.css; preset vars only from
-# theme.json; every var() resolves; front end loads base.css and no block CSS yet.
+# theme.json; every var() resolves; front end loads base.css and only header/mega-menu/footer block CSS.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
@@ -23,10 +23,11 @@ else
   err "front end does not link assets/css/base.css"
 fi
 
-# Header/footer blocks arrive in Task 5: until then no block stylesheet may load.
-# (Task 5 replaces this with: blocks/header.css + mega-menu.css + footer.css only when the page has those blocks.)
-echo "$html" | grep -q 'assets/css/blocks/' && err "front end links a stylesheet from assets/css/blocks/"
-echo "$html" | grep -q "id=['\"]villeda-block-" && err "front end outputs a villeda-block-* style"
+# Only the header/footer blocks are on the page, so only their CSS may load (linked or inlined).
+blk=$( { echo "$html" | grep -oE "/assets/css/blocks/[a-z0-9_-]+\.css" | sed -E 's|.*/([a-z0-9_-]+)\.css|\1|' || true
+         echo "$html" | grep -oE "id=['\"]villeda-block-[a-z0-9_-]+-inline-css" | sed -E 's/.*villeda-block-([a-z0-9_-]+)-inline-css/\1/' || true
+       } | grep . | sort -u | tr '\n' ' ' ) || blk=""
+[ "$blk" = "footer header mega-menu " ] || err "block CSS on the front end is '$blk', expected only 'footer header mega-menu'"
 
 size=$(wc -c < "$css/base.css" | tr -d ' ')
 [ "$size" -gt 10240 ] || err "base.css is only $size bytes (<10 KB)"

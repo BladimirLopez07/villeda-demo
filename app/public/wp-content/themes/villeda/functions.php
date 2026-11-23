@@ -46,8 +46,23 @@ function villeda_enqueue_block_styles() {
 					'src'    => get_theme_file_uri( "assets/css/blocks/{$slug}.css" ),
 					'path'   => get_theme_file_path( "assets/css/blocks/{$slug}.css" ),
 					'ver'    => wp_get_theme()->get( 'Version' ),
+					'deps'   => array( 'villeda-base' ),
 				)
 			);
 		}
 	}
 }
+
+add_action( 'init', 'villeda_register_blocks' );
+
+/**
+ * Register the theme's dynamic blocks (blocks/<name>/block.json).
+ */
+function villeda_register_blocks() {
+	register_block_type( __DIR__ . '/blocks/header' );
+	register_block_type( __DIR__ . '/blocks/footer' );
+}
+
+// The header block prints the design's own skip link (<a class="vl-sr" href="#contenido">) as the
+// first focusable element, so WordPress' automatic "Skip to content" link would be a duplicate.
+remove_action( 'wp_enqueue_scripts', 'wp_enqueue_block_template_skip_link' );
