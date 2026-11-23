@@ -25,3 +25,13 @@ a.vl-sr:focus-visible {
   outline: 2px solid var(--wp--preset--color--gold-deep);
   outline-offset: 2px;
 }
+
+/* Mega-menu contrast — owner decision 2026-11-23.
+ * The ivory mega panel sits inside the dark header (.vl-on-dark), so base.css gives its column
+ * titles (.vl-eyebrow.vl-mega__title) and focus rings champagne #E9BF98: 1.58:1 on ivory, failing WCAG 1.4.3 / 1.4.11.
+ * Use gold-deep #8A6544 for them instead (4.85:1 on ivory). Only the titles: the feature-card captions
+ * (.vl-mega__feature .vl-eyebrow) sit on carbon and stay champagne (gold-deep there would be 2.60:1).
+ * TODO: move into the design CSS source (css/vl.css) with the rule above.
+ */
+.vl-on-dark .vl-mega .vl-mega__title { color: var(--wp--preset--color--gold-deep); }
+.vl-on-dark .vl-mega :where(a, button, input, select, summary):focus-visible { outline-color: var(--wp--preset--color--gold-deep); }
