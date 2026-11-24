@@ -13,13 +13,18 @@ Assignment of a rule (selector list) to a file:
     inside exactly one data-vl-block and never outside one goes to that block;
   * a selector with no .vl- class is attributed by its first .woocommerce-* class (full
     name), using the same board-usage rule;
-  * everything else (shared roots, no .vl-/.woocommerce- class, mixed lists) goes to base.css;
+  * everything else (shared roots, no .vl-/.woocommerce- class, mixed lists) goes to base.css,
+    except in the Home board source (below), where a mixed list is split per owner;
   * @keyframes X goes to the only file whose rules use X in animation / animation-name,
     else base. Rules inside @media/@container/@supports keep their wrapper.
   * Third source (BOARD): the Home board's <helmet><style>, read after vl-pages.css in source
     order, minus BOARD_EXCLUDE. Its rules use the same assignment, except BOARD_OVERRIDES /
     BOARD_SELECTOR_OVERRIDES, which apply to its rules only (step-1 assignments never move).
     Its animation references do not count for @keyframes ownership, for the same reason.
+    A board rule whose selector list mixes owners is split into one rule per owner (same
+    at-rule wrapper and declarations, only that owner's selectors, in source order), because
+    block CSS prints after base.css and a mixed list kept in base.css would lose to a block's
+    own rule. Step-1 mixed lists stay in base.css (flag: .vl-grid-3).
 """
 import collections
 import glob
@@ -78,8 +83,6 @@ BOARD_OVERRIDES = {
 BOARD_SELECTOR_OVERRIDES = (
     (None, ".vl-product-grid > li", "carrusel-productos",
      "staggered entrance of the Home carousel items"),
-    (("@container site (max-width:1080px)",), ".vl-product-grid,.vl-gifts__grid", "guia-regalos",
-     "the 2-column rule must print after guia-regalos.css's own 4-column .vl-gifts__grid (Task 7); Task 8 must give the product grid its own copy (exact selector)"),
     (("@container site (max-width:640px)",), ".vl-footer", "dock-movil",
      "room under the footer for the mobile dock (exact selector)"),
 )
@@ -464,6 +467,20 @@ class Assigner:
         owners = {self.owner_of_root(r, board) for r in self.root_classes(selector)}
         return owners.pop() if len(owners) == 1 else "base"
 
+    def expand(self, path, n):
+        """[(owner, node)] for a rule/stmt. A Home-board rule whose selector list mixes owners
+        becomes one sub-rule per owner (source order); everything else is one entry."""
+        if n["kind"] == "rule" and n.get("board") and not self.keyframes_name(path):
+            sels = split_top(ws(strip_comments(n["prelude"])), ",")
+            owners = [self.owner_of_selector(x, True, path) for x in sels]
+            if len(set(owners)) > 1:
+                out = []
+                for o in dict.fromkeys(owners):
+                    prelude = ",".join(ws(x) for x, ox in zip(sels, owners) if ox == o)
+                    out.append((o, dict(n, prelude=prelude, raw=prelude + " {" + n["body"] + "}")))
+                return out
+        return [(self.owner(path, n), n)]
+
     @staticmethod
     def keyframes_name(path):
         for p in path:
@@ -512,7 +529,7 @@ def node_owner_set(n, path, A):
             out |= node_owner_set(c, p, A)
         return out or {"base"}
     if n["kind"] in ("rule", "stmt"):
-        return {A.owner(path, n)}
+        return {o for o, _ in A.expand(path, n)}
     return set()
 
 
@@ -548,13 +565,14 @@ def emit(nodes, path, A, out):
             for f in sub:
                 out[f].append(n["indent"] + n["prelude"].strip() + " {\n" + "\n".join(sub[f]).strip("\n") + "\n" + n["indent"] + "}")
             continue
-        f = owners.pop()
-        if heading and last_heading[f] != heading_id:
-            out[f].append(("\n" if out[f] else "") + heading_text(heading))
-            last_heading[f] = heading_id
-        if is_root_rule(path, n):
-            n, _ = filtered_root(n)
-        out[f].append(n["indent"] + n["raw"])
+        pieces = A.expand(path, n) if n["kind"] in ("rule", "stmt") else [(owners.pop(), n)]
+        for f, sub in pieces:
+            if heading and last_heading[f] != heading_id:
+                out[f].append(("\n" if out[f] else "") + heading_text(heading))
+                last_heading[f] = heading_id
+            if is_root_rule(path, sub):
+                sub, _ = filtered_root(sub)
+            out[f].append(sub["indent"] + sub["raw"])
 
 
 def build():
@@ -626,8 +644,11 @@ def check():
                 n2, d = filtered_root(n)
                 dropped.extend(d)
                 n = n2
-            f = None if n["kind"] == "empty-block" else A.owner(path, n)
-            c[(f, rule_key(path, n))] += 1
+            if n["kind"] == "empty-block":
+                c[(None, rule_key(path, n))] += 1
+                continue
+            for f, sub in A.expand(path, n):  # a split rule counts as its sub-rules
+                c[(f, rule_key(path, sub))] += 1
         exp_src.append(c)
         expected += c
 

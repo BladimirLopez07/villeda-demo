@@ -15,6 +15,7 @@
 
 /* —— Newsletter —— */
 @container site (max-width:640px) {
+  .vl-product-tabs__head {display:grid;justify-items:start;align-items:start}
   .vl-tabs{width:100%;overflow-x:auto}
   .vl-tabs__tab{padding:0 .8rem;flex:none}
 }

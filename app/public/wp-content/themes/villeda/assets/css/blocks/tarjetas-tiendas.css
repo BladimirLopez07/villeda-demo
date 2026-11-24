@@ -38,5 +38,6 @@
 
 /* —— Newsletter —— */
 @container site (max-width:640px) {
+  .vl-stores__head {display:grid;justify-items:start;align-items:start}
   .vl-stores__grid{grid-template-columns:1fr}
 }
