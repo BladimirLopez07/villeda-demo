@@ -4,12 +4,7 @@
   "pages": {
     "parts": {},
     "home": {
-      "pending": [
-        "carrusel-productos",
-        "tarjetas-tiendas",
-        "newsletter",
-        "dock-movil"
-      ],
+      "pending": [],
       "blocks": {
         "footer": {
           "skip": true,

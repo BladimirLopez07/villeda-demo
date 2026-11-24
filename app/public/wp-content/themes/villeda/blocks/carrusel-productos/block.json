@@ -1,0 +1,98 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "villeda/carrusel-productos",
+	"title": "Carrusel de productos",
+	"category": "villeda",
+	"description": "Inicio: relojes destacados en pestañas (categoría o etiqueta de WooCommerce), con corazón de lista de deseos y Vista rápida.",
+	"textdomain": "villeda",
+	"attributes": {
+		"eyebrow": {
+			"type": "string",
+			"default": "Selección Villeda",
+			"vlLabel": "Sobretítulo"
+		},
+		"title": {
+			"type": "string",
+			"default": "Relojes destacados",
+			"vlLabel": "Título"
+		},
+		"tabsLabel": {
+			"type": "string",
+			"default": "Filtrar relojes destacados",
+			"vlLabel": "Etiqueta accesible de las pestañas"
+		},
+		"tabs": {
+			"type": "array",
+			"vlItemLabel": "Pestaña",
+			"vlFields": {
+				"label": {
+					"type": "string",
+					"vlLabel": "Texto"
+				},
+				"sourceType": {
+					"type": "string",
+					"enum": [
+						"categoria",
+						"etiqueta"
+					],
+					"vlLabel": "Origen de los productos (categoría o etiqueta)"
+				},
+				"source": {
+					"type": "string",
+					"vlLabel": "Slug de la categoría o etiqueta"
+				}
+			},
+			"default": [
+				{
+					"label": "Hombre",
+					"sourceType": "categoria",
+					"source": "hombre"
+				},
+				{
+					"label": "Mujer",
+					"sourceType": "categoria",
+					"source": "mujer"
+				},
+				{
+					"label": "Automáticos",
+					"sourceType": "categoria",
+					"source": "automaticos"
+				},
+				{
+					"label": "Novedades",
+					"sourceType": "etiqueta",
+					"source": "novedades"
+				}
+			]
+		},
+		"perTab": {
+			"type": "integer",
+			"default": 4,
+			"vlLabel": "Productos por pestaña"
+		},
+		"ctaLabel": {
+			"type": "string",
+			"default": "Ver los 800 relojes",
+			"vlLabel": "Botón, texto"
+		},
+		"ctaUrl": {
+			"type": "string",
+			"default": "/relojes/",
+			"vlLabel": "Botón, enlace",
+			"vlField": "url"
+		},
+		"emptyMessage": {
+			"type": "string",
+			"default": "Pronto tendremos piezas en esta categoría.",
+			"vlLabel": "Mensaje de pestaña vacía"
+		}
+	},
+	"supports": {
+		"html": false,
+		"multiple": false,
+		"autoRegister": true
+	},
+	"render": "file:./render.php",
+	"viewScript": "file:./view.js"
+}

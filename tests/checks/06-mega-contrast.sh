@@ -10,7 +10,8 @@ fail=0
 err() { echo "FAIL: $*"; fail=1; }
 
 html=$(curl -s "$base/") || html=""
-echo "$html" | grep -q "id='villeda-a11y-css'[^>]*assets/css/a11y.css" || err "a11y.css not linked on /"
+# here-string, not `echo | grep -q`: with pipefail, grep -q exiting early gives echo SIGPIPE once the page is larger than the pipe buffer
+grep -q "id='villeda-a11y-css'[^>]*assets/css/a11y.css" <<< "$html" || err "a11y.css not linked on /"
 code=$(curl -s -o /dev/null -w '%{http_code}' "$base/wp-content/themes/villeda/assets/css/a11y.css") || code=""
 [ "$code" = "200" ] || err "a11y.css returned HTTP '$code'"
 
@@ -38,10 +39,10 @@ elif spec(t) <= 2: errs.append(f"'{t}' does not beat .vl-on-dark .vl-eyebrow (sp
 # only the column titles sit on ivory; the feature-card captions (.vl-mega__feature .vl-eyebrow) are on carbon
 for sels, body in rules:
     for s in re.split(r",(?![^()]*\))", sels):
-        # Sand blocks (.vl-cta-visit__body, Task 6; .vl-history__body, Task 7) are not dark cards: their own contrast rules are
+        # Sand blocks (.vl-cta-visit__body, Task 6; .vl-history__body, Task 7; .vl-stores__head, Task 9) are not dark cards: their own contrast rules are
         # checked by axe in 08. The exemption is for selectors that START with the sand block's class (flag 33), so a
         # `.vl-on-dark .vl-cta-visit__body .vl-eyebrow` rule (a dark-context rule) is still caught.
-        if ".vl-eyebrow" in s and ".vl-mega__title" not in s and not s.strip().startswith((".vl-cta-visit__body", ".vl-history__body")) and "gold-deep" in body:
+        if ".vl-eyebrow" in s and ".vl-mega__title" not in s and not s.strip().startswith((".vl-cta-visit__body", ".vl-history__body", ".vl-stores__head")) and "gold-deep" in body:
             errs.append(f"'{s.strip()}' also recolours eyebrows on the dark feature cards (gold-deep on carbon is 2.60:1)")
 f = find([".vl-mega", ":focus-visible"], r"outline-color")
 if not f: errs.append("no .vl-mega :focus-visible rule setting outline-color: gold-deep")

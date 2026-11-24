@@ -68,6 +68,8 @@ async function settle(page) {
     await document.fonts.ready;
     await Promise.all([...document.images].map((img) => (img.complete ? null
       : new Promise((r) => { img.addEventListener('load', r, { once: true }); img.addEventListener('error', r, { once: true }); }))));
+    // Large raster images (the WooCommerce product PNGs) are decoded off-thread: a screenshot taken right after `complete` can miss them.
+    await Promise.all([...document.images].map((img) => (img.decode ? img.decode().catch(() => null) : null)));
   });
 }
 

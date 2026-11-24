@@ -67,3 +67,20 @@ a.vl-sr:focus-visible {
 .vl-history__body .vl-eyebrow { color: color-mix(in srgb, var(--wp--preset--color--gold-deep) 70%, var(--wp--preset--color--ink)); }
 .vl-history__body .vl-lead,
 .vl-history__body .vl-meta { color: color-mix(in srgb, var(--wp--preset--color--stone) 70%, var(--wp--preset--color--ink)); }
+
+/* Store cards at tablet width (Task 9, tarjetas-tiendas) — layout, not a11y; kept here as the only hand-written CSS file.
+ * The board's .vl-store-card is a grid with an implicit `auto` column, so the name + status row (flex, no wrap in a ~243 px
+ * card) widens it to 299 px: at 834 px the cards spill out of their columns and the third one past the viewport (document
+ * scrollWidth 858 > 834). Letting the content wrap (grid-template-columns: minmax(0, 1fr)) is the real fix, but it changes
+ * the card layout at 1440 and 834 (1.8 % / 17 % of the block's pixels vs the board), so the board's look is kept and only
+ * the horizontal page scroll is removed: the block clips what sticks out past the viewport, as the board's own capture does.
+ * FLAGGED: design bug (the board shows cut-off buttons at 834 px). TODO: fix in the design CSS source and the board.
+ */
+[data-vl-block="tarjetas-tiendas"] { overflow-x: clip; }
+
+/* Sand-background contrast (Task 9, tarjetas-tiendas; same pattern and colors as the visit banner above).
+ * The stores section sits on sand (#E4D2C2): its eyebrow is gold-deep #8A6544 (3.55:1, axe color-contrast); the 70 % mix with
+ * ink is #6B5038 (5.04:1). Only this block's eyebrow.
+ * TODO: move into the design CSS source (css/vl.css) with the rules above.
+ */
+.vl-stores__head .vl-eyebrow { color: color-mix(in srgb, var(--wp--preset--color--gold-deep) 70%, var(--wp--preset--color--ink)); }

@@ -1,0 +1,48 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "villeda/newsletter",
+	"title": "Boletín",
+	"category": "villeda",
+	"description": "Inicio: suscripción al boletín. Valida el correo en el navegador y muestra un agradecimiento; todavía no guarda ni envía nada.",
+	"textdomain": "villeda",
+	"attributes": {
+		"eyebrow": {
+			"type": "string",
+			"default": "Novedades y lanzamientos",
+			"vlLabel": "Sobretítulo"
+		},
+		"title": {
+			"type": "string",
+			"default": "Sé el primero en <em>conocerlas</em>",
+			"vlLabel": "Título (se permite <em>)"
+		},
+		"label": {
+			"type": "string",
+			"default": "Correo electrónico",
+			"vlLabel": "Etiqueta del campo"
+		},
+		"placeholder": {
+			"type": "string",
+			"default": "tu@correo.com",
+			"vlLabel": "Texto de ejemplo del campo"
+		},
+		"button": {
+			"type": "string",
+			"default": "Suscribirme",
+			"vlLabel": "Botón, texto"
+		},
+		"note": {
+			"type": "string",
+			"default": "Un correo al mes, sin spam. Puedes darte de baja cuando quieras.",
+			"vlLabel": "Nota bajo el formulario"
+		}
+	},
+	"supports": {
+		"html": false,
+		"multiple": false,
+		"autoRegister": true
+	},
+	"render": "file:./render.php",
+	"viewScript": "file:./view.js"
+}

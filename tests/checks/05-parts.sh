@@ -14,7 +14,7 @@ year=$(bin/wp eval 'echo wp_date("Y");' 2>/dev/null) || year=""
 # path|expected HTTP status|active nav slug (- = none)|header variant|block CSS expected
 # `/` is the front page (Task 4): overlay header block used directly in templates/front-page.html, plus the CSS of the Home blocks
 # (each step-2 task adds its slugs, in alphabetical order).
-pages='/|200|-|overlay|banner-cta-visita boda-emocional carrusel-marcas categorias-visuales footer guia-regalos header hero-editorial historia-breve joyeria-material mega-menu sellos-confianza visto-en-redes
+pages='/|200|-|overlay|banner-cta-visita boda-emocional carrusel-marcas carrusel-productos categorias-visuales chatbot dock-movil footer guia-regalos header hero-editorial historia-breve joyeria-material mega-menu newsletter sellos-confianza tarjeta-producto tarjetas-tiendas visto-en-redes
 /?p=1|200|-|static|footer header mega-menu
 /tiendas/|404|tiendas|static|footer header mega-menu
 /marca/longines/|404|relojes|static|footer header mega-menu'
@@ -48,6 +48,17 @@ while IFS='|' read -r path want_code active variant want_css; do
   want_n=0; [ "$path" = "/" ] && want_n=1
   n=$(echo "$html" | grep -oE "<script[^>]+src=['\"][^'\"]*/blocks/guia-regalos/view\.js" | wc -l | tr -d ' ' || true)
   [ "$n" = "$want_n" ] || err "$path: blocks/guia-regalos/view.js loaded $n times (want $want_n)"
+  # Task 8: carrusel-productos/view.js (tabs + wishlist) exactly once on `/`, nowhere else.
+  n=$(echo "$html" | grep -oE "<script[^>]+src=['\"][^'\"]*/blocks/carrusel-productos/view\.js" | wc -l | tr -d ' ' || true)
+  [ "$n" = "$want_n" ] || err "$path: blocks/carrusel-productos/view.js loaded $n times (want $want_n)"
+  # Task 9: tarjetas-tiendas/view.js (open-now badge) exactly once on `/`, nowhere else.
+  n=$(echo "$html" | grep -oE "<script[^>]+src=['\"][^'\"]*/blocks/tarjetas-tiendas/view\.js" | wc -l | tr -d ' ' || true)
+  [ "$n" = "$want_n" ] || err "$path: blocks/tarjetas-tiendas/view.js loaded $n times (want $want_n)"
+  # Task 10: newsletter/view.js and dock-movil/view.js exactly once on `/`, nowhere else.
+  for blk in newsletter dock-movil; do
+    n=$(echo "$html" | grep -oE "<script[^>]+src=['\"][^'\"]*/blocks/$blk/view\.js" | wc -l | tr -d ' ' || true)
+    [ "$n" = "$want_n" ] || err "$path: blocks/$blk/view.js loaded $n times (want $want_n)"
+  done
   true
 done <<< "$pages"
 
@@ -58,7 +69,7 @@ echo "$home" | python3 -I tests/lib/style_order.py "front end" villeda-a11y || f
 if [ -f "$css/a11y.css" ]; then
   grep -qE '\.vl-sr:focus-visible' "$css/a11y.css" || err "a11y.css lacks a .vl-sr:focus-visible rule"
   for v in $(grep -oE 'var\(--[a-z0-9-]+' "$css/a11y.css" | sed 's/var(//' | sort -u); do
-    echo "$home" | grep -qE -e "$v:" || err "a11y.css uses var($v), not defined on the front end"
+    grep -qE -e "$v:" <<< "$home" || err "a11y.css uses var($v), not defined on the front end"
   done
 else
   err "missing $css/a11y.css"

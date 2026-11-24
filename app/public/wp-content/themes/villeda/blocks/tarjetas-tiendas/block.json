@@ -1,0 +1,102 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "villeda/tarjetas-tiendas",
+	"title": "Tarjetas de tiendas",
+	"category": "villeda",
+	"description": "Inicio: tres tiendas con estado «Abierto ahora» según la hora de Guatemala (10:00 – 20:00), teléfono, Waze y cita en la tienda. El tipo de contenido Tiendas lo reemplazará en el paso 4.",
+	"textdomain": "villeda",
+	"attributes": {
+		"eyebrow": {
+			"type": "string",
+			"default": "Tiendas",
+			"vlLabel": "Sobretítulo"
+		},
+		"title": {
+			"type": "string",
+			"default": "Te esperamos <em>en persona</em>",
+			"vlLabel": "Título (se permite <em>)"
+		},
+		"ctaLabel": {
+			"type": "string",
+			"default": "Ver las 7 tiendas",
+			"vlLabel": "Botón, texto"
+		},
+		"ctaUrl": {
+			"type": "string",
+			"default": "/tiendas/",
+			"vlLabel": "Botón, enlace",
+			"vlField": "url"
+		},
+		"stores": {
+			"type": "array",
+			"vlItemLabel": "Tienda",
+			"vlFields": {
+				"name": {
+					"type": "string",
+					"vlLabel": "Nombre"
+				},
+				"slug": {
+					"type": "string",
+					"vlLabel": "Identificador para la cita (?tienda=)"
+				},
+				"address": {
+					"type": "string",
+					"vlLabel": "Dirección"
+				},
+				"hours": {
+					"type": "string",
+					"vlLabel": "Horario (texto)"
+				},
+				"phone": {
+					"type": "string",
+					"vlLabel": "PBX (texto visible)"
+				},
+				"tel": {
+					"type": "string",
+					"vlLabel": "Teléfono (solo dígitos)"
+				},
+				"waze": {
+					"type": "string",
+					"vlLabel": "Búsqueda en Waze"
+				}
+			},
+			"default": [
+				{
+					"name": "Oakland Place",
+					"slug": "oakland-place",
+					"address": "Diagonal 6 13-01, Zona 10, Ciudad de Guatemala",
+					"hours": "Lun – Dom 10:00 – 20:00",
+					"phone": "2336-5696",
+					"tel": "23365696",
+					"waze": "Oakland Place, Diagonal 6 13-01 Zona 10, Guatemala"
+				},
+				{
+					"name": "C.C. Miraflores",
+					"slug": "cc-miraflores",
+					"address": "21 Avenida 4-32, Zona 11, Ciudad de Guatemala",
+					"hours": "Lun – Dom 10:00 – 20:00",
+					"phone": "2474-2671",
+					"tel": "24742671",
+					"waze": "Centro Comercial Miraflores, Guatemala"
+				},
+				{
+					"name": "Galerías La Pradera",
+					"slug": "galerias-la-pradera",
+					"address": "20 Calle 25-85, Zona 10, Ciudad de Guatemala",
+					"hours": "Lun – Dom 10:00 – 20:00",
+					"phone": "2385-4109",
+					"tel": "23854109",
+					"waze": "Galerías La Pradera, Zona 10, Guatemala"
+				}
+			]
+		}
+	},
+	"supports": {
+		"html": false,
+		"multiple": false,
+		"autoRegister": true
+	},
+	"render": "file:./render.php",
+	"viewScript": "file:./view.js"
+}

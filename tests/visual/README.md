@@ -60,6 +60,7 @@ From `design/<Board>.dc.html`:
   - `page.clock.setFixedTime(2026-11-24 15:00 GT)` before navigation, the same for the board and WordPress.
 - **Loading.** After load it waits for `document.fonts.ready` and every `<img>`. Lazy images are switched to
   eager first; this changes loading only, not looks.
+  Then `img.decode()` on every image (Task 8): a large PNG can be `complete` but not yet decoded, and the screenshot would miss it.
 - **Screenshots.** Every `[data-vl-block]` of the reference board that WordPress also renders (the first match)
   gets an element screenshot on both pages, with `animations: 'disabled'`.
 - **Overlays hidden.** Sticky and fixed elements outside the block would be painted over its screenshot: the
