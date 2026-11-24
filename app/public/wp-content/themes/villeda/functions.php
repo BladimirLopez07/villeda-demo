@@ -9,8 +9,12 @@ add_action(
 	'after_setup_theme',
 	function () {
 		add_theme_support( 'editor-styles' );
+		add_theme_support( 'woocommerce' );
 	}
 );
+
+// The theme styles the shop itself: don't print WooCommerce's general/layout/smallscreen CSS.
+add_filter( 'woocommerce_enqueue_styles', '__return_empty_array' );
 
 add_action( 'init', 'villeda_register_styles', 9 );
 

@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+# Check 09: WooCommerce active and configured (GT / GTQ, "Q 20,894.00"), the 6 board watches seeded
+# (expected data parsed from design/Main.dc.html renderVals(), not from the setup script), each with a
+# featured image that answers 200, and WooCommerce's general CSS not printed on /.
+# All of this is database state (not in git): re-seed with `bin/wp eval-file bin/setup/woocommerce.php`.
+set -uo pipefail
+cd "$(dirname "$0")/../.."
+
+base=http://localhost:10003
+fail=0
+err() { echo "FAIL: $*"; fail=1; }
+
+bin/wp plugin is-active woocommerce >/dev/null 2>&1 || err "woocommerce is not active"
+
+opt() { bin/wp option get "$1" 2>/dev/null || echo "<unset>"; }
+chk() { local v; v=$(opt "$1"); [ "$v" = "$2" ] || err "option $1 is '$v', expected '$2'"; }
+cc=$(opt woocommerce_default_country)
+[ "${cc%%:*}" = "GT" ] || err "woocommerce_default_country is '$cc', expected GT"
+chk woocommerce_currency GTQ
+chk woocommerce_currency_pos left_space
+chk woocommerce_price_thousand_sep ,
+chk woocommerce_price_decimal_sep .
+chk woocommerce_price_num_decimals 2
+
+# Live catalog, dumped as JSON by WP-CLI.
+dump=$(bin/wp eval '
+$out = array();
+foreach ( get_posts( array( "post_type" => "product", "post_status" => "any", "numberposts" => -1 ) ) as $p ) {
+  $pr = wc_get_product( $p->ID );
+  $img = get_the_post_thumbnail_url( $p->ID, "full" );
+  $out[] = array(
+    "sku" => $pr->get_sku(), "title" => $pr->get_name(), "price" => $pr->get_regular_price(),
+    "status" => $p->post_status, "menu_order" => (int) $p->menu_order,
+    "brand" => wp_get_object_terms( $p->ID, "pa_marca", array( "fields" => "names" ) ),
+    "cats" => wp_get_object_terms( $p->ID, "product_cat", array( "fields" => "slugs" ) ),
+    "tags" => wp_get_object_terms( $p->ID, "product_tag", array( "fields" => "slugs" ) ),
+    "badge" => get_post_meta( $p->ID, "_villeda_badge", true ),
+    "stock_status" => $pr->get_stock_status(), "manage" => $pr->get_manage_stock(),
+    "qty" => $pr->get_stock_quantity(), "alt" => get_post_meta( get_post_thumbnail_id( $p->ID ), "_wp_attachment_image_alt", true ),
+    "img" => $img ? $img : "",
+  );
+}
+echo json_encode( $out );
+' 2>/dev/null) || dump="[]"
+
+res=$(WOO_DUMP="$dump" WOO_LOW=$(bin/wp option get woocommerce_notify_low_stock_amount 2>/dev/null || echo 2) python3 -I - <<'PY'
+import json, os, re
+board = open('design/Main.dc.html', encoding='utf-8').read()
+m = re.search(r"const P = \{(.*?)\n    \};", board, re.S)
+P = {}
+for k, body in re.findall(r"(p\d): \{(.*?)\},?\n", m.group(1) + "\n"):
+    g = lambda f: re.search(f + r": '((?:[^'\\]|\\.)*)'", body).group(1)
+    badge = re.search(r"badges: \[B\.(\w+)\]", body).group(1)
+    P[k] = dict(brand=g('brand'), title=g('title'), ref=g('ref'), price=g('price').replace(',', ''), alt=g('alt'),
+                badge={'store': 'instore'}.get(badge, badge))
+sets = {}
+for name, items in re.findall(r"(\w+): \[((?:'p\d',? ?)+)\]", re.search(r"const sets = \{(.*?)\};", board, re.S).group(1)):
+    sets[name] = re.findall(r"p\d", items)
+assert len(P) == 6 and set(sets) == {'hombre', 'mujer', 'automaticos', 'novedades'}, (len(P), sets)
+# plan: Hombre set order first (p1, p3, p2, p6), then the rest in board order (p4, p5)
+order = {'p1': 1, 'p3': 2, 'p2': 3, 'p6': 4, 'p4': 5, 'p5': 6}
+
+errs = []
+live = {r['sku']: r for r in json.loads(os.environ['WOO_DUMP'])}
+if set(live) != {v['ref'] for v in P.values()}:
+    errs.append(f"SKUs are {sorted(live)}, expected {sorted(v['ref'] for v in P.values())}")
+for k, p in P.items():
+    r = live.get(p['ref'])
+    if not r:
+        continue
+    exp_cats = sorted(['relojes'] + [c for c in ('hombre', 'mujer', 'automaticos') if k in sets[c]])
+    exp_tags = ['novedades'] if k in sets['novedades'] else []
+    chk = [('title', r['title'], p['title']), ('price', r['price'], p['price']), ('brand', r['brand'], [p['brand']]),
+           ('cats', sorted(r['cats']), exp_cats), ('tags', sorted(r['tags']), exp_tags),
+           ('menu_order', r['menu_order'], order[k]), ('badge', r['badge'], p['badge']),
+           ('status', r['status'], 'publish'), ('image alt', r['alt'], p['alt'])]
+    for f, got, exp in chk:
+        if got != exp:
+            errs.append(f"{p['ref']} ({k}) {f}: got {got!r}, expected {exp!r}")
+    low = int(os.environ['WOO_LOW'] or 2)
+    if k == 'p3':
+        if not (r['manage'] and r['stock_status'] == 'instock' and 0 < (r['qty'] or 0) <= low):
+            errs.append(f"{p['ref']} should be in stock with managed quantity 1..{low}, got {r['qty']}/{r['stock_status']}")
+    elif r['stock_status'] != 'instock' or (r['manage'] and (r['qty'] or 0) <= low):
+        errs.append(f"{p['ref']} should be in stock (not low), got {r['qty']}/{r['stock_status']}")
+for e in errs:
+    print("FAIL: " + e)
+for r in live.values():
+    if r['img']:
+        print("IMG " + r['img'])
+    else:
+        print(f"FAIL: {r['sku']} has no featured image")
+print(f"INFO: {len(live)} products, board has {len(P)}")
+PY
+) || { err "board parser crashed"; res=""; }
+
+while IFS= read -r line; do
+  case "$line" in
+    FAIL:*) echo "$line"; fail=1 ;;
+    IMG\ *) u=${line#IMG }; c=$(curl -s -o /dev/null -w '%{http_code}' "$u"); [ "$c" = 200 ] || err "image $u answered $c" ;;
+    INFO:*) echo "$line" ;;
+  esac
+done <<< "$res"
+
+# Price format: Q + &nbsp; + 20,894.00 (WooCommerce prints the symbol as a numeric entity).
+p=$(bin/wp eval 'echo wc_price( 20894 );' 2>/dev/null) || p=""
+python3 -I -c 'import re, sys; s=re.sub("<[^>]+>", "", sys.argv[1]); sys.exit(0 if "Q&nbsp;20,894.00" in s else 1)' "$p" || err "wc_price(20894) is '$p', expected Q + &nbsp; + 20,894.00"
+
+# WooCommerce's general CSS must not print on the front page (the theme styles the shop itself).
+h=$(curl -s "$base/") || h=""
+for s in woocommerce-general woocommerce-layout woocommerce-smallscreen; do
+  echo "$h" | grep -q "$s" && err "$s CSS is printed on /"
+done
+
+[ "$fail" -eq 0 ] || exit 1
+echo "09-woo: all checks passed"
