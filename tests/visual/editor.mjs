@@ -41,6 +41,10 @@ const EXPECTED_TITLES = {
   'villeda/banner-cta-visita': { title: 'Banner de visita', category: 'villeda' },
   'villeda/joyeria-material': { title: 'Joyería por material', category: 'villeda' },
   'villeda/boda-emocional': { title: 'Boda y compromiso', category: 'villeda' },
+  'villeda/guia-regalos': { title: 'Guía de regalos', category: 'villeda' },
+  'villeda/historia-breve': { title: 'Historia breve', category: 'villeda' },
+  'villeda/sellos-confianza': { title: 'Sellos de confianza', category: 'villeda' },
+  'villeda/visto-en-redes': { title: 'Visto en redes', category: 'villeda' },
   'villeda/header': { title: 'Encabezado Villeda', category: 'theme' },
   'villeda/footer': { title: 'Pie de página Villeda', category: 'theme' },
 };

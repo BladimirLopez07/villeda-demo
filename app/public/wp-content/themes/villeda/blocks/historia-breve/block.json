@@ -1,0 +1,77 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "villeda/historia-breve",
+	"title": "Historia breve",
+	"category": "villeda",
+	"description": "Inicio: número grande, historia en breve y tres hitos (los años son [Año] hasta confirmarlos con el cliente).",
+	"textdomain": "villeda",
+	"attributes": {
+		"number": {
+			"type": "string",
+			"default": "80",
+			"vlLabel": "Número grande (decorativo)"
+		},
+		"eyebrow": {
+			"type": "string",
+			"default": "Nuestra historia",
+			"vlLabel": "Sobretítulo"
+		},
+		"title": {
+			"type": "string",
+			"default": "Tres generaciones <em>al servicio del tiempo</em>",
+			"vlLabel": "Título (se permite <em>)"
+		},
+		"lead": {
+			"type": "string",
+			"default": "Lo que empezó como un pequeño taller familiar se convirtió en la casa donde muchas familias guatemaltecas eligieron su primer reloj, su anillo de compromiso y el regalo de toda una vida. Ochenta años después seguimos atendiendo como el primer día: con calma, con conocimiento y con palabra.",
+			"vlLabel": "Texto",
+			"vlField": "textarea"
+		},
+		"marks": {
+			"type": "array",
+			"vlItemLabel": "Hito",
+			"vlFields": {
+				"year": {
+					"type": "string",
+					"vlLabel": "Año"
+				},
+				"text": {
+					"type": "string",
+					"vlLabel": "Descripción"
+				}
+			},
+			"default": [
+				{
+					"year": "[Año]",
+					"text": "Fundación de la primera tienda"
+				},
+				{
+					"year": "[Año]",
+					"text": "Llegan las marcas suizas"
+				},
+				{
+					"year": "Hoy",
+					"text": "Tiendas en Guatemala y showroom digital"
+				}
+			]
+		},
+		"linkLabel": {
+			"type": "string",
+			"default": "Conoce nuestra historia",
+			"vlLabel": "Enlace, texto"
+		},
+		"linkUrl": {
+			"type": "string",
+			"default": "/nuestra-historia/",
+			"vlLabel": "Enlace, enlace",
+			"vlField": "url"
+		}
+	},
+	"supports": {
+		"html": false,
+		"multiple": false,
+		"autoRegister": true
+	},
+	"render": "file:./render.php"
+}

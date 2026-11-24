@@ -78,6 +78,8 @@ BOARD_OVERRIDES = {
 BOARD_SELECTOR_OVERRIDES = (
     (None, ".vl-product-grid > li", "carrusel-productos",
      "staggered entrance of the Home carousel items"),
+    (("@container site (max-width:1080px)",), ".vl-product-grid,.vl-gifts__grid", "guia-regalos",
+     "the 2-column rule must print after guia-regalos.css's own 4-column .vl-gifts__grid (Task 7); Task 8 must give the product grid its own copy (exact selector)"),
     (("@container site (max-width:640px)",), ".vl-footer", "dock-movil",
      "room under the footer for the mobile dock (exact selector)"),
 )

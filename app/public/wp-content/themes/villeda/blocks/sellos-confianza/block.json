@@ -1,0 +1,68 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "villeda/sellos-confianza",
+	"title": "Sellos de confianza",
+	"category": "villeda",
+	"description": "Inicio: cuatro sellos de confianza con icono, título y texto (el texto entre corchetes está por confirmar).",
+	"textdomain": "villeda",
+	"attributes": {
+		"ariaLabel": {
+			"type": "string",
+			"default": "Por qué comprar en Villeda",
+			"vlLabel": "Etiqueta accesible de la sección"
+		},
+		"items": {
+			"type": "array",
+			"vlItemLabel": "Sello",
+			"vlFields": {
+				"icon": {
+					"type": "string",
+					"enum": [
+						"garantia",
+						"autenticidad",
+						"servicio",
+						"80"
+					],
+					"vlLabel": "Icono"
+				},
+				"title": {
+					"type": "string",
+					"vlLabel": "Título"
+				},
+				"text": {
+					"type": "string",
+					"vlLabel": "Texto"
+				}
+			},
+			"default": [
+				{
+					"icon": "garantia",
+					"title": "Garantía en cada pieza",
+					"text": "Garantía de fábrica y respaldo Villeda. [Condiciones por marca a confirmar]"
+				},
+				{
+					"icon": "autenticidad",
+					"title": "Autenticidad garantizada",
+					"text": "Piezas originales con su documentación. [Distribución oficial a confirmar]"
+				},
+				{
+					"icon": "servicio",
+					"title": "Servicio en tienda",
+					"text": "Servicio de relojes en cualquiera de nuestras 7 tiendas. Cambios dentro de 30 días."
+				},
+				{
+					"icon": "80",
+					"title": "80 años de confianza",
+					"text": "Una casa familiar guatemalteca que responde por lo que vende."
+				}
+			]
+		}
+	},
+	"supports": {
+		"html": false,
+		"multiple": false,
+		"autoRegister": true
+	},
+	"render": "file:./render.php"
+}

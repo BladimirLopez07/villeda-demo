@@ -13,7 +13,8 @@
 //
 // Also run from `node diff.mjs … --interact` in the same browser (check 08).
 // --selftest: the header's view.js is replaced with an empty script (page.route, no theme file touched);
-// every JS-driven assertion (mega Escape and all mobile-menu assertions) must then FAIL. Exit 0 only if they do.
+// the gift guide's view.js (blocks/guia-regalos/view.js) is replaced too; every JS-driven assertion (mega Escape, all
+// mobile-menu assertions, the overlay scroll and the chip click/Enter/Space ones) must then FAIL. Exit 0 only if they do.
 
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,12 +28,15 @@ export const JS_DRIVEN = ['1440 Escape in the mega menu hides it', '1440 Escape 
   '390 burger opens the mobile menu', '390 Tab wraps inside the menu', '390 Shift+Tab wraps inside the menu',
   '390 Escape closes the menu', '390 focus returns to the burger',
   '/ 1440 header turns .is-solid after scrolling 200 px', '/ 1440 scrolled header has the carbon background and sticks to the top',
-  '/ 390 header turns .is-solid after scrolling 200 px', '/ 390 scrolled header has the carbon background and sticks to the top'];
+  '/ 390 header turns .is-solid after scrolling 200 px', '/ 390 scrolled header has the carbon background and sticks to the top',
+  '/ 1440 chips: a click moves aria-pressed to that chip', '/ 1440 chips: Enter on a focused chip presses it',
+  '/ 1440 chips: Space on a focused chip presses it', '/ 1440 chips: exactly one chip is pressed after every change'];
 
 async function newPage(browser, width, selftest, url = URL) {
   const ctx = await browser.newContext({ ...CONTEXT, viewport: { width, height: HEIGHT } });
   if (selftest) {
     await ctx.route('**/blocks/header/view.js*', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: '/* selftest: header view.js removed */' }));
+    await ctx.route('**/blocks/guia-regalos/view.js*', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: '/* selftest: guia-regalos view.js removed */' }));
   }
   const page = await ctx.newPage();
   await page.clock.setFixedTime(FIXED_TIME);
@@ -204,6 +208,52 @@ export async function runInteract(browser, { selftest = false, quiet = false } =
     }
   }
 
+  // ---- `/` (Task 7): gift guide chips (toggle buttons, one pressed at a time)
+  {
+    const { ctx, page } = await newPage(browser, 1440, selftest, `${WP}/`);
+    try {
+      page.setDefaultTimeout(3000);
+      const chips = page.locator('[data-vl-block="guia-regalos"] .vl-gifts__chips button.vl-chip');
+      const pressed = () => chips.evaluateAll((els) => els.map((e) => e.getAttribute('aria-pressed')));
+      const onlyOne = (p) => p.filter((v) => v === 'true').length === 1 && p.every((v) => v === 'true' || v === 'false');
+      const n = await chips.count();
+      await check('/ 1440 chips: "Para ella" is pressed by default (server-rendered), only that one', async () => {
+        const p = await pressed();
+        const first = (await chips.first().textContent()).trim();
+        return { ok: n === 5 && first === 'Para ella' && p[0] === 'true' && onlyOne(p), detail: `${n} chips, first "${first}", aria-pressed ${p.join(',')}` };
+      });
+      const seen = [];
+      await check('/ 1440 chips: a click moves aria-pressed to that chip', async () => {
+        await chips.nth(1).click();
+        const ok = await until(async () => (await pressed())[1] === 'true');
+        const p = await pressed(); seen.push(p);
+        return { ok: ok && onlyOne(p), detail: `aria-pressed ${p.join(',')}` };
+      });
+      await check('/ 1440 chips: Enter on a focused chip presses it', async () => {
+        await chips.nth(2).focus();
+        await page.keyboard.press('Enter');
+        const ok = await until(async () => (await pressed())[2] === 'true');
+        const p = await pressed(); seen.push(p);
+        return { ok: ok && onlyOne(p), detail: `aria-pressed ${p.join(',')}` };
+      });
+      await check('/ 1440 chips: Space on a focused chip presses it', async () => {
+        await chips.nth(3).focus();
+        await page.keyboard.press('Space');
+        const ok = await until(async () => (await pressed())[3] === 'true');
+        const p = await pressed(); seen.push(p);
+        return { ok: ok && onlyOne(p), detail: `aria-pressed ${p.join(',')}` };
+      });
+      await check('/ 1440 chips: exactly one chip is pressed after every change', async () => {
+        // Without view.js the click/Enter/Space steps leave chip 0 pressed, so the states are not the expected ones.
+        const want = [1, 2, 3];
+        const ok = seen.length === 3 && seen.every((p, i) => onlyOne(p) && p[want[i]] === 'true');
+        return { ok, detail: seen.map((p) => p.join(',')).join(' | ') };
+      });
+    } finally {
+      await ctx.close();
+    }
+  }
+
   const failures = results.filter((r) => !r.ok).length;
   if (!quiet) console.log(`${failures ? 'FAIL' : 'PASS'} interact (${URL}, ${WP}/): ${results.length - failures}/${results.length} assertions passed`);
   return { results, failures };
@@ -215,7 +265,7 @@ async function main() {
   const browser = await chromium.launch({ headless: true });
   try {
     if (!selftest) return (await runInteract(browser)).failures ? 1 : 0;
-    console.log('selftest: blocks/header/view.js replaced with an empty script');
+    console.log('selftest: blocks/header/view.js and blocks/guia-regalos/view.js replaced with empty scripts');
     const r = await runInteract(browser, { selftest: true });
     const missed = JS_DRIVEN.filter((n) => r.results.find((x) => x.name === n)?.ok !== false);
     console.log(`${missed.length ? 'FAIL' : 'PASS'} interact selftest: ${JS_DRIVEN.length - missed.length}/${JS_DRIVEN.length} JS-driven assertions failed without view.js`

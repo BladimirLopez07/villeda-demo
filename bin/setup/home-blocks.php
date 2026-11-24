@@ -13,4 +13,8 @@ return array(
 	'<!-- wp:villeda/banner-cta-visita /-->',
 	'<!-- wp:villeda/joyeria-material /-->',
 	'<!-- wp:villeda/boda-emocional /-->',
+	'<!-- wp:villeda/guia-regalos /-->',
+	'<!-- wp:villeda/historia-breve /-->',
+	'<!-- wp:villeda/sellos-confianza /-->',
+	'<!-- wp:villeda/visto-en-redes /-->',
 );

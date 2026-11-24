@@ -56,3 +56,14 @@ a.vl-sr:focus-visible {
 .vl-cta-visit__body .vl-eyebrow,
 .vl-cta-visit__body .vl-h2 em { color: color-mix(in srgb, var(--wp--preset--color--gold-deep) 70%, var(--wp--preset--color--ink)); }
 .vl-cta-visit__body .vl-lead { color: color-mix(in srgb, var(--wp--preset--color--stone) 70%, var(--wp--preset--color--ink)); }
+
+/* Sand-background contrast (Task 7, historia-breve; same pattern and colors as the visit banner above).
+ * The history block sits on sand (#E4D2C2): its eyebrow is gold-deep #8A6544 (3.55:1, axe color-contrast), its lead and the
+ * three milestone captions (.vl-meta) are stone #6B655C (3.92:1). The same 70 % mixes with ink give 5.04:1 / 5.42:1.
+ * The big "80" and the milestone years are large text (3:1 needed, 3.55:1 met) and keep the design colors.
+ * Only this block.
+ * TODO: move into the design CSS source (css/vl.css) with the rules above.
+ */
+.vl-history__body .vl-eyebrow { color: color-mix(in srgb, var(--wp--preset--color--gold-deep) 70%, var(--wp--preset--color--ink)); }
+.vl-history__body .vl-lead,
+.vl-history__body .vl-meta { color: color-mix(in srgb, var(--wp--preset--color--stone) 70%, var(--wp--preset--color--ink)); }

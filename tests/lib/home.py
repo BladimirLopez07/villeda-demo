@@ -26,6 +26,7 @@ BOARD = "design/Main.dc.html"
 # The board's href="#" placeholders become these URLs (plan Task 4, URL map in blocks/header/nav.php), in order.
 # Brand slugs are the step-1 map (blocks/header/nav.php: sanitize_title of the brand name); the marquee lists them twice.
 BRANDS = ["raymond-weil", "longines", "tissot", "movado", "skagen", "ferragamo", "versace", "fossil", "guess"]
+INSTAGRAM = "https://www.instagram.com/joyeriasvilleda/"
 LINKS = {
     "hero-editorial": ["/relojes/", "/agendar-cita/"],
     "categorias-visuales": ["/relojes/", "/joyeria/", "/boda-y-compromiso/"],
@@ -33,6 +34,10 @@ LINKS = {
     "banner-cta-visita": ["/agendar-cita/", "/tiendas/"],
     "joyeria-material": ["/joyeria/", "/joyeria/oro/", "/joyeria/plata/", "/joyeria/diamantes/"],
     "boda-emocional": ["/agendar-cita/?motivo=boda", "/boda-y-compromiso/#guia"],
+    "guia-regalos": ["/regalos/", "/regalos/?para=ella", "/regalos/?para=el", "/regalos/?precio=menos-5000", "/regalos/?pieza=especial"],
+    "historia-breve": ["/nuestra-historia/"],
+    # External links (real social URLs, Task 7) are listed in full; the 6 feed tiles go to the Instagram profile.
+    "visto-en-redes": [INSTAGRAM, "https://www.tiktok.com/@joyeriasvilleda", "https://www.facebook.com/JoyeriaVilleda/"] + [INSTAGRAM] * 6,
 }
 # Stylesheets (assets/css/blocks/<name>.css) each block loads; default is [slug].
 CSS_FOR = {"header": ["header", "mega-menu"], "footer": ["footer"]}
@@ -165,7 +170,20 @@ def path_of(href):
 
 html = sys.stdin.read()
 page = parse(html)
-board = parse(open(BOARD, encoding="utf-8").read())
+board_src = open(BOARD, encoding="utf-8").read()
+
+
+def expand_gift_chips(src):
+    """The board prints the chips from DCLogic (<sc-for list="{{giftChips}}">, labels in giftLabels, the first one on).
+    Expand that loop into the five buttons the prototype renders so the block can be compared like the others."""
+    labels = re.findall(r"\['[a-z0-9]+', '([^']+)'\]", re.search(r"const giftLabels = (\[.*?\]);", src, re.S).group(1))
+    buttons = "".join(f'<button class="vl-chip" type="button" aria-pressed="{"true" if i == 0 else "false"}">{l}</button>' for i, l in enumerate(labels))
+    out, n = re.subn(r'<sc-for list="\{\{giftChips\}\}".*?</sc-for>', lambda m: buttons, src, flags=re.S)
+    assert n == 1 and len(labels) == 5, "giftChips loop not found on the board"
+    return out
+
+
+board = parse(expand_gift_chips(board_src))
 
 # --- stored content = canonical list -------------------------------------------------------------
 if content != expected:
@@ -198,11 +216,11 @@ for slug in listed:
     for n in [wp_blocks[slug]] + list(wp_blocks[slug].iter()):
         if n.tag == "a" and "href" in n.attrs and not n.attrs["href"].startswith("#"):
             host, _ = path_of(n.attrs["href"])
-            if host != HOST and slug in LINKS:
+            if host != HOST and slug in LINKS and n.attrs["href"] not in LINKS[slug]:
                 fail(f"{slug}: link {n.attrs['href']} is not on {HOST}")
     exp = LINKS.get(slug)
     if exp:
-        got_paths = [path_of(n.attrs["href"])[1] for n in [wp_blocks[slug]] + list(wp_blocks[slug].iter())
+        got_paths = [path_of(n.attrs["href"])[1] if path_of(n.attrs["href"])[0] == HOST else n.attrs["href"] for n in [wp_blocks[slug]] + list(wp_blocks[slug].iter())
                      if n.tag == "a" and "href" in n.attrs]
         if got_paths != exp:
             fail(f"{slug}: link paths {got_paths} != {exp}")
@@ -258,9 +276,13 @@ if base:
             fail(f"CSS for {name} is printed before villeda-base-css")
 # Block scripts: only blocks on the page (header's view.js).
 allowed = set(TEMPLATE_BLOCKS + listed)
-for m in re.finditer(r"<script[^>]+src=['\"][^'\"]*/blocks/([a-z0-9_-]+)/", html):
-    if m.group(1) not in allowed:
-        fail(f"script of block {m.group(1)} loads but the block is not on the page")
+scripts = [m.group(1) for m in re.finditer(r"<script[^>]+src=['\"][^'\"]*/blocks/([a-z0-9_-]+)/", html)]
+for b in scripts:
+    if b not in allowed:
+        fail(f"script of block {b} loads but the block is not on the page")
+# Task 7: guia-regalos has a view.js (the chips); it is printed exactly once while the block is on the page.
+if "guia-regalos" in listed and scripts.count("guia-regalos") != 1:
+    fail(f"guia-regalos/view.js printed {scripts.count('guia-regalos')} times (want 1)")
 
 if fails:
     print("\n".join("FAIL: " + f for f in fails))

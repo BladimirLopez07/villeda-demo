@@ -68,6 +68,10 @@ function villeda_enqueue_block_styles() {
 		'villeda/banner-cta-visita' => array( 'banner-cta-visita' ),
 		'villeda/joyeria-material' => array( 'joyeria-material' ),
 		'villeda/boda-emocional' => array( 'boda-emocional' ),
+		'villeda/guia-regalos' => array( 'guia-regalos' ),
+		'villeda/historia-breve' => array( 'historia-breve' ),
+		'villeda/sellos-confianza' => array( 'sellos-confianza' ),
+		'villeda/visto-en-redes' => array( 'visto-en-redes' ),
 	);
 	foreach ( $styles as $block_name => $slugs ) {
 		foreach ( $slugs as $slug ) {
@@ -99,6 +103,10 @@ function villeda_register_blocks() {
 	register_block_type( __DIR__ . '/blocks/banner-cta-visita' );
 	register_block_type( __DIR__ . '/blocks/joyeria-material' );
 	register_block_type( __DIR__ . '/blocks/boda-emocional' );
+	register_block_type( __DIR__ . '/blocks/guia-regalos' );
+	register_block_type( __DIR__ . '/blocks/historia-breve' );
+	register_block_type( __DIR__ . '/blocks/sellos-confianza' );
+	register_block_type( __DIR__ . '/blocks/visto-en-redes' );
 }
 
 /**

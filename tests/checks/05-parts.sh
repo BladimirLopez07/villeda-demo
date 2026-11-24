@@ -14,7 +14,7 @@ year=$(bin/wp eval 'echo wp_date("Y");' 2>/dev/null) || year=""
 # path|expected HTTP status|active nav slug (- = none)|header variant|block CSS expected
 # `/` is the front page (Task 4): overlay header block used directly in templates/front-page.html, plus the CSS of the Home blocks
 # (each step-2 task adds its slugs, in alphabetical order).
-pages='/|200|-|overlay|banner-cta-visita boda-emocional carrusel-marcas categorias-visuales footer header hero-editorial joyeria-material mega-menu
+pages='/|200|-|overlay|banner-cta-visita boda-emocional carrusel-marcas categorias-visuales footer guia-regalos header hero-editorial historia-breve joyeria-material mega-menu sellos-confianza visto-en-redes
 /?p=1|200|-|static|footer header mega-menu
 /tiendas/|404|tiendas|static|footer header mega-menu
 /marca/longines/|404|relojes|static|footer header mega-menu'
@@ -44,6 +44,10 @@ while IFS='|' read -r path want_code active variant want_css; do
   n=$(echo "$html" | grep -oE "<script[^>]+src=['\"][^'\"]*/blocks/header/view\.js" | wc -l | tr -d ' ' || true)
   [ "$n" = "1" ] || err "$path: blocks/header/view.js loaded $n times (want 1)"
   echo "$html" | grep -qE "<script[^>]+src=['\"][^'\"]*/blocks/footer/" && err "$path: a footer block script loads"
+  # Task 7: guia-regalos/view.js (the chips) exactly once on `/`, nowhere else.
+  want_n=0; [ "$path" = "/" ] && want_n=1
+  n=$(echo "$html" | grep -oE "<script[^>]+src=['\"][^'\"]*/blocks/guia-regalos/view\.js" | wc -l | tr -d ' ' || true)
+  [ "$n" = "$want_n" ] || err "$path: blocks/guia-regalos/view.js loaded $n times (want $want_n)"
   true
 done <<< "$pages"
 

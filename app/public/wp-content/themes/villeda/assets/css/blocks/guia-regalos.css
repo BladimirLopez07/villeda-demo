@@ -11,6 +11,9 @@
 .vl-gift-card__tag{position:absolute;left:14px;top:14px}
 
 /* —— Newsletter —— */
+@container site (max-width:1080px) {
+  .vl-product-grid,.vl-gifts__grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 @container site (max-width:640px) {
   .vl-gifts__head{grid-template-columns:1fr}
   .vl-gifts__chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:.25rem}

@@ -1,0 +1,144 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "villeda/visto-en-redes",
+	"title": "Visto en redes",
+	"category": "villeda",
+	"description": "Inicio: usuario de Instagram, enlaces a las redes y seis publicaciones destacadas.",
+	"textdomain": "villeda",
+	"attributes": {
+		"eyebrow": {
+			"type": "string",
+			"default": "Visto en redes",
+			"vlLabel": "Sobretítulo"
+		},
+		"handle": {
+			"type": "string",
+			"default": "@joyeriasvilleda",
+			"vlLabel": "Usuario"
+		},
+		"socials": {
+			"type": "array",
+			"vlItemLabel": "Red social",
+			"vlFields": {
+				"icon": {
+					"type": "string",
+					"enum": [
+						"instagram",
+						"tiktok",
+						"facebook"
+					],
+					"vlLabel": "Icono"
+				},
+				"label": {
+					"type": "string",
+					"vlLabel": "Nombre accesible"
+				},
+				"url": {
+					"type": "string",
+					"vlLabel": "Enlace",
+					"vlField": "url"
+				}
+			},
+			"default": [
+				{
+					"icon": "instagram",
+					"label": "Instagram",
+					"url": "https://www.instagram.com/joyeriasvilleda/"
+				},
+				{
+					"icon": "tiktok",
+					"label": "TikTok",
+					"url": "https://www.tiktok.com/@joyeriasvilleda"
+				},
+				{
+					"icon": "facebook",
+					"label": "Facebook",
+					"url": "https://www.facebook.com/JoyeriaVilleda/"
+				}
+			]
+		},
+		"tiles": {
+			"type": "array",
+			"vlItemLabel": "Publicación",
+			"vlFields": {
+				"image": {
+					"type": "object",
+					"vlField": "image",
+					"vlLabel": "Imagen"
+				},
+				"label": {
+					"type": "string",
+					"vlLabel": "Nombre accesible del enlace"
+				},
+				"url": {
+					"type": "string",
+					"vlLabel": "Enlace",
+					"vlField": "url"
+				}
+			},
+			"default": [
+				{
+					"image": {
+						"id": 0,
+						"url": "assets/img/watch-steel-blue.svg",
+						"alt": ""
+					},
+					"label": "Publicación de Instagram 1",
+					"url": "https://www.instagram.com/joyeriasvilleda/"
+				},
+				{
+					"image": {
+						"id": 0,
+						"url": "assets/img/ring-diamond-solitaire.svg",
+						"alt": ""
+					},
+					"label": "Publicación de Instagram 2",
+					"url": "https://www.instagram.com/joyeriasvilleda/"
+				},
+				{
+					"image": {
+						"id": 0,
+						"url": "assets/img/watch-steel-green.svg",
+						"alt": ""
+					},
+					"label": "Publicación de Instagram 3",
+					"url": "https://www.instagram.com/joyeriasvilleda/"
+				},
+				{
+					"image": {
+						"id": 0,
+						"url": "assets/img/chain-gold-pendant.svg",
+						"alt": ""
+					},
+					"label": "Publicación de Instagram 4",
+					"url": "https://www.instagram.com/joyeriasvilleda/"
+				},
+				{
+					"image": {
+						"id": 0,
+						"url": "assets/img/watch-cream-chrono.svg",
+						"alt": ""
+					},
+					"label": "Publicación de Instagram 5",
+					"url": "https://www.instagram.com/joyeriasvilleda/"
+				},
+				{
+					"image": {
+						"id": 0,
+						"url": "assets/img/ring-wedding-bands-gold.svg",
+						"alt": ""
+					},
+					"label": "Publicación de Instagram 6",
+					"url": "https://www.instagram.com/joyeriasvilleda/"
+				}
+			]
+		}
+	},
+	"supports": {
+		"html": false,
+		"multiple": false,
+		"autoRegister": true
+	},
+	"render": "file:./render.php"
+}
