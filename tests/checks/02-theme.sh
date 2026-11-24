@@ -12,8 +12,9 @@ active=$(bin/wp theme list --status=active --field=name 2>/dev/null | tr -d '[:s
 python3 -I tests/lib/themejson.py || err "theme.json check failed"
 
 html=$(curl -s http://localhost:10003/) || html=""
-echo "$html" | grep -qi -e '--wp--preset--color--gold-deep: #8a6544' || err "front end lacks --wp--preset--color--gold-deep: #8a6544"
-echo "$html" | grep -qi -e '--wp--custom--layout--gutter' || err "front end lacks --wp--custom--layout--gutter"
+# Here-strings, not `echo | grep -q`: with pipefail the early exit of grep -q SIGPIPEs echo once the page is large (Task 6 made it so).
+grep -qi -e '--wp--preset--color--gold-deep: #8a6544' <<<"$html" || err "front end lacks --wp--preset--color--gold-deep: #8a6544"
+grep -qi -e '--wp--custom--layout--gutter' <<<"$html" || err "front end lacks --wp--custom--layout--gutter"
 # Theme spacing presets must win over WP's default scale (settings.spacing.defaultSpacingSizes: false).
 echo "$html" | tr -d '[:space:]' | grep -qF -e '--wp--preset--spacing--50:clamp(2rem,1.6rem+1.4vw,3rem)' \
   || err "front end lacks --wp--preset--spacing--50: clamp(2rem, 1.6rem + 1.4vw, 3rem)"

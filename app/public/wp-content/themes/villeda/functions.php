@@ -63,6 +63,11 @@ function villeda_enqueue_block_styles() {
 		'villeda/header' => array( 'header', 'mega-menu' ),
 		'villeda/footer' => array( 'footer' ),
 		'villeda/hero-editorial' => array( 'hero-editorial' ),
+		'villeda/categorias-visuales' => array( 'categorias-visuales' ),
+		'villeda/carrusel-marcas' => array( 'carrusel-marcas' ),
+		'villeda/banner-cta-visita' => array( 'banner-cta-visita' ),
+		'villeda/joyeria-material' => array( 'joyeria-material' ),
+		'villeda/boda-emocional' => array( 'boda-emocional' ),
 	);
 	foreach ( $styles as $block_name => $slugs ) {
 		foreach ( $slugs as $slug ) {
@@ -89,6 +94,45 @@ function villeda_register_blocks() {
 	register_block_type( __DIR__ . '/blocks/header' );
 	register_block_type( __DIR__ . '/blocks/footer' );
 	register_block_type( __DIR__ . '/blocks/hero-editorial' );
+	register_block_type( __DIR__ . '/blocks/categorias-visuales' );
+	register_block_type( __DIR__ . '/blocks/carrusel-marcas' );
+	register_block_type( __DIR__ . '/blocks/banner-cta-visita' );
+	register_block_type( __DIR__ . '/blocks/joyeria-material' );
+	register_block_type( __DIR__ . '/blocks/boda-emocional' );
+}
+
+/**
+ * Escaped URL of a block link attribute: site-relative paths ("/relojes/") go through home_url().
+ *
+ * @param string $url Stored URL.
+ * @return string
+ */
+function villeda_block_url( $url ) {
+	$url = (string) $url;
+	return esc_url( 0 === strpos( $url, '/' ) ? home_url( $url ) : $url );
+}
+
+/**
+ * Escaped src of a block image attribute { id, url, alt }: a media-library image (id > 0) uses its attachment URL;
+ * otherwise a theme-relative path ("assets/img/x.svg", the board's image defaults) goes through get_theme_file_uri(),
+ * a site-relative one ("/wp-content/...") through home_url(), an absolute URL stays as is.
+ *
+ * @param mixed $image Image attribute value.
+ * @return string
+ */
+function villeda_block_image_src( $image ) {
+	$image = is_array( $image ) ? $image : array();
+	$id    = (int) ( $image['id'] ?? 0 );
+	$url   = $id ? (string) wp_get_attachment_url( $id ) : '';
+	if ( '' === $url ) {
+		$url = (string) ( $image['url'] ?? '' );
+		if ( '' !== $url && 0 === strpos( $url, '/' ) ) {
+			$url = home_url( $url );
+		} elseif ( '' !== $url && ! preg_match( '#^([a-z][a-z0-9+.-]*:)?//#i', $url ) ) {
+			$url = get_theme_file_uri( $url );
+		}
+	}
+	return esc_url( $url );
 }
 
 add_action( 'enqueue_block_editor_assets', 'villeda_enqueue_block_fields' );
@@ -114,7 +158,12 @@ function villeda_enqueue_block_fields() {
 	);
 	wp_add_inline_script(
 		'villeda-block-fields',
-		'window.villedaBlockFieldsConfig = ' . wp_json_encode( array( 'blocks' => $managed ) ) . ';',
+		'window.villedaBlockFieldsConfig = ' . wp_json_encode(
+			array(
+				'blocks'   => $managed,
+				'themeUri' => trailingslashit( get_theme_file_uri() ),
+			)
+		) . ';',
 		'before'
 	);
 }

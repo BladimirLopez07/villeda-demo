@@ -140,7 +140,16 @@ export async function shot(page, slug) {
   if (!(await loc.isVisible())) return null;
   await hideOverlays(page, slug);
   try {
-    return await loc.screenshot({ animations: 'disabled', caret: 'hide', timeout: 15000 });
+    // Integer inner box: top/left = ceil, bottom/right = floor of the block's fractional box (document coordinates), the
+    // same rule on both pages. A fractional box would otherwise include the edge row of the neighbouring block
+    // (carrusel-marcas at 1440: a 1-row diff from the pending neighbour).
+    const clip = await loc.evaluate((e) => {
+      const r = e.getBoundingClientRect(), sx = window.scrollX, sy = window.scrollY;
+      const x = Math.ceil(r.left + sx), y = Math.ceil(r.top + sy);
+      return { x, y, width: Math.floor(r.right + sx) - x, height: Math.floor(r.bottom + sy) - y };
+    });
+    if (clip.width < 1 || clip.height < 1) return await loc.screenshot({ animations: 'disabled', caret: 'hide', timeout: 15000 });
+    return await page.screenshot({ clip, fullPage: true, animations: 'disabled', caret: 'hide', timeout: 15000 });
   } finally {
     await restoreOverlays(page);
   }

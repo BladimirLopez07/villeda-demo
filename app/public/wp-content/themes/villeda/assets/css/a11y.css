@@ -46,3 +46,13 @@ a.vl-sr:focus-visible {
 @container site (max-width: 1080px) {
   .vl-site > .vl-header:not(.vl-header--static) { margin-bottom: -72px; }
 }
+
+/* Sand-background contrast (Task 6, banner-cta-visita; same pattern as the mega-menu rule above).
+ * The visit banner sits on sand (#E4D2C2): base.css gives its eyebrow and the title's <em> gold-deep #8A6544, 3.55:1
+ * on sand (axe color-contrast, WCAG 1.4.3); its lead is stone #6B655C, 3.93:1. 70 % gold-deep + 30 % ink is #6B5038
+ * (5.04:1), 70 % stone + 30 % ink is #555049 (5.42:1). Only this block.
+ * TODO: move into the design CSS source (css/vl.css) with the rules above.
+ */
+.vl-cta-visit__body .vl-eyebrow,
+.vl-cta-visit__body .vl-h2 em { color: color-mix(in srgb, var(--wp--preset--color--gold-deep) 70%, var(--wp--preset--color--ink)); }
+.vl-cta-visit__body .vl-lead { color: color-mix(in srgb, var(--wp--preset--color--stone) 70%, var(--wp--preset--color--ink)); }

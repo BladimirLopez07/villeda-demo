@@ -1,0 +1,93 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "villeda/boda-emocional",
+	"title": "Boda y compromiso",
+	"category": "villeda",
+	"description": "Inicio: sección oscura de anillos de compromiso y argollas, con tres pasos y cita privada.",
+	"textdomain": "villeda",
+	"attributes": {
+		"image": {
+			"type": "object",
+			"vlField": "image",
+			"vlLabel": "Imagen",
+			"default": {
+				"id": 0,
+				"url": "assets/img/ring-diamond-with-band-dark.svg",
+				"alt": "Anillo de compromiso con diamante y argolla de oro"
+			}
+		},
+		"eyebrow": {
+			"type": "string",
+			"default": "Boda y compromiso",
+			"vlLabel": "Sobretítulo"
+		},
+		"title": {
+			"type": "string",
+			"default": "Para el sí, <em>y para todos los días</em> que vienen después",
+			"vlLabel": "Título (se permite <em>)"
+		},
+		"lead": {
+			"type": "string",
+			"default": "Te acompañamos desde el anillo de compromiso hasta las argollas de matrimonio, en una cita privada con un asesor que conoce cada piedra y cada metal.",
+			"vlLabel": "Texto de apoyo",
+			"vlField": "textarea"
+		},
+		"steps": {
+			"type": "array",
+			"vlItemLabel": "Paso",
+			"vlFields": {
+				"num": {
+					"type": "string",
+					"vlLabel": "Número"
+				},
+				"label": {
+					"type": "string",
+					"vlLabel": "Texto"
+				}
+			},
+			"default": [
+				{
+					"num": "01",
+					"label": "Anillo de compromiso"
+				},
+				{
+					"num": "02",
+					"label": "Argollas de matrimonio"
+				},
+				{
+					"num": "03",
+					"label": "Cita privada con un asesor"
+				}
+			]
+		},
+		"cta1Label": {
+			"type": "string",
+			"default": "Agenda una cita privada",
+			"vlLabel": "Botón, texto"
+		},
+		"cta1Url": {
+			"type": "string",
+			"default": "/agendar-cita/?motivo=boda",
+			"vlLabel": "Botón, enlace",
+			"vlField": "url"
+		},
+		"cta2Label": {
+			"type": "string",
+			"default": "Guía para elegir tu anillo",
+			"vlLabel": "Enlace, texto"
+		},
+		"cta2Url": {
+			"type": "string",
+			"default": "/boda-y-compromiso/#guia",
+			"vlLabel": "Enlace, enlace",
+			"vlField": "url"
+		}
+	},
+	"supports": {
+		"html": false,
+		"multiple": false,
+		"autoRegister": true
+	},
+	"render": "file:./render.php"
+}

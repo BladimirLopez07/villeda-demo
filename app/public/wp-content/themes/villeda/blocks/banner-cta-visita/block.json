@@ -1,0 +1,100 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "villeda/banner-cta-visita",
+	"title": "Banner de visita",
+	"category": "villeda",
+	"description": "Inicio: reloj, tres pasos para probarlo en tienda y botones de cita y tiendas.",
+	"textdomain": "villeda",
+	"attributes": {
+		"image": {
+			"type": "object",
+			"vlField": "image",
+			"vlLabel": "Imagen",
+			"default": {
+				"id": 0,
+				"url": "assets/img/watch-gold-ivory.svg",
+				"alt": "Reloj de caja dorada con esfera marfil y correa de cuero café"
+			}
+		},
+		"eyebrow": {
+			"type": "string",
+			"default": "Pruébatelo en tienda",
+			"vlLabel": "Sobretítulo"
+		},
+		"title": {
+			"type": "string",
+			"default": "Un reloj se elige <em>en la muñeca</em>",
+			"vlLabel": "Título (se permite <em>)"
+		},
+		"lead": {
+			"type": "string",
+			"default": "Reserva la pieza que te gustó y la tendremos lista en la tienda que elijas, con un asesor dedicado y sin ningún compromiso de compra.",
+			"vlLabel": "Texto de apoyo",
+			"vlField": "textarea"
+		},
+		"steps": {
+			"type": "array",
+			"vlItemLabel": "Paso",
+			"vlFields": {
+				"num": {
+					"type": "string",
+					"vlLabel": "Número"
+				},
+				"title": {
+					"type": "string",
+					"vlLabel": "Título"
+				},
+				"text": {
+					"type": "string",
+					"vlLabel": "Texto"
+				}
+			},
+			"default": [
+				{
+					"num": "i.",
+					"title": "Elige la pieza y la tienda",
+					"text": "Desde cualquier ficha de producto."
+				},
+				{
+					"num": "ii.",
+					"title": "Escoge día y hora",
+					"text": "Confirmación inmediata por correo y WhatsApp."
+				},
+				{
+					"num": "iii.",
+					"title": "Te esperamos",
+					"text": "Con el reloj ajustado a tu medida para probarlo."
+				}
+			]
+		},
+		"cta1Label": {
+			"type": "string",
+			"default": "Agenda tu visita",
+			"vlLabel": "Botón, texto"
+		},
+		"cta1Url": {
+			"type": "string",
+			"default": "/agendar-cita/",
+			"vlLabel": "Botón, enlace",
+			"vlField": "url"
+		},
+		"cta2Label": {
+			"type": "string",
+			"default": "Ver tiendas y horarios",
+			"vlLabel": "Enlace, texto"
+		},
+		"cta2Url": {
+			"type": "string",
+			"default": "/tiendas/",
+			"vlLabel": "Enlace, enlace",
+			"vlField": "url"
+		}
+	},
+	"supports": {
+		"html": false,
+		"multiple": false,
+		"autoRegister": true
+	},
+	"render": "file:./render.php"
+}

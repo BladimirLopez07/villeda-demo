@@ -24,7 +24,16 @@ VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "met
 BOARD = "design/Main.dc.html"
 
 # The board's href="#" placeholders become these URLs (plan Task 4, URL map in blocks/header/nav.php), in order.
-LINKS = {"hero-editorial": ["/relojes/", "/agendar-cita/"]}
+# Brand slugs are the step-1 map (blocks/header/nav.php: sanitize_title of the brand name); the marquee lists them twice.
+BRANDS = ["raymond-weil", "longines", "tissot", "movado", "skagen", "ferragamo", "versace", "fossil", "guess"]
+LINKS = {
+    "hero-editorial": ["/relojes/", "/agendar-cita/"],
+    "categorias-visuales": ["/relojes/", "/joyeria/", "/boda-y-compromiso/"],
+    "carrusel-marcas": ["/marca/%s/" % b for b in BRANDS] * 2,
+    "banner-cta-visita": ["/agendar-cita/", "/tiendas/"],
+    "joyeria-material": ["/joyeria/", "/joyeria/oro/", "/joyeria/plata/", "/joyeria/diamantes/"],
+    "boda-emocional": ["/agendar-cita/?motivo=boda", "/boda-y-compromiso/#guia"],
+}
 # Stylesheets (assets/css/blocks/<name>.css) each block loads; default is [slug].
 CSS_FOR = {"header": ["header", "mega-menu"], "footer": ["footer"]}
 # Blocks of the page outside the Home content (template).
@@ -129,12 +138,29 @@ def signature(block, slug):
         if n.tag == "a" and "href" in n.attrs:
             h = n.attrs["href"]
             hrefs.append(next(mapped, "#unmapped") if h == "#" else path_of(h)[1] if path_of(h)[0] == HOST else h)
-    return text, struct, aria, hrefs
+    # ARIA/keyboard attributes the class structure doesn't cover (the marquee's aria-hidden copy and tabindex="-1" links).
+    flags = [(n.tag, k, n.attrs[k]) for n in [block] + list(block.iter()) for k in ("aria-hidden", "tabindex", "aria-labelledby", "role") if k in n.attrs]
+    # Images: alt word for word and the theme file (board /_blob/<id> -> MANIFEST file; WP src ends with that file's name).
+    imgs = [(n.attrs.get("alt"), img_file(n.attrs.get("src", ""))) for n in [block] + list(block.iter()) if n.tag == "img"]
+    return text, struct, aria, hrefs, flags, imgs
+
+
+def img_file(src):
+    """Theme image file name of an <img src>: board /_blob/<id> through MANIFEST.tsv, WP URL by its last path segment."""
+    if src.startswith("/_blob/"):
+        return MANIFEST.get(src[len("/_blob/"):], "#unknown-blob")
+    return urlparse(src).path.rsplit("/", 1)[-1]
+
+
+MANIFEST = {}
+for _line in open("assets/img/MANIFEST.tsv", encoding="utf-8").read().splitlines()[1:]:
+    _id, _file, _ = _line.split("\t")
+    MANIFEST[_id] = _file.rsplit("/", 1)[-1]
 
 
 def path_of(href):
     u = urlparse(urljoin(BASE + "/", href))
-    return u.netloc, u.path + (("?" + u.query) if u.query else "")
+    return u.netloc, u.path + (("?" + u.query) if u.query else "") + (("#" + u.fragment) if u.fragment else "")
 
 
 html = sys.stdin.read()
@@ -164,7 +190,7 @@ for slug in listed:
         fail(f"{slug}: not rendered or not on the board")
         continue
     want, got = signature(board_blocks[slug], slug), signature(wp_blocks[slug], slug)
-    for name, w, g in zip(("text", "element/class structure", "aria-labels", "links"), want, got):
+    for name, w, g in zip(("text", "element/class structure", "aria-labels", "links", "aria-hidden/tabindex/labelledby/role attributes", "images (alt, theme file)"), want, got):
         if w != g:
             where, wx, gx = around(w, g)
             fail(f"{slug}: {name} differs from the board ({where})\n    board: {wx}\n    wp:    {gx}")

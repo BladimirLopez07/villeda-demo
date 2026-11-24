@@ -36,6 +36,11 @@ const THEME = path.join(ROOT, 'app/public/wp-content/themes/villeda');
 // header/footer are template-part blocks in the core "theme" category, so they are not in the Villeda inserter panel.
 const EXPECTED_TITLES = {
   'villeda/hero-editorial': { title: 'Héroe editorial', category: 'villeda' },
+  'villeda/categorias-visuales': { title: 'Categorías visuales', category: 'villeda' },
+  'villeda/carrusel-marcas': { title: 'Carrusel de marcas', category: 'villeda' },
+  'villeda/banner-cta-visita': { title: 'Banner de visita', category: 'villeda' },
+  'villeda/joyeria-material': { title: 'Joyería por material', category: 'villeda' },
+  'villeda/boda-emocional': { title: 'Boda y compromiso', category: 'villeda' },
   'villeda/header': { title: 'Encabezado Villeda', category: 'theme' },
   'villeda/footer': { title: 'Pie de página Villeda', category: 'theme' },
 };

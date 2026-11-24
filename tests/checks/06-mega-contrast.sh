@@ -38,7 +38,8 @@ elif spec(t) <= 2: errs.append(f"'{t}' does not beat .vl-on-dark .vl-eyebrow (sp
 # only the column titles sit on ivory; the feature-card captions (.vl-mega__feature .vl-eyebrow) are on carbon
 for sels, body in rules:
     for s in re.split(r",(?![^()]*\))", sels):
-        if ".vl-eyebrow" in s and ".vl-mega__title" not in s and "gold-deep" in body:
+        # .vl-cta-visit__body is the visit banner on sand (Task 6), not a dark card: its own contrast rule is checked by axe in 08.
+        if ".vl-eyebrow" in s and ".vl-mega__title" not in s and ".vl-cta-visit__body" not in s and "gold-deep" in body:
             errs.append(f"'{s.strip()}' also recolours eyebrows on the dark feature cards (gold-deep on carbon is 2.60:1)")
 f = find([".vl-mega", ":focus-visible"], r"outline-color")
 if not f: errs.append("no .vl-mega :focus-visible rule setting outline-color: gold-deep")

@@ -12,8 +12,9 @@ year=$(bin/wp eval 'echo wp_date("Y");' 2>/dev/null) || year=""
 [ -n "$year" ] || { err "could not read wp_date('Y')"; year=$(date +%Y); }
 
 # path|expected HTTP status|active nav slug (- = none)|header variant|block CSS expected
-# `/` is the front page (Task 4): overlay header block used directly in templates/front-page.html, plus the hero's CSS.
-pages='/|200|-|overlay|footer header hero-editorial mega-menu
+# `/` is the front page (Task 4): overlay header block used directly in templates/front-page.html, plus the CSS of the Home blocks
+# (each step-2 task adds its slugs, in alphabetical order).
+pages='/|200|-|overlay|banner-cta-visita boda-emocional carrusel-marcas categorias-visuales footer header hero-editorial joyeria-material mega-menu
 /?p=1|200|-|static|footer header mega-menu
 /tiendas/|404|tiendas|static|footer header mega-menu
 /marca/longines/|404|relojes|static|footer header mega-menu'

@@ -1,0 +1,75 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "villeda/carrusel-marcas",
+	"title": "Carrusel de marcas",
+	"category": "villeda",
+	"description": "Inicio: cinta de marcas en movimiento continuo (la lista se imprime dos veces; la copia es decorativa).",
+	"textdomain": "villeda",
+	"attributes": {
+		"ariaLabel": {
+			"type": "string",
+			"default": "Marcas",
+			"vlLabel": "Etiqueta accesible de la sección"
+		},
+		"brands": {
+			"type": "array",
+			"vlItemLabel": "Marca",
+			"vlFields": {
+				"label": {
+					"type": "string",
+					"vlLabel": "Marca"
+				},
+				"url": {
+					"type": "string",
+					"vlLabel": "Enlace",
+					"vlField": "url"
+				}
+			},
+			"default": [
+				{
+					"label": "Raymond Weil",
+					"url": "/marca/raymond-weil/"
+				},
+				{
+					"label": "Longines",
+					"url": "/marca/longines/"
+				},
+				{
+					"label": "Tissot",
+					"url": "/marca/tissot/"
+				},
+				{
+					"label": "Movado",
+					"url": "/marca/movado/"
+				},
+				{
+					"label": "Skagen",
+					"url": "/marca/skagen/"
+				},
+				{
+					"label": "Ferragamo",
+					"url": "/marca/ferragamo/"
+				},
+				{
+					"label": "Versace",
+					"url": "/marca/versace/"
+				},
+				{
+					"label": "Fossil",
+					"url": "/marca/fossil/"
+				},
+				{
+					"label": "Guess",
+					"url": "/marca/guess/"
+				}
+			]
+		}
+	},
+	"supports": {
+		"html": false,
+		"multiple": false,
+		"autoRegister": true
+	},
+	"render": "file:./render.php"
+}

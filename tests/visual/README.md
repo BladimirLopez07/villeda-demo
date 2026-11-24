@@ -73,6 +73,7 @@ From `design/<Board>.dc.html`:
   - Proof: at 390 in the Main reference, `carrusel-productos` showed the header's count badge and the dock bar
     before the change (`out/proof/carrusel-productos-390-before.png`) and neither after
     (`out/proof/carrusel-productos-390-after.png`).
+- **Capture box.** Each block is captured with its integer inner box (top/left `ceil`, bottom/right `floor` of its fractional box, document coordinates), the same rule on both pages, so a neighbour's edge row never enters a capture.
 - **Comparison.** Both images are padded to the same size with transparent pixels, so a size mismatch counts.
   Then pixelmatch with `threshold: 0.1` gives `ratio = diff pixels / total pixels`. The width/height delta is
   reported as `size Δ`.

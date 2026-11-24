@@ -1,0 +1,94 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "villeda/joyeria-material",
+	"title": "Joyería por material",
+	"category": "villeda",
+	"description": "Inicio: oro, plata y diamantes con enlace a toda la joyería.",
+	"textdomain": "villeda",
+	"attributes": {
+		"eyebrow": {
+			"type": "string",
+			"default": "Joyería",
+			"vlLabel": "Sobretítulo"
+		},
+		"title": {
+			"type": "string",
+			"default": "Oro, plata <em>y diamantes</em>",
+			"vlLabel": "Título (se permite <em>)"
+		},
+		"linkLabel": {
+			"type": "string",
+			"default": "Toda la joyería",
+			"vlLabel": "Enlace superior, texto"
+		},
+		"linkUrl": {
+			"type": "string",
+			"default": "/joyeria/",
+			"vlLabel": "Enlace superior, enlace",
+			"vlField": "url"
+		},
+		"cards": {
+			"type": "array",
+			"vlItemLabel": "Tarjeta",
+			"vlFields": {
+				"image": {
+					"type": "object",
+					"vlField": "image",
+					"vlLabel": "Imagen"
+				},
+				"title": {
+					"type": "string",
+					"vlLabel": "Título"
+				},
+				"meta": {
+					"type": "string",
+					"vlLabel": "Descripción corta"
+				},
+				"url": {
+					"type": "string",
+					"vlLabel": "Enlace",
+					"vlField": "url"
+				}
+			},
+			"default": [
+				{
+					"image": {
+						"id": 0,
+						"url": "assets/img/chain-gold-pendant.svg",
+						"alt": "Cadena de eslabones de oro con dije"
+					},
+					"title": "Oro",
+					"meta": "Cadenas, anillos, pulseras",
+					"url": "/joyeria/oro/"
+				},
+				{
+					"image": {
+						"id": 0,
+						"url": "assets/img/earrings-silver-drop.svg",
+						"alt": "Aretes de plata en forma de gota"
+					},
+					"title": "Plata",
+					"meta": "Para regalar",
+					"url": "/joyeria/plata/"
+				},
+				{
+					"image": {
+						"id": 0,
+						"url": "assets/img/pendant-diamond-necklace.svg",
+						"alt": "Dije con diamante en cadena fina"
+					},
+					"title": "Diamantes",
+					"meta": "Piezas únicas",
+					"url": "/joyeria/diamantes/"
+				}
+			]
+		}
+	},
+	"supports": {
+		"html": false,
+		"multiple": false,
+		"autoRegister": true
+	},
+	"render": "file:./render.php"
+}

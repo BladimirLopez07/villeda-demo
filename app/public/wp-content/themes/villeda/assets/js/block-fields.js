@@ -31,6 +31,11 @@
  *   "type": "boolean"                         ToggleControl.
  *   "type": "object", "vlField": "image"      Image picker (MediaUpload) + alt text. The value is
  *                                             { "id": 0, "url": "", "alt": "" } (default it to that shape).
+ *                                             DEFAULT IMAGES (the board's theme images): id 0 and a theme-relative url
+ *                                             ("assets/img/x.svg"), no media-library import. render.php resolves it with
+ *                                             villeda_block_image_src() (functions.php): id > 0 = attachment URL, a url
+ *                                             without a leading "/" or scheme = get_theme_file_uri(), "/..." = home_url().
+ *                                             Links use villeda_block_url() (relative "/relojes/" through home_url()).
  *   "type": "array",                          Repeatable panels (add / remove / move up / move down). Each item is an
  *     "vlFields": { key: <attribute-like>, }  object whose sub-fields are described with the same keys as an attribute
  *     "vlItemLabel": "Tarjeta"                (type, vlLabel, vlField, enum, default; images and nesting allowed),
@@ -52,6 +57,11 @@
 	( config.blocks || [] ).forEach( function ( name ) {
 		managed[ name ] = true;
 	} );
+
+	// Default images are theme-relative ("assets/img/x.svg"): the sidebar thumbnail needs the theme URL (PHP: config.themeUri).
+	function previewUrl( url ) {
+		return /^([a-z][a-z0-9+.-]*:)?\/\/|^\//i.test( url ) ? url : ( config.themeUri || '' ) + url;
+	}
 
 	function labelOf( key, def ) {
 		return ( def && def.vlLabel ) || key; // sub-fields of an array item may omit it
@@ -113,7 +123,7 @@
 			'div',
 			{ className: 'vl-field vl-field--image', key: key, style: { marginBottom: '16px' } },
 			el( 'div', { style: { fontWeight: 500, marginBottom: '8px' } }, label ),
-			img.url ? el( 'img', { src: img.url, alt: '', style: { maxWidth: '100%', maxHeight: '120px', display: 'block', marginBottom: '8px' } } ) : null,
+			img.url ? el( 'img', { src: previewUrl( img.url ), alt: '', style: { maxWidth: '100%', maxHeight: '120px', display: 'block', marginBottom: '8px' } } ) : null,
 			picker,
 			img.url
 				? el( c.Button, {

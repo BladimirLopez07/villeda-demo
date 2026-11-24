@@ -8,4 +8,9 @@
  */
 return array(
 	'<!-- wp:villeda/hero-editorial /-->',
+	'<!-- wp:villeda/categorias-visuales /-->',
+	'<!-- wp:villeda/carrusel-marcas /-->',
+	'<!-- wp:villeda/banner-cta-visita /-->',
+	'<!-- wp:villeda/joyeria-material /-->',
+	'<!-- wp:villeda/boda-emocional /-->',
 );
