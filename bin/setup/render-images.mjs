@@ -4,7 +4,7 @@
 // closed in finally). Run: node bin/setup/render-images.mjs
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -23,8 +23,10 @@ try {
   const page = await browser.newPage({ viewport: { width: 800, height: 800 }, deviceScaleFactor: 1 });
   for (const [, key, brand, imgKey] of items) {
     const svg = path.join(ROOT, manifest[IMG[imgKey]]);
-    await page.setContent(`<style>html,body{margin:0}img{display:block;width:800px;height:800px}</style><img src="${pathToFileURL(svg)}">`);
-    await page.waitForFunction(() => document.images[0].complete);
+    // A data URI: a file:// <img> inside a setContent() page (about:blank) is blocked and screenshots as a broken image.
+    const uri = `data:image/svg+xml;base64,${fs.readFileSync(svg).toString('base64')}`;
+    await page.setContent(`<style>html,body{margin:0}img{display:block;width:800px;height:800px}</style><img src="${uri}">`);
+    await page.waitForFunction(() => document.images[0].complete && document.images[0].naturalWidth > 0);
     const slug = brand.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-');
     await page.screenshot({ path: path.join(outDir, `${key}-${slug}.png`), clip: { x: 0, y: 0, width: 800, height: 800 } });
     console.log(`${key}-${slug}.png`);
