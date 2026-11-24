@@ -37,6 +37,15 @@ def fail(msg):
     fails.append(msg)
 
 
+def around(w, g, ctx=80):
+    """(board, wp) excerpts of ctx chars each side of the first difference between str(w) and str(g)."""
+    w, g = str(w), str(g)
+    i = next((k for k, (a, b) in enumerate(zip(w, g)) if a != b), min(len(w), len(g)))
+    a, b = max(0, i - ctx), i + ctx
+    cut = lambda x: ("..." if a else "") + x[a:b] + ("..." if b < len(x) else "")
+    return f"first difference at char {i}", cut(w), cut(g)
+
+
 class Node:
     def __init__(self, tag, attrs, parent):
         self.tag, self.attrs, self.parent = tag, dict(attrs), parent
@@ -157,7 +166,8 @@ for slug in listed:
     want, got = signature(board_blocks[slug], slug), signature(wp_blocks[slug], slug)
     for name, w, g in zip(("text", "element/class structure", "aria-labels", "links"), want, got):
         if w != g:
-            fail(f"{slug}: {name} differs from the board\n    board: {str(w)[:300]}\n    wp:    {str(g)[:300]}")
+            where, wx, gx = around(w, g)
+            fail(f"{slug}: {name} differs from the board ({where})\n    board: {wx}\n    wp:    {gx}")
     # Links: URLs resolve on this site.
     for n in [wp_blocks[slug]] + list(wp_blocks[slug].iter()):
         if n.tag == "a" and "href" in n.attrs and not n.attrs["href"].startswith("#"):

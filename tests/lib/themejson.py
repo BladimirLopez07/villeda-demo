@@ -41,6 +41,10 @@ def take_font_sizes(theme, design, out):
             want = root.get("--wp--preset--font-size--" + t["slug"])
             if t.get("fluid") is not False or t.get("size") != want:
                 out.append(f"fontSizes[{i}] {t['slug']}: want size {want!r} and fluid false (css/vl.css :root), got size {t.get('size')!r} fluid {t.get('fluid')!r}")
+            # every other key (name, slug, no extras) must equal §09
+            for k in sorted((set(t) | set(d)) - {"size", "fluid"}):
+                if t.get(k, "<missing>") != d.get(k, "<missing>"):
+                    out.append(f"fontSizes[{i}] {t['slug']}.{k}: design={d.get(k, '<missing>')!r} theme={t.get(k, '<missing>')!r}")
             tsizes[i] = d
 
 

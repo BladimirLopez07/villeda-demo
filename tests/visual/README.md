@@ -14,7 +14,7 @@ Claude in Chrome (owner decision 2026-11-24).
 ```
 node board.mjs [Header Footer Main …]                      # reference pages → out/ref/<board>.html
 node diff.mjs --page parts --page home --interact          # what check 08 runs (one browser for all of it)
-node diff.mjs --page parts                                 # header + footer on / vs the Header/Footer boards
+node diff.mjs --page parts                                 # header + footer on /?p=1 (static header) vs the Header/Footer boards
 node diff.mjs --page home                                  # every block on / vs the Main board
 node diff.mjs --page parts --block footer                  # one block only
 node diff.mjs --page parts --selftest                      # proves the diff can fail

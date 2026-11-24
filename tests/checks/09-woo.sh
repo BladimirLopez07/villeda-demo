@@ -109,7 +109,7 @@ python3 -I -c 'import re, sys; s=re.sub("<[^>]+>", "", sys.argv[1]); sys.exit(0 
 # WooCommerce's general CSS must not print on the front page (the theme styles the shop itself).
 h=$(curl -s "$base/") || h=""
 for s in woocommerce-general woocommerce-layout woocommerce-smallscreen; do
-  echo "$h" | grep -q "$s" && err "$s CSS is printed on /"
+  grep -q "$s" <<< "$h" && err "$s CSS is printed on /"
 done
 
 [ "$fail" -eq 0 ] || exit 1
