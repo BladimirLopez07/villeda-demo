@@ -90,11 +90,47 @@ async function main() {
     page.on('dialog', (d) => d.accept());
 
     // --- log in -------------------------------------------------------------------------------------------
-    await page.goto(`${WP}/wp-login.php`);
-    await page.fill('#user_login', login);
-    await page.fill('#user_pass', password);
-    await Promise.all([page.waitForURL(/wp-admin/, { timeout: 90000, waitUntil: 'commit' }), page.click('#wp-submit')]);
-    check('login as the test administrator', /wp-admin/.test(page.url()));
+    // Diagnosable and less fragile (flag 28): the user is confirmed first, the navigation of #wp-submit is awaited
+    // (30 s, one retry) and must land on /wp-admin/ (not wp-login.php?redirect_to=...wp-admin...). On failure the URL,
+    // title, #login_error text and a screenshot (out/editor/login-failure.png) are printed. The password is never printed.
+    check('test administrator exists before login', wpcli(['user', 'get', login, '--field=ID']).trim() !== '');
+    const attemptLogin = async () => {
+      await page.goto(`${WP}/wp-login.php`, { waitUntil: 'load' });
+      // Root cause of the earlier "URL never changed" timeouts (login-failure.png): the password ended up in the username
+      // field, the password field stayed empty and the browser's "Please fill out this field" blocked the submit.
+      // So fill, read the fields back (compared, never printed) and refill until they hold what was typed.
+      for (let i = 0; i < 5; i++) {
+        await page.fill('#user_login', login);
+        await page.fill('#user_pass', password);
+        if ((await page.inputValue('#user_login')) === login && (await page.inputValue('#user_pass')) === password) break;
+        console.log(`INFO login form fields did not hold the typed values (try ${i + 1}), filling again`);
+        await page.waitForTimeout(300);
+      }
+      await Promise.all([page.waitForNavigation({ timeout: 30000, waitUntil: 'commit' }), page.click('#wp-submit')]);
+      if (!new URL(page.url()).pathname.startsWith('/wp-admin/')) throw new Error(`landed on ${page.url()}, not /wp-admin/`);
+    };
+    const loginDiagnostics = async (why) => {
+      let err = '';
+      try { err = (await page.locator('#login_error').first().innerText({ timeout: 2000 })).trim(); } catch { err = '(no #login_error)'; }
+      let title = '';
+      try { title = await page.title(); } catch { title = '(unavailable)'; }
+      let form = '';
+      try { form = await page.evaluate(() => `user_login ${document.querySelector('#user_login')?.value.length} chars, user_pass ${document.querySelector('#user_pass')?.value.length} chars, validation "${document.querySelector('#user_pass')?.validationMessage || document.querySelector('#user_login')?.validationMessage || ''}"`); } catch { form = '(unavailable)'; }
+      console.log(`INFO login failure: ${why}\n  url:   ${page.url()}\n  title: ${title}\n  #login_error: ${err}\n  form:  ${form}`);
+      await page.screenshot({ path: path.join(OUT, 'login-failure.png') }).catch(() => {});
+    };
+    let loggedIn = false;
+    for (let attempt = 1; attempt <= 2 && !loggedIn; attempt++) {
+      try {
+        await attemptLogin();
+        loggedIn = true;
+      } catch (e) {
+        await loginDiagnostics(`attempt ${attempt}: ${e.message}`);
+        if (attempt === 1) console.log('INFO retrying the login once');
+      }
+    }
+    check('login as the test administrator (lands on /wp-admin/)', loggedIn && new URL(page.url()).pathname.startsWith('/wp-admin/'), page.url());
+    if (!loggedIn) throw new Error('login failed; see the diagnostics above');
 
     // --- open "Inicio" -------------------------------------------------------------------------------------
     where.v = 'editor Inicio';
