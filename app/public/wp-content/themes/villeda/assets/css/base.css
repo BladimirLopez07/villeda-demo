@@ -1,4 +1,4 @@
-/* base — ported from css/vl.css + css/vl-pages.css by tests/lib/css_split.py */
+/* base — ported from css/vl.css + css/vl-pages.css + design/Main.dc.html <helmet><style> by tests/lib/css_split.py */
 
 /* =====================================================================
    Joyerías Villeda — vl.css  (sistema base · v1)
@@ -283,4 +283,17 @@ a:hover > .vl-media img, .vl-media:hover img { transform: scale(1.05); }
 /* ---------- Portal de asesores (citas por tienda) ---------- */
 @container site (max-width: 640px) {
   .vl-wa-cta { grid-template-columns: 1fr; }
+}
+
+/* —— Categorías visuales —— */
+.vl-categories__head{display:flex;justify-content:space-between;align-items:end;gap:2rem;margin-bottom:var(--wp--preset--spacing--50)}
+.vl-categories__grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.25rem}
+
+/* —— Newsletter —— */
+@container site (max-width:1080px) {
+  .vl-product-grid,.vl-gifts__grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container site (max-width:640px) {
+  .vl-categories__head,.vl-product-tabs__head,.vl-stores__head{display:grid;justify-items:start;align-items:start}
+  .vl-categories__grid{grid-template-columns:1fr;gap:.75rem}
 }

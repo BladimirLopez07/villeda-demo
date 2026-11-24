@@ -1,0 +1,10 @@
+/* newsletter — ported from design/Main.dc.html <helmet><style> by tests/lib/css_split.py */
+
+/* —— Newsletter —— */
+.vl-newsletter{display:grid;grid-template-columns:1fr 1fr;gap:3rem;align-items:end}
+.vl-newsletter__form{display:grid;grid-template-columns:1fr auto;gap:1rem;align-items:end}
+.vl-newsletter__note{grid-column:1/-1;font-size:.8125rem;color:color-mix(in srgb,#FAF6F1 80%,transparent)}
+@container site (max-width:640px) {
+  .vl-newsletter{grid-template-columns:1fr}
+  .vl-newsletter__form{grid-template-columns:1fr}
+}

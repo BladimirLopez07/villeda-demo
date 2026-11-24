@@ -1,0 +1,20 @@
+/* carrusel-productos — ported from design/Main.dc.html <helmet><style> by tests/lib/css_split.py */
+
+/* —— Carrusel de productos con tabs —— */
+.vl-product-tabs__head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:1.5rem 2rem;margin-bottom:var(--wp--preset--spacing--50)}
+.vl-tabs{display:flex;gap:.25rem;border-bottom:1px solid var(--vl-line-light)}
+.vl-tabs__tab{position:relative;min-height:48px;padding:0 1.1rem;border:0;background:none;font-family:var(--wp--preset--font-family--jost);font-size:.8125rem;letter-spacing:.18em;text-transform:uppercase;color:var(--wp--preset--color--stone);transition:color var(--wp--custom--duration--fast)}
+.vl-tabs__tab::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:#302E29;transform:scaleX(0);transition:transform var(--wp--custom--duration--base) var(--wp--custom--ease--lux)}
+.vl-tabs__tab:hover{color:#22201C}
+.vl-tabs__tab[aria-selected="true"]{color:#22201C}
+.vl-tabs__tab[aria-selected="true"]::after{transform:scaleX(1)}
+.vl-product-grid > li{animation:vl-fade-up 900ms var(--wp--custom--ease--out) both}
+.vl-product-grid > li:nth-child(2){animation-delay:80ms}
+.vl-product-grid > li:nth-child(3){animation-delay:160ms}
+.vl-product-grid > li:nth-child(4){animation-delay:240ms}
+
+/* —— Newsletter —— */
+@container site (max-width:640px) {
+  .vl-tabs{width:100%;overflow-x:auto}
+  .vl-tabs__tab{padding:0 .8rem;flex:none}
+}

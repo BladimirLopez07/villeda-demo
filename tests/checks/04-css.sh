@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Check 04: design CSS split losslessly into base.css + blocks/*.css; preset vars only from
+# Check 04: design CSS (vl.css, vl-pages.css, Home board inline style) split losslessly into base.css + blocks/*.css; preset vars only from
 # theme.json; every var() resolves; front end loads base.css and only header/mega-menu/footer block CSS.
 set -euo pipefail
 cd "$(dirname "$0")/../.."

@@ -1,5 +1,6 @@
-"""Split the design CSS (css/vl.css + css/vl-pages.css) into the theme's base.css and
-blocks/<slug>.css, and check that the split is lossless.
+"""Split the design CSS (css/vl.css + css/vl-pages.css + the Home board's inline
+<helmet><style> in design/Main.dc.html) into the theme's base.css and blocks/<slug>.css,
+and check that the split is lossless.
 
 Run from the project root:
   python3 -I tests/lib/css_split.py --write   # write base.css + blocks/*.css (deterministic)
@@ -15,6 +16,10 @@ Assignment of a rule (selector list) to a file:
   * everything else (shared roots, no .vl-/.woocommerce- class, mixed lists) goes to base.css;
   * @keyframes X goes to the only file whose rules use X in animation / animation-name,
     else base. Rules inside @media/@container/@supports keep their wrapper.
+  * Third source (BOARD): the Home board's <helmet><style>, read after vl-pages.css in source
+    order, minus BOARD_EXCLUDE. Its rules use the same assignment, except BOARD_OVERRIDES /
+    BOARD_SELECTOR_OVERRIDES, which apply to its rules only (step-1 assignments never move).
+    Its animation references do not count for @keyframes ownership, for the same reason.
 """
 import collections
 import glob
@@ -25,6 +30,15 @@ import urllib.request
 from html.parser import HTMLParser
 
 SOURCES = ["css/vl.css", "css/vl-pages.css"]
+BOARD = "design/Main.dc.html"  # third source: the <style> inside its <helmet>, after SOURCES
+BOARD_LABEL = BOARD + " <helmet><style>"
+# Prototype resets in the board's <style>, not ported: canvas frame resets; base.css already
+# styles links. (normalised selector, normalised declarations)
+BOARD_EXCLUDE = (
+    ("body", ("margin:0", "background:#302E29")),
+    ("a", ("color:inherit",)),
+    ("a:hover", ("color:inherit",)),
+)
 THEME = "app/public/wp-content/themes/villeda"
 CSS_DIR = THEME + "/assets/css"
 BASE = CSS_DIR + "/base.css"
@@ -51,8 +65,25 @@ OVERRIDES = {
     "vl-table": "mi-cuenta",
     "vl-inv": "_design-docs",
 }
+# Page-level redefinitions of shared classes that only the Home board makes. Applied to BOARD
+# rules only. In the board these rules come after vl.css, and block CSS loads after base.css,
+# so giving them to the Home block that uses them keeps the cascade order.
+BOARD_OVERRIDES = {
+    "vl-tabs": "carrusel-productos",        # Home product tabs restyle the shared tabs
+    "vl-trust": "sellos-confianza",         # trust band of the Home board
+    "vl-stores": "tarjetas-tiendas",        # Home store cards section (head + grid)
+    "vl-store-card": "tarjetas-tiendas",    # Home store card
+}
+# (at-rule path or None for any, selector prefix, owner, why) -- BOARD rules only.
+BOARD_SELECTOR_OVERRIDES = (
+    (None, ".vl-product-grid > li", "carrusel-productos",
+     "staggered entrance of the Home carousel items"),
+    (("@container site (max-width:640px)",), ".vl-footer", "dock-movil",
+     "room under the footer for the mobile dock (exact selector)"),
+)
 DROP_ROOT_PREFIXES = ("--wp--preset--", "--wp--custom--")
-HEADER = "/* {} — ported from css/vl.css + css/vl-pages.css by tests/lib/css_split.py */\n"
+HEADER = "/* {} — ported from {} by tests/lib/css_split.py */\n"
+STEP1_LABEL = "css/vl.css + css/vl-pages.css"
 
 
 # ---------------------------------------------------------------- board ownership
@@ -337,11 +368,42 @@ def filtered_root(n):
     return dict(n, body=body, raw=raw), dropped
 
 
+def board_css():
+    h = open(BOARD, encoding="utf-8").read()
+    m = re.search(r"<helmet>.*?<style>(.*?)</style>.*?</helmet>", h, re.S)
+    if not m:
+        raise SystemExit("FAIL: no <helmet><style> in " + BOARD)
+    return m.group(1)
+
+
+def mark_board(nodes):
+    for n in nodes:
+        n["board"] = True
+        if n["kind"] == "block":
+            mark_board(n["children"])
+
+
 def load_sources():
+    """[vl.css tree, vl-pages.css tree, board tree]; board nodes carry board=True and the
+    BOARD_EXCLUDE rules are removed (each must be found exactly once)."""
     trees = []
     for f in SOURCES:
         s = open(f, encoding="utf-8").read()
         trees.append(parse(s))
+    board = parse(board_css())
+    found = collections.Counter()
+    kept = []
+    for n in board:
+        k = (norm_selector(n["prelude"]), norm_decls(n["body"])) if n["kind"] == "rule" else None
+        if k in BOARD_EXCLUDE:
+            found[k] += 1
+        else:
+            kept.append(n)
+    for k in BOARD_EXCLUDE:
+        if found[k] != 1:
+            raise SystemExit("FAIL: BOARD_EXCLUDE rule {} found {} times in {}".format(k, found[k], BOARD_LABEL))
+    mark_board(kept)
+    trees.append(kept)
     return trees
 
 
@@ -373,9 +435,11 @@ class Assigner:
             roots.append(root)
         return roots
 
-    def owner_of_root(self, root):
+    def owner_of_root(self, root, board=False):
         if root is None:
             return "base"
+        if board and root in BOARD_OVERRIDES:
+            return BOARD_OVERRIDES[root]
         if root in OVERRIDES:
             return OVERRIDES[root]
         if root in CONTEXT:
@@ -386,10 +450,16 @@ class Assigner:
             return keys[0]
         return "base"
 
-    def owner_of_selector(self, selector):
+    def owner_of_selector(self, selector, board=False, path=()):
         if ws(strip_comments(selector)) == ":root":
             return "base"
-        owners = {self.owner_of_root(r) for r in self.root_classes(selector)}
+        if board:
+            sel = norm_selector(selector)
+            for at, prefix, owner, _why in BOARD_SELECTOR_OVERRIDES:
+                exact = at is not None
+                if (at is None or tuple(path) == at) and (sel == prefix if exact else sel.startswith(prefix)):
+                    return owner
+        owners = {self.owner_of_root(r, board) for r in self.root_classes(selector)}
         return owners.pop() if len(owners) == 1 else "base"
 
     @staticmethod
@@ -405,8 +475,8 @@ class Assigner:
         names = sorted({self.keyframes_name(p) for p, _ in rules if self.keyframes_name(p)})
         refs = collections.defaultdict(set)
         for path, n in rules:
-            if n["kind"] != "rule" or self.keyframes_name(path):
-                continue
+            if n["kind"] != "rule" or self.keyframes_name(path) or n.get("board"):
+                continue  # board references never move a step-1 @keyframes
             owner = self.owner_of_selector(n["prelude"])
             for prop, val in declarations(n["body"]):
                 if prop.lower() in ("animation", "animation-name"):
@@ -421,7 +491,7 @@ class Assigner:
             return self.kf_owner.get(kf, "base")
         if n["kind"] != "rule":
             return "base"
-        return self.owner_of_selector(n["prelude"])
+        return self.owner_of_selector(n["prelude"], n.get("board", False), path)
 
 
 def all_source_rules(trees):
@@ -490,13 +560,22 @@ def build():
     A = Assigner(class_owners())
     A.prepare_keyframes(all_source_rules(trees))
     out = collections.defaultdict(list)
-    for t in trees:
+    step1_files, from_board = set(), set()
+    for i, t in enumerate(trees):
+        before = {f: len(c) for f, c in out.items()}
         emit(t, (), A, out)
+        if i == len(SOURCES):  # the board tree
+            step1_files = set(before)
+            from_board = {f for f in out if len(out[f]) > before.get(f, 0)}
     files = {}
     for f, chunks in out.items():
         slug = "base" if f == "base" else f
         path = BASE if f == "base" else "{}/{}.css".format(BLOCKS_DIR, f)
-        files[path] = HEADER.format(slug) + "\n" + "\n".join(chunks).strip("\n") + "\n"
+        # The header names the sources the file's rules come from.
+        label = STEP1_LABEL
+        if f in from_board:
+            label = (STEP1_LABEL + " + " if f in step1_files else "") + BOARD_LABEL
+        files[path] = HEADER.format(slug, label) + "\n" + "\n".join(chunks).strip("\n") + "\n"
     return files, A
 
 
@@ -532,13 +611,23 @@ def check():
     A = Assigner(class_owners())
     A.prepare_keyframes(src_rules)
 
-    expected, dropped = collections.Counter(), []
-    for path, n in src_rules:
-        if is_root_rule(path, n):
-            n2, d = filtered_root(n)
-            dropped.extend(d)
-            n = n2
-        expected[rule_key(path, n)] += 1
+    # Expected (file, rule) pairs, counted per source: vl.css, vl-pages.css, the Home board.
+    # Empty blocks carry no owner (file None). Placement (every rule in the file the rules say)
+    # is proved by comparing (file, rule) pairs, so a rule moved to another file is both
+    # missing from its file and extra in the other.
+    names = SOURCES + [BOARD_LABEL]
+    expected, dropped, exp_src = collections.Counter(), [], []
+    for i, t in enumerate(trees):
+        c = collections.Counter()
+        for path, n in flatten(t):
+            if is_root_rule(path, n):
+                n2, d = filtered_root(n)
+                dropped.extend(d)
+                n = n2
+            f = None if n["kind"] == "empty-block" else A.owner(path, n)
+            c[(f, rule_key(path, n))] += 1
+        exp_src.append(c)
+        expected += c
 
     actual, per_file, theme_rules = collections.Counter(), {}, []
     for f in theme_files():
@@ -549,18 +638,28 @@ def check():
         rules = list(flatten(parse(s)))
         per_file[f] = len(rules)
         for path, n in rules:
-            actual[rule_key(path, n)] += 1
+            fk = None if n["kind"] == "empty-block" else slug_of(f)
+            actual[(fk, rule_key(path, n))] += 1
             theme_rules.append((f, path, n))
 
-    # (a) lossless
+    # (a) lossless, and (d) every rule sits in the file its assignment says
     missing, extra = expected - actual, actual - expected
     if missing or extra:
-        fail.append("(a) split is not lossless: {} missing, {} extra/duplicated".format(
+        fail.append("(a)/(d) split is not lossless or a rule is in the wrong file: {} missing, {} extra/duplicated".format(
             sum(missing.values()), sum(extra.values())))
-        for k, c in list(missing.items())[:40]:
-            print("  - missing x{}: {}".format(c, k))
-        for k, c in list(extra.items())[:40]:
-            print("  + extra   x{}: {}".format(c, k))
+        for (f, k), c in list(missing.items())[:40]:
+            print("  - missing from {} x{}: {}".format(f, c, k))
+        for (f, k), c in list(extra.items())[:40]:
+            print("  + extra in {} x{}: {}".format(f, c, k))
+    print("rules per source (in -> out, placed where the rules say):")
+    left = collections.Counter(actual)
+    for nm, c in zip(names, exp_src):
+        got = c & left
+        left -= got
+        print("  {:5d} -> {:5d}  {}".format(sum(c.values()), sum(got.values()), nm))
+        if sum(got.values()) != sum(c.values()):
+            fail.append("(a) source {}: {} rules in, {} found in place".format(nm, sum(c.values()), sum(got.values())))
+    print("  extra (not from any source): {}".format(sum(left.values())))
 
     # (b) no preset/custom definitions
     for f, path, n in theme_rules:
@@ -599,15 +698,6 @@ def check():
     fallback_only = sorted(v for v in with_fallback - used if v not in defined and v not in local)
     if fallback_only:
         print("vars only used with a fallback and not defined in CSS (info): " + ", ".join(fallback_only))
-
-    # (d) every rule sits in the file its assignment says
-    for f, path, n in theme_rules:
-        if n["kind"] == "empty-block":
-            continue
-        want = A.owner(path, n)
-        if want != slug_of(f):
-            fail.append("(d) {}: '{}' belongs to {}".format(
-                os.path.basename(f), ws(strip_comments(n.get("prelude", ""))), want))
 
     # info: dropped :root values vs WP output
     print("dropped :root vars vs front end (info):")

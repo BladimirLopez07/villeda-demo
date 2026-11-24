@@ -1,0 +1,20 @@
+/* sellos-confianza — ported from design/Main.dc.html <helmet><style> by tests/lib/css_split.py */
+
+/* —— Confianza —— */
+.vl-trust{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-block:1px solid var(--vl-line-light)}
+.vl-trust__item{display:grid;gap:.75rem;padding:2.5rem 2rem;justify-items:start}
+.vl-trust__item + .vl-trust__item{border-left:1px solid var(--vl-line-light)}
+.vl-trust__icon{width:48px;height:48px;display:grid;place-items:center;border:1px solid #C99A6E;border-radius:50%;color:#8A6544}
+.vl-trust__icon svg{width:22px;height:22px}
+
+/* —— Newsletter —— */
+@container site (max-width:1080px) {
+  .vl-trust{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .vl-trust__item:nth-child(3){border-left:0}
+  .vl-trust__item:nth-child(n+3){border-top:1px solid var(--vl-line-light)}
+}
+@container site (max-width:640px) {
+  .vl-trust{grid-template-columns:1fr}
+  .vl-trust__item{padding:1.75rem 0;border-left:0 !important}
+  .vl-trust__item + .vl-trust__item{border-top:1px solid var(--vl-line-light)}
+}

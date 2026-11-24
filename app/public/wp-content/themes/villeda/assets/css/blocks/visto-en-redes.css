@@ -1,0 +1,14 @@
+/* visto-en-redes — ported from design/Main.dc.html <helmet><style> by tests/lib/css_split.py */
+
+/* —— Visto en redes —— */
+.vl-social-feed__grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.5rem}
+.vl-social-feed__tile{position:relative;display:block;overflow:hidden;aspect-ratio:1;background:#E4D2C2}
+.vl-social-feed__tile img{width:100%;height:100%;object-fit:cover;transition:transform var(--wp--custom--duration--lux) var(--wp--custom--ease--out)}
+.vl-social-feed__tile::after{content:"";position:absolute;inset:0;background:rgb(48 46 41 / .45);opacity:0;transition:opacity var(--wp--custom--duration--base)}
+.vl-social-feed__tile:hover::after{opacity:1}
+.vl-social-feed__tile:hover img{transform:scale(1.08)}
+
+/* —— Newsletter —— */
+@container site (max-width:1080px) {
+  .vl-social-feed__grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}

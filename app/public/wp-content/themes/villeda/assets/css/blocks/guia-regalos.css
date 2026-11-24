@@ -1,0 +1,19 @@
+/* guia-regalos — ported from design/Main.dc.html <helmet><style> by tests/lib/css_split.py */
+
+/* —— Guía de regalos —— */
+.vl-gifts__head{display:grid;grid-template-columns:1fr auto;gap:2rem;align-items:end;margin-bottom:2rem}
+.vl-gifts__chips{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:var(--wp--preset--spacing--50)}
+.vl-gifts__grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.25rem}
+.vl-gift-card{display:grid;gap:1rem}
+.vl-gift-card__media{position:relative;overflow:hidden;aspect-ratio:4/5;background:#E4D2C2}
+.vl-gift-card__media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform var(--wp--custom--duration--lux) var(--wp--custom--ease--out)}
+.vl-gift-card:hover img{transform:scale(1.05)}
+.vl-gift-card__tag{position:absolute;left:14px;top:14px}
+
+/* —— Newsletter —— */
+@container site (max-width:640px) {
+  .vl-gifts__head{grid-template-columns:1fr}
+  .vl-gifts__chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:.25rem}
+  .vl-gifts__chips .vl-chip{flex:none}
+  .vl-gifts__grid{gap:1.5rem .75rem}
+}
