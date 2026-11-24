@@ -91,6 +91,34 @@ function villeda_register_blocks() {
 	register_block_type( __DIR__ . '/blocks/hero-editorial' );
 }
 
+add_action( 'enqueue_block_editor_assets', 'villeda_enqueue_block_fields' );
+
+/**
+ * Shared editor script (assets/js/block-fields.js): server-side preview and sidebar fields generated from the
+ * attributes of every dynamic villeda/* block that has no editor script of its own (header, footer, Home blocks).
+ * The list of those blocks goes to the script as window.villedaBlockFieldsConfig.blocks.
+ */
+function villeda_enqueue_block_fields() {
+	$managed = array();
+	foreach ( WP_Block_Type_Registry::get_instance()->get_all_registered() as $name => $type ) {
+		if ( 0 === strpos( $name, 'villeda/' ) && $type->is_dynamic() && empty( $type->editor_script_handles ) ) {
+			$managed[] = $name;
+		}
+	}
+	wp_enqueue_script(
+		'villeda-block-fields',
+		get_theme_file_uri( 'assets/js/block-fields.js' ),
+		array( 'wp-blocks', 'wp-element', 'wp-components', 'wp-block-editor', 'wp-server-side-render', 'wp-hooks' ),
+		wp_get_theme()->get( 'Version' ),
+		true
+	);
+	wp_add_inline_script(
+		'villeda-block-fields',
+		'window.villedaBlockFieldsConfig = ' . wp_json_encode( array( 'blocks' => $managed ) ) . ';',
+		'before'
+	);
+}
+
 add_filter( 'block_categories_all', 'villeda_block_categories' );
 
 /**
