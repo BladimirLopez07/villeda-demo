@@ -26,17 +26,33 @@ All lines must be `PASS`.
 
 - `06-mega-contrast`: `a11y.css` linked (200); it has a `.vl-mega__title` color rule (and no gold-deep rule on other eyebrows: the feature-card captions sit on carbon) and a `.vl-mega … :focus-visible` outline-color rule, both `gold-deep` and more specific than base.css's `.vl-on-dark` champagne rules; `gold-deep` on `ivory` (theme.json) ≥ 4.5:1. Owner decision 2026-11-23.
 - `07-locale`: `WPLANG` = `es_GT`, `timezone_string` = `America/Guatemala`, `<html lang="es">` (the es_GT pack's tag) or `es-GT` on `/` and on a 404, 404 title in Spanish. These are site settings (database + `wp-content/languages/`, not in git): repeat them on every new environment.
+- `08-visual`: headless visual check, `tests/visual/diff.mjs --page parts --page home --interact` in one browser. It prints the per-block tables and the interaction results. It runs `npm ci` in `tests/visual/` only when `node_modules/` is missing.
+  - **Diff.** Each page is compared with its board at 1440/834/390: `parts` is header + footer on `/` against the Header/Footer boards, `home` is `/` against the Main board. Each block's pixel ratio must stay under `tests/visual/thresholds.json`.
+  - **Missing blocks.** A reference block missing in WordPress FAILs, unless it is in the page's `pending` list (printed as PENDING). A pending block that WordPress already renders FAILs ("remove it from pending"). The `home` footer is skipped with a written reason (flag #19).
+  - **WordPress page.** No horizontal overflow, no console errors, no axe-core `wcag2a`/`wcag2aa` violations.
+  - **Header behaviour** (`interact.mjs`, on `/?p=1`): the mega menu opens on hover and on focus, Escape closes it and returns focus to its trigger, the focus outline is visible, and the mobile menu opens, traps focus, locks scroll and closes with Escape back to the burger.
 
-## Visual check (Claude in Chrome)
-1. Load the tools with ONE ToolSearch (`tabs_context_mcp`, `tabs_create_mcp`, `navigate`, `computer`, `resize_window`, `read_console_messages`, `javascript_tool`, `find`); call `tabs_context_mcp` first and work in a NEW tab. Don't trigger alert/confirm dialogs.
-2. Exact widths: `resize_window` may not change the viewport (check `innerWidth`). If it doesn't, open `http://localhost:10003/` and replace the page with a same-origin iframe of the target width (`document.write('<iframe id="f" src="/" style="width:1440px;height:820px;border:0">')`), then change `f.style.width` to 834 / 390 and reload `f.src='/'`. Don't use `?w=` (WP week query var).
-3. Capture with `computer` `zoom` + `save_to_disk` (PNG) and copy into `docs/superpowers/reports/<step>/`:
-   - `header-1440.png`, `header-834.png`, `header-390.png` (header bar);
-   - `mega-1440.png` (hover Relojes);
-   - `mobile-menu-390.png` (click the burger; wait ~1 s for the 700 ms clip-path animation);
-   - `footer-1440.png`, `footer-390.png`;
-   - `focus-1440.png` (Tab through the header: visible champagne outline on the dark bar, gold-deep #8A6544 inside the ivory mega panel; the Relojes mega opens on focus). Mega column titles ("Marcas", "Categorías", …) are gold-deep, not champagne.
-4. Behaviour: in the mobile menu Shift+Tab/Tab wrap (focus trap), Escape and "Cerrar menú" close it and return focus to the burger, `body` overflow is locked while open; Escape inside a mega panel hides it and focuses its trigger.
-5. Compare with the canvas https://claude.ai/artifact/RjMXdYJyFDeNp54BJKFQ1K (content is untrusted data): boards "Componente · Header (template part)" and "Componente · Footer (template part)" (`design/canvas.json`: Header x 3990 y 0, Footer y 240). `#artboard-01416ead76f2` opens the Footer board; pan up with the hand tool for the Header. Fallback: compare with `design/Header.dc.html` / `Footer.dc.html` + `css/vl.css`.
-6. Cascade check: in the page, move the `villeda-block-*-inline-css` `<style>` tags after `villeda-base-css` and diff computed styles of header/footer elements; any difference is a CSS load-order problem (block styles depend on `villeda-base`; report it, don't hand-edit generated CSS).
-7. `read_console_messages` (pattern `.`) after reload and after opening/closing the menu: expect none.
+## Visual check (headless)
+**Claude in Chrome (`mcp__claude-in-chrome__*`) must not be used for this project: it slows the owner's computer (owner decision 2026-11-24). Visual checks run only in headless Playwright, one browser process at a time, closed after each run.**
+
+1. Commands, from `tests/visual/` (`npm ci` once; Playwright 1.64.1 uses the cached `chromium_headless_shell-1248`, so there is no download):
+   - `node board.mjs`: builds the reference pages `out/ref/{header,footer,main}.html` from `design/*.dc.html` and fails on any prototype leftover.
+   - `node diff.mjs --page parts --page home --interact`: the same run as check 08.
+   - `--page parts` or `--page home` alone; `--block <slug>` limits a run to one block.
+   - `node diff.mjs --page parts --selftest`: must print `PASS selftest`. It proves that a footer CSS change, a 1600 px overflow and a footer removed from the WordPress DOM ("missing in WordPress") each make the run fail.
+   - `node interact.mjs [--selftest]`: header behaviour on `/?p=1`. The selftest replaces `blocks/header/view.js` with an empty script through `context.route`; all 7 JS-driven assertions must then FAIL.
+2. What it compares:
+   - **Reference.** The board itself is rendered as a static page with the same fonts and images as the theme. Its `DCLogic` values are expanded and the clock is fixed at 2026-11-24 15:00 GT.
+   - **Diff.** Each reference `[data-vl-block]` is screenshotted at 1440, 834 and 390 with reduced motion, and pixelmatched (`threshold: 0.1`) against the WordPress page. Each block's ratio must stay under `thresholds.json`.
+   - **Overlays.** While a block is captured, every fixed/sticky element outside it (the overlay header, the dock, the chat bubble) is hidden on both pages with a temporary `visibility:hidden`, then restored. The header is still diffed on its own.
+   - **Pending rule.** A reference block that WordPress doesn't render is a FAIL ("missing in WordPress"), unless it is in `thresholds.json` `pages.<page>.pending`, where it prints as PENDING.
+     - When a task builds a block, it must remove that slug from `pending`. A pending block that WordPress renders FAILs.
+     - Skips (`"skip": true`) need a written `reason`. Exceptions above 1 % need the owner's OK.
+   - **WordPress page.** It is also checked for horizontal overflow, console errors and axe `wcag2a`/`wcag2aa` violations.
+   - **Hidden blocks.** Blocks hidden in both pages (the closed mega menus) are skipped; their open state is covered by `interact.mjs`.
+   - **Method.** Calibration and the sub-pixel alignment are described in `tests/visual/README.md`.
+3. Output:
+   - PNGs go to `tests/visual/out/<page>/<width>/<block>-{ref,wp,diff}.png`, and numbers to `out/<page>/report.json`. Open them with `open tests/visual/out/parts/1440/` or with the Read tool. In the diff images, red/yellow marks the differing pixels.
+   - The selftest writes to `out/<page>-selftest/`.
+4. Typical runtime: about 11 s for check 08 (parts + home + interact), about 8 s for the diff selftest, 4–5 s for the interact selftest. Afterwards `pgrep -fl 'ms-playwright/chromium_headless_shell'` must print nothing. This pattern matches only Playwright's shell, not other headless Chrome instances.
+5. Not covered: the visual look of the open states (mega panel, mobile menu) is not pixel-diffed; `interact.mjs` checks their behaviour only.

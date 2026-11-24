@@ -1,0 +1,190 @@
+#!/usr/bin/env node
+// Headless interaction check of the step-1 header on /?p=1 (static header):
+// - 1440: the "Relojes" mega menu opens on hover and on keyboard focus; a header link shows a visible
+//   :focus-visible outline; Escape inside the open panel hides it and returns focus to its trigger.
+// - 390: the burger opens .vl-mobile-menu (aria-expanded="true", body overflow hidden); Tab and
+//   Shift+Tab wrap inside it; Escape closes it (aria-expanded="false", scroll lock released) and focus
+//   returns to the burger.
+// Each assertion prints PASS/FAIL; exit 1 on any FAIL.
+//
+//   node interact.mjs [--selftest]
+//
+// Also run from `node diff.mjs … --interact` in the same browser (check 08).
+// --selftest: the header's view.js is replaced with an empty script (page.route, no theme file touched);
+// every JS-driven assertion (mega Escape and all mobile-menu assertions) must then FAIL. Exit 0 only if they do.
+
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+import { FIXED_TIME } from './board.mjs';
+import { WP, CONTEXT, HEIGHT } from './diff.mjs';
+
+const URL = `${WP}/?p=1`;
+// Assertions that depend on blocks/header/view.js (the selftest expects all of them to FAIL without it).
+export const JS_DRIVEN = ['1440 Escape in the mega menu hides it', '1440 Escape returns focus to the trigger',
+  '390 burger opens the mobile menu', '390 Tab wraps inside the menu', '390 Shift+Tab wraps inside the menu',
+  '390 Escape closes the menu', '390 focus returns to the burger'];
+
+async function newPage(browser, width, selftest) {
+  const ctx = await browser.newContext({ ...CONTEXT, viewport: { width, height: HEIGHT } });
+  if (selftest) {
+    await ctx.route('**/blocks/header/view.js*', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: '/* selftest: header view.js removed */' }));
+  }
+  const page = await ctx.newPage();
+  await page.clock.setFixedTime(FIXED_TIME);
+  await page.goto(URL, { waitUntil: 'load' });
+  await page.evaluate(() => document.fonts.ready);
+  return { ctx, page };
+}
+
+// Polls fn() (up to ~1 s) until it returns true.
+async function until(fn) {
+  for (let i = 0; i < 20; i++) {
+    if (await fn()) return true;
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  return false;
+}
+
+export async function runInteract(browser, { selftest = false, quiet = false } = {}) {
+  const results = [];
+  const check = async (name, fn) => {
+    let ok = false, detail = '';
+    try {
+      const r = await fn();
+      ok = r === true || (r && r.ok === true);
+      detail = r && r.detail ? r.detail : '';
+    } catch (e) {
+      detail = e.message.split('\n')[0];
+    }
+    results.push({ name, ok, detail });
+    if (!quiet) console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`);
+  };
+
+  // ---- 1440: mega menu + focus ring
+  {
+    const { ctx, page } = await newPage(browser, 1440, selftest);
+    try {
+      const item = page.locator('[data-vl-block="header"] .vl-header__item').first();
+      const trigger = item.locator('.vl-header__navlink');
+      const panel = item.locator('.vl-mega');
+      const shown = () => panel.evaluate((p) => {
+        const cs = getComputedStyle(p);
+        return !p.hidden && cs.display !== 'none' && cs.visibility === 'visible' && cs.opacity === '1';
+      });
+      const isTrigger = () => trigger.evaluate((t) => document.activeElement === t);
+
+      await check('1440 mega menu "Relojes" opens on hover', async () => {
+        if (await shown()) return { ok: false, detail: 'already open before hover' };
+        await trigger.hover();
+        return until(shown);
+      });
+      await page.mouse.move(700, 900);
+      await check('1440 mega menu closes when the pointer leaves', () => until(async () => !(await shown())));
+
+      await check('1440 mega menu "Relojes" opens on keyboard focus', async () => {
+        for (let i = 0; i < 15 && !(await isTrigger()); i++) await page.keyboard.press('Tab');
+        if (!(await isTrigger())) return { ok: false, detail: 'Tab never reached the Relojes link' };
+        return until(shown);
+      });
+      await check('1440 header link has a visible :focus-visible outline', () => trigger.evaluate((t) => {
+        const cs = getComputedStyle(t);
+        return { ok: t.matches(':focus-visible') && cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0,
+          detail: `focus-visible ${t.matches(':focus-visible')}, outline ${cs.outlineWidth} ${cs.outlineStyle} ${cs.outlineColor}` };
+      }));
+      await page.keyboard.press('Tab');
+      const inPanel = await panel.evaluate((p) => p.contains(document.activeElement));
+      await page.keyboard.press('Escape');
+      await check('1440 Escape in the mega menu hides it', async () => {
+        if (!inPanel) return { ok: false, detail: 'Tab did not move focus into the panel' };
+        return until(async () => !(await shown()));
+      });
+      await check('1440 Escape returns focus to the trigger', isTrigger);
+    } finally {
+      await ctx.close();
+    }
+  }
+
+  // ---- 390: mobile menu
+  {
+    const { ctx, page } = await newPage(browser, 390, selftest);
+    try {
+      const burger = page.locator('[data-vl-block="header"] .vl-header__burger');
+      const menu = page.locator('.vl-mobile-menu');
+      const state = () => page.evaluate(() => {
+        const b = document.querySelector('[data-vl-block="header"] .vl-header__burger');
+        const m = document.querySelector('.vl-mobile-menu');
+        return { open: !!m && !m.hidden && getComputedStyle(m).display !== 'none', expanded: b.getAttribute('aria-expanded'),
+          overflow: getComputedStyle(document.body).overflow, focusIn: !!m && m.contains(document.activeElement),
+          focusBurger: document.activeElement === b };
+      });
+      // First and last visible focusable elements inside the menu.
+      const ends = () => menu.evaluate((m) => {
+        const f = [...m.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select, textarea, summary, [tabindex]:not([tabindex="-1"])')]
+          .filter((e) => e.getClientRects().length > 0);
+        const a = document.activeElement;
+        return { first: f[0] === a, last: f[f.length - 1] === a, n: f.length };
+      });
+
+      await burger.click();
+      await check('390 burger opens the mobile menu', async () => {
+        await until(async () => (await state()).open);
+        const s = await state();
+        return { ok: s.open && s.expanded === 'true' && s.overflow === 'hidden',
+          detail: `open ${s.open}, aria-expanded ${s.expanded}, body overflow ${s.overflow}` };
+      });
+      await check('390 Shift+Tab wraps inside the menu', async () => {
+        const s0 = await state();
+        if (!s0.open) return { ok: false, detail: 'menu not open' };
+        const e0 = await ends();
+        if (!e0.first) return { ok: false, detail: 'focus is not on the first focusable element after opening' };
+        await page.keyboard.press('Shift+Tab');
+        const e = await ends();
+        return { ok: e.last && (await state()).focusIn, detail: `focus on last of ${e.n}: ${e.last}` };
+      });
+      await check('390 Tab wraps inside the menu', async () => {
+        if (!(await state()).open) return { ok: false, detail: 'menu not open' };
+        await page.keyboard.press('Tab');
+        const e = await ends();
+        return { ok: e.first && (await state()).focusIn, detail: `focus on first of ${e.n}: ${e.first}` };
+      });
+      const wasOpen = (await state()).open;
+      await page.keyboard.press('Escape');
+      await check('390 Escape closes the menu', async () => {
+        if (!wasOpen) return { ok: false, detail: 'menu was not open' };
+        await until(async () => !(await state()).open);
+        const s = await state();
+        return { ok: !s.open && s.expanded === 'false' && s.overflow !== 'hidden',
+          detail: `open ${s.open}, aria-expanded ${s.expanded}, body overflow ${s.overflow}` };
+      });
+      await check('390 focus returns to the burger', async () => wasOpen && (await state()).focusBurger);
+    } finally {
+      await ctx.close();
+    }
+  }
+
+  const failures = results.filter((r) => !r.ok).length;
+  if (!quiet) console.log(`${failures ? 'FAIL' : 'PASS'} interact (${URL}): ${results.length - failures}/${results.length} assertions passed`);
+  return { results, failures };
+}
+
+async function main() {
+  const selftest = process.argv.includes('--selftest');
+  const t0 = Date.now();
+  const browser = await chromium.launch({ headless: true });
+  try {
+    if (!selftest) return (await runInteract(browser)).failures ? 1 : 0;
+    console.log('selftest: blocks/header/view.js replaced with an empty script');
+    const r = await runInteract(browser, { selftest: true });
+    const missed = JS_DRIVEN.filter((n) => r.results.find((x) => x.name === n)?.ok !== false);
+    console.log(`${missed.length ? 'FAIL' : 'PASS'} interact selftest: ${JS_DRIVEN.length - missed.length}/${JS_DRIVEN.length} JS-driven assertions failed without view.js`
+      + `${missed.length ? ` (still passing: ${missed.join('; ')})` : ''}, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+    return missed.length ? 1 : 0;
+  } finally {
+    await browser.close();
+  }
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().then((c) => process.exit(c), (e) => { console.error(`FAIL: ${e.stack || e}`); process.exit(1); });
+}

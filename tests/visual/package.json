@@ -1,0 +1,18 @@
+{
+  "name": "villeda-visual-tests",
+  "private": true,
+  "description": "Dev-only headless visual harness: board reference pages vs WordPress (see README.md).",
+  "type": "module",
+  "scripts": {
+    "board": "node board.mjs",
+    "parts": "node diff.mjs --page parts",
+    "home": "node diff.mjs --page home",
+    "selftest": "node diff.mjs --page parts --selftest"
+  },
+  "devDependencies": {
+    "axe-core": "4.14.1",
+    "pixelmatch": "8.0.0",
+    "playwright": "1.64.1",
+    "pngjs": "7.0.0"
+  }
+}

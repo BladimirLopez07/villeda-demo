@@ -1,0 +1,31 @@
+{
+  "default": 0.0075,
+  "blocks": {},
+  "pages": {
+    "parts": {},
+    "home": {
+      "pending": [
+        "hero-editorial",
+        "categorias-visuales",
+        "carrusel-marcas",
+        "carrusel-productos",
+        "banner-cta-visita",
+        "joyeria-material",
+        "boda-emocional",
+        "guia-regalos",
+        "historia-breve",
+        "sellos-confianza",
+        "tarjetas-tiendas",
+        "visto-en-redes",
+        "newsletter",
+        "dock-movil"
+      ],
+      "blocks": {
+        "footer": {
+          "skip": true,
+          "reason": "Home board footer is an older variant; the footer template part is judged against the Footer board in --page parts (flag #19)"
+        }
+      }
+    }
+  }
+}

@@ -15,3 +15,7 @@
 /conf/
 /logs/
 .DS_Store
+
+# Headless visual harness: dev dependencies and run output.
+tests/visual/node_modules/
+tests/visual/out/
