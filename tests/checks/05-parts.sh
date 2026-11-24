@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Check 05: header/footer blocks render in the template parts (markup, URLs, a11y, active nav),
+# Check 05: header/footer blocks render (template parts; on `/` the overlay header block in front-page.html) (markup, URLs, a11y, active nav),
 # .vl-site wraps them, only their CSS + the header's view.js load.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -11,22 +11,23 @@ base=http://localhost:10003
 year=$(bin/wp eval 'echo wp_date("Y");' 2>/dev/null) || year=""
 [ -n "$year" ] || { err "could not read wp_date('Y')"; year=$(date +%Y); }
 
-# path|expected HTTP status|active nav slug (- = none)
-pages='/|200|-
-/?p=1|200|-
-/tiendas/|404|tiendas
-/marca/longines/|404|relojes'
+# path|expected HTTP status|active nav slug (- = none)|header variant|block CSS expected
+# `/` is the front page (Task 4): overlay header block used directly in templates/front-page.html, plus the hero's CSS.
+pages='/|200|-|overlay|footer header hero-editorial mega-menu
+/?p=1|200|-|static|footer header mega-menu
+/tiendas/|404|tiendas|static|footer header mega-menu
+/marca/longines/|404|relojes|static|footer header mega-menu'
 
-while IFS='|' read -r path want_code active; do
+while IFS='|' read -r path want_code active variant want_css; do
   tmp=$(mktemp)
   code=$(curl -sL -o "$tmp" -w '%{http_code}' "$base$path") || code=""
   html=$(cat "$tmp"); rm -f "$tmp"
   [ "$code" = "$want_code" ] || err "$path returned HTTP '$code', expected $want_code"
 
-  out=$(echo "$html" | python3 -I tests/lib/parts.py "$base" "$active" "$year" 2>&1) || {
+  out=$(echo "$html" | python3 -I tests/lib/parts.py "$base" "$active" "$year" "$variant" 2>&1) || {
     echo "$out" | sed "s|^FAIL: |FAIL: $path: |"; fail=1; }
 
-  # Block CSS: exactly header, mega-menu and footer (linked or inlined), nothing else from assets/css/blocks/.
+  # Block CSS: header, mega-menu, footer (+ the blocks of the page's own content on `/`), linked or inlined, nothing else.
   linked=$(echo "$html" | grep -oE "<link[^>]+href=['\"][^'\"]*/assets/css/blocks/[a-z0-9_-]+\.css" \
     | sed -E 's|.*/assets/css/blocks/([a-z0-9_-]+)\.css|\1|' || true)
   inlined=$(echo "$html" | grep -oE "<style[^>]+id=['\"]villeda-block-[a-z0-9_-]+-inline-css['\"]" \
@@ -34,8 +35,8 @@ while IFS='|' read -r path want_code active; do
   anyref=$(echo "$html" | grep -oE "/assets/css/blocks/[a-z0-9_-]+\.css" \
     | sed -E 's|/assets/css/blocks/([a-z0-9_-]+)\.css|\1|' || true)
   got=$(printf '%s\n%s\n' "$linked" "$inlined" | grep . | sort -u | tr '\n' ' ' || true)
-  [ "$got" = "footer header mega-menu " ] || err "$path: block CSS loaded = '$got', expected 'footer header mega-menu'"
-  extra=$(printf '%s\n' "$anyref" | grep . | grep -vxE 'header|mega-menu|footer' | sort -u | tr '\n' ' ' || true)
+  [ "$got" = "$want_css " ] || err "$path: block CSS loaded = '$got', expected '$want_css'"
+  extra=$(printf '%s\n' "$anyref" | grep . | grep -vxE "$(echo "$want_css" | tr ' ' '|')" | sort -u | tr '\n' ' ' || true)
   [ -z "$extra" ] || err "$path: other assets/css/blocks/ files referenced: $extra"
 
   # Scripts: header view.js exactly once, no footer script.

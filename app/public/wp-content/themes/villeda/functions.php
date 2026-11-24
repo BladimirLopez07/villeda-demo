@@ -62,6 +62,7 @@ function villeda_enqueue_block_styles() {
 	$styles = array(
 		'villeda/header' => array( 'header', 'mega-menu' ),
 		'villeda/footer' => array( 'footer' ),
+		'villeda/hero-editorial' => array( 'hero-editorial' ),
 	);
 	foreach ( $styles as $block_name => $slugs ) {
 		foreach ( $slugs as $slug ) {
@@ -87,6 +88,26 @@ add_action( 'init', 'villeda_register_blocks' );
 function villeda_register_blocks() {
 	register_block_type( __DIR__ . '/blocks/header' );
 	register_block_type( __DIR__ . '/blocks/footer' );
+	register_block_type( __DIR__ . '/blocks/hero-editorial' );
+}
+
+add_filter( 'block_categories_all', 'villeda_block_categories' );
+
+/**
+ * "Villeda" inserter category for the Home blocks.
+ *
+ * @param array $categories Registered block categories.
+ * @return array
+ */
+function villeda_block_categories( $categories ) {
+	array_unshift(
+		$categories,
+		array(
+			'slug'  => 'villeda',
+			'title' => 'Villeda',
+		)
+	);
+	return $categories;
 }
 
 // The header block prints the design's own skip link (<a class="vl-sr" href="#contenido">) as the

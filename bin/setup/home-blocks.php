@@ -1,0 +1,11 @@
+<?php
+/**
+ * The canonical block list of the page "Inicio", in Home board order (design/Main.dc.html).
+ * ONE place: each step-2 task appends its block here. bin/setup/front-page.php writes it to the page and
+ * tests/checks/10-home.sh compares the stored content against it.
+ *
+ * @return string[] Serialized blocks.
+ */
+return array(
+	'<!-- wp:villeda/hero-editorial /-->',
+);

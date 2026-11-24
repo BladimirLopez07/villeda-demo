@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check 05 helper: header/footer template parts in a rendered page.
 
-Usage: python3 -I tests/lib/parts.py <base-url> <active-slug|-> <year> < page.html
+Usage: python3 -I tests/lib/parts.py <base-url> <active-slug|-> <year> [static|overlay] < page.html
 Prints one "FAIL: ..." line per problem; exit 1 if any.
 """
 import re
@@ -11,6 +11,7 @@ from html.parser import HTMLParser
 from urllib.parse import urljoin, urlparse
 
 BASE, ACTIVE, YEAR = sys.argv[1], sys.argv[2], sys.argv[3]
+VARIANT = sys.argv[4] if len(sys.argv) > 4 else "static"  # header variant: static (template part) or overlay (`/`)
 ACTIVE = "" if ACTIVE == "-" else ACTIVE
 HOST = urlparse(BASE).netloc
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
@@ -137,6 +138,9 @@ if header.tag != "header" or "vl-header" not in header.classes or "vl-on-dark" n
     fail(f"header root is <{header.tag} class='{header.attrs.get('class')}'>, want <header class='vl-header … vl-on-dark'>")
 if footer.tag != "footer" or "vl-footer" not in footer.classes:
     fail(f"footer root is <{footer.tag} class='{footer.attrs.get('class')}'>, want <footer class='vl-footer …'>")
+
+if (VARIANT == "static") != ("vl-header--static" in header.classes):
+    fail(f"header classes '{header.attrs.get('class')}': want the {VARIANT} variant ({'with' if VARIANT == 'static' else 'without'} vl-header--static)")
 
 # --- .vl-site wraps both --------------------------------------------------------
 sites = [n for n in t.order if "vl-site" in n.classes]
@@ -307,8 +311,10 @@ else:
             fail(f"block style for {slug} is printed before villeda-base-css (base rules would override it)")
 
 # --- prototype leftovers ------------------------------------------------------------------------
+# Generated block CSS keeps a provenance comment naming design/*.dc.html (the hero's on `/`): look outside <style> only.
+markup = re.sub(r"<style\b.*?</style>", "", html, flags=re.S)
 for s in ("{{", "<sc-", ".dc.html", "/_blob/", "fonts.googleapis"):
-    if s in html:
+    if s in markup:
         fail(f"output contains {s!r}")
 
 if fails:

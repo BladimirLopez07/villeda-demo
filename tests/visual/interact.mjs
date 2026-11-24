@@ -5,6 +5,8 @@
 // - 390: the burger opens .vl-mobile-menu (aria-expanded="true", body overflow hidden); Tab and
 //   Shift+Tab wrap inside it; Escape closes it (aria-expanded="false", scroll lock released) and focus
 //   returns to the burger.
+// - `/` (overlay header, Task 4), 1440 and 390: before scrolling the header is transparent and not .is-solid; after 20 px it
+//   still is not (threshold is 40 px); after 200 px it is .is-solid with the carbon background and still sticks to the top.
 // Each assertion prints PASS/FAIL; exit 1 on any FAIL.
 //
 //   node interact.mjs [--selftest]
@@ -23,16 +25,18 @@ const URL = `${WP}/?p=1`;
 // Assertions that depend on blocks/header/view.js (the selftest expects all of them to FAIL without it).
 export const JS_DRIVEN = ['1440 Escape in the mega menu hides it', '1440 Escape returns focus to the trigger',
   '390 burger opens the mobile menu', '390 Tab wraps inside the menu', '390 Shift+Tab wraps inside the menu',
-  '390 Escape closes the menu', '390 focus returns to the burger'];
+  '390 Escape closes the menu', '390 focus returns to the burger',
+  '/ 1440 header turns .is-solid after scrolling 200 px', '/ 1440 scrolled header has the carbon background and sticks to the top',
+  '/ 390 header turns .is-solid after scrolling 200 px', '/ 390 scrolled header has the carbon background and sticks to the top'];
 
-async function newPage(browser, width, selftest) {
+async function newPage(browser, width, selftest, url = URL) {
   const ctx = await browser.newContext({ ...CONTEXT, viewport: { width, height: HEIGHT } });
   if (selftest) {
     await ctx.route('**/blocks/header/view.js*', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: '/* selftest: header view.js removed */' }));
   }
   const page = await ctx.newPage();
   await page.clock.setFixedTime(FIXED_TIME);
-  await page.goto(URL, { waitUntil: 'load' });
+  await page.goto(url, { waitUntil: 'load' });
   await page.evaluate(() => document.fonts.ready);
   return { ctx, page };
 }
@@ -163,8 +167,45 @@ export async function runInteract(browser, { selftest = false, quiet = false } =
     }
   }
 
+  // ---- `/`: overlay header, transparent over the hero and solid after 40 px of scroll
+  for (const width of [1440, 390]) {
+    const { ctx, page } = await newPage(browser, width, selftest, `${WP}/`);
+    try {
+      const state = () => page.evaluate(() => {
+        const h = document.querySelector('[data-vl-block="header"]');
+        const cs = getComputedStyle(h);
+        return { solid: h.classList.contains('is-solid'), bg: cs.backgroundColor, top: Math.round(h.getBoundingClientRect().top),
+          overlay: !h.classList.contains('vl-header--static'), sy: Math.round(window.scrollY) };
+      });
+      const CARBON = 'rgb(48, 46, 41)';
+      await check(`/ ${width} header is transparent and not solid before scrolling`, async () => {
+        const s = await state();
+        return { ok: s.overlay && !s.solid && s.bg === 'rgba(0, 0, 0, 0)' && s.top === 0, detail: `overlay ${s.overlay}, is-solid ${s.solid}, background ${s.bg}, top ${s.top}` };
+      });
+      await page.evaluate(() => window.scrollTo(0, 20));
+      await page.waitForTimeout(150);
+      await check(`/ ${width} header stays transparent after scrolling 20 px (threshold 40 px)`, async () => {
+        const s = await state();
+        return { ok: s.sy === 20 && !s.solid && s.bg === 'rgba(0, 0, 0, 0)', detail: `scrollY ${s.sy}, is-solid ${s.solid}, background ${s.bg}` };
+      });
+      await page.evaluate(() => window.scrollTo(0, 200));
+      await check(`/ ${width} header turns .is-solid after scrolling 200 px`, async () => {
+        const ok = await until(async () => (await state()).solid);
+        const s = await state();
+        return { ok, detail: `scrollY ${s.sy}, is-solid ${s.solid}` };
+      });
+      await check(`/ ${width} scrolled header has the carbon background and sticks to the top`, async () => {
+        await until(async () => (await state()).bg === CARBON);
+        const s = await state();
+        return { ok: s.solid && s.bg === CARBON && s.top === 0, detail: `background ${s.bg}, top ${s.top}` };
+      });
+    } finally {
+      await ctx.close();
+    }
+  }
+
   const failures = results.filter((r) => !r.ok).length;
-  if (!quiet) console.log(`${failures ? 'FAIL' : 'PASS'} interact (${URL}): ${results.length - failures}/${results.length} assertions passed`);
+  if (!quiet) console.log(`${failures ? 'FAIL' : 'PASS'} interact (${URL}, ${WP}/): ${results.length - failures}/${results.length} assertions passed`);
   return { results, failures };
 }
 

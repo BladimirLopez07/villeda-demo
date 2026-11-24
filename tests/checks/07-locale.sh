@@ -15,7 +15,7 @@ tz=$(bin/wp option get timezone_string 2>/dev/null) || tz=""
 for p in / /tiendas/; do
   h=$(curl -s "$base$p") || h=""
   # the es_GT translation sets html_lang_attribute to "es" (WP core: get_bloginfo('language'))
-  echo "$h" | grep -Eq '<html lang="es(-GT)?"' || err "$p: <html lang> is not es / es-GT"
+  grep -Eq '<html lang="es(-GT)?"' <<< "$h" || err "$p: <html lang> is not es / es-GT"
 done
 t=$(curl -s "$base/tiendas/" | grep -o '<title>[^<]*</title>') || t=""
 echo "$t" | grep -qi 'no se encontr' || err "404 title not in Spanish: $t"

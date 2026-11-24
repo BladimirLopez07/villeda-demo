@@ -40,7 +40,7 @@ export const CONTEXT = { deviceScaleFactor: 1, reducedMotion: 'reduce', timezone
 
 // page → WordPress URL and the boards that hold the reference blocks (first board holding a slug wins).
 const PAGES = {
-  parts: { url: '/', boards: ['Header', 'Footer'] },
+  parts: { url: '/?p=1', boards: ['Header', 'Footer'] },
   home: { url: '/', boards: ['Main'] },
 };
 
