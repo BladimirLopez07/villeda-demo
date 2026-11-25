@@ -25,6 +25,14 @@ while IFS='|' read -r path want_code active variant want_css; do
   html=$(cat "$tmp"); rm -f "$tmp"
   [ "$code" = "$want_code" ] || err "$path returned HTTP '$code', expected $want_code"
 
+  # Document title (flag 24): "Inicio — Joyerías Villeda" on the front page (the board's), "<page> — Joyerías Villeda" elsewhere.
+  title=$(python3 -I -c 'import html, re, sys; m = re.search(r"<title[^>]*>(.*?)</title>", sys.stdin.read(), re.S); print(html.unescape(m.group(1)).strip() if m else "")' <<<"$html")
+  if [ "$path" = "/" ]; then
+    [ "$title" = "Inicio — Joyerías Villeda" ] || err "$path: <title> is '$title', expected 'Inicio — Joyerías Villeda'"
+  else
+    case "$title" in ?*" — Joyerías Villeda") ;; *) err "$path: <title> is '$title', expected '<page> — Joyerías Villeda'" ;; esac
+  fi
+
   out=$(echo "$html" | python3 -I tests/lib/parts.py "$base" "$active" "$year" "$variant" 2>&1) || {
     echo "$out" | sed "s|^FAIL: |FAIL: $path: |"; fail=1; }
 

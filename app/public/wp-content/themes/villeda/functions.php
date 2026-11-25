@@ -210,3 +210,33 @@ function villeda_block_categories( $categories ) {
 // server-side link as soon as either hook is missing.
 remove_action( 'wp_enqueue_scripts', 'wp_enqueue_block_template_skip_link' );
 remove_action( 'wp_footer', 'the_block_template_skip_link' );
+
+// Document title as on the board: "Inicio — Joyerías Villeda" on the front page, "<page> — <site>" elsewhere.
+// The site name itself ("Joyerías Villeda") is database state, set by bin/setup/front-page.php.
+add_filter( 'document_title_separator', 'villeda_title_separator' );
+
+/**
+ * Em dash between the page title and the site name.
+ *
+ * @return string
+ */
+function villeda_title_separator() {
+	return '—';
+}
+
+add_filter( 'document_title_parts', 'villeda_title_parts' );
+
+/**
+ * On a static front page, "<front page title> — <site>" instead of WordPress' "<site> – <tagline>".
+ *
+ * @param array $parts Title parts (title, page, tagline, site).
+ * @return array
+ */
+function villeda_title_parts( $parts ) {
+	if ( is_front_page() && 'page' === get_option( 'show_on_front' ) && get_option( 'page_on_front' ) ) {
+		$parts['title'] = get_the_title( (int) get_option( 'page_on_front' ) );
+		$parts['site']  = get_bloginfo( 'name', 'display' );
+		unset( $parts['tagline'] );
+	}
+	return $parts;
+}

@@ -1,6 +1,6 @@
 <?php
 /**
- * Idempotent: creates or updates the page "Inicio" (slug `inicio`) with the canonical Home block list
+ * Idempotent: sets the site name ("Joyerías Villeda") and creates or updates the page "Inicio" (slug `inicio`) with the canonical Home block list
  * (bin/setup/home-blocks.php) and makes it the static front page.
  *
  *   bin/wp eval-file bin/setup/front-page.php
@@ -35,5 +35,6 @@ if ( is_wp_error( $id ) ) {
 }
 
 update_option( 'show_on_front', 'page' );
+update_option( 'blogname', 'Joyerías Villeda' ); // the board's site name, used in the document title (flag 24).
 update_option( 'page_on_front', $id );
 WP_CLI::success( "Page 'Inicio' $verb (ID $id); show_on_front=page, page_on_front=$id, " . count( include __DIR__ . '/home-blocks.php' ) . ' block(s).' );
