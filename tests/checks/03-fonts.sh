@@ -52,7 +52,7 @@ else
 fi
 
 # No Google Fonts requests
-echo "$html" | grep -qE 'fonts\.(googleapis|gstatic)\.com' && err "front-end HTML references Google Fonts"
+grep -qE 'fonts\.(googleapis|gstatic)\.com' <<<"$html" && err "front-end HTML references Google Fonts"
 grep -qE 'fonts\.(googleapis|gstatic)\.com' app/public/wp-content/themes/villeda/assets/css/base.css && err "base.css references Google Fonts"
 
 # License

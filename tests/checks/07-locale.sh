@@ -18,6 +18,6 @@ for p in / /tiendas/; do
   grep -Eq '<html lang="es(-GT)?"' <<< "$h" || err "$p: <html lang> is not es / es-GT"
 done
 t=$(curl -s "$base/tiendas/" | grep -o '<title>[^<]*</title>') || t=""
-echo "$t" | grep -qi 'no se encontr' || err "404 title not in Spanish: $t"
+grep -qi 'no se encontr' <<<"$t" || err "404 title not in Spanish: $t"
 
 exit $fail
