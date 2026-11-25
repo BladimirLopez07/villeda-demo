@@ -98,3 +98,11 @@ a.vl-sr:focus-visible {
 .vl-product-card .woocommerce-LoopProduct-link { display: block; height: 100%; position: relative; z-index: 1; }
 .vl-product-card .woocommerce-LoopProduct-link:focus-visible { outline-offset: -5px; }
 .vl-product-card .woocommerce-LoopProduct-link:focus-visible::after { content: ""; position: absolute; inset: 0; outline: inherit; outline-offset: -5px; pointer-events: none; }
+
+/* Flag 44 (WCAG 2.4.11 Focus Not Obscured): at <= 640px the fixed dock bar (.vl-dock__bar, ~71px) covers the bottom of the
+   viewport, and the browser scrolls a newly focused element only until its bottom edge reaches the viewport's edge, behind the
+   bar. Scroll padding keeps focused elements above it; 84px is the room the board gives the footer for the dock.
+   TODO: move into the design CSS (dock rules) when it is updated. */
+@media (max-width: 640px) {
+  html:has(.vl-dock__bar) { scroll-padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+}

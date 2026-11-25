@@ -47,6 +47,9 @@ export const JS_DRIVEN = ['1440 Escape in the mega menu hides it', '1440 Escape 
   '/ 390 dock: the chat bubble opens WhatsApp with the prefilled message'];
 // Assertions the selftest must see FAIL with `*:focus{outline:none!important}` injected (no view.js is replaced for these).
 export const FOCUS_DRIVEN = ['/ 1440 every tab stop has a visible focus indicator', '/ 390 every tab stop has a visible focus indicator'];
+// Flag 44 (WCAG 2.4.11): at 390 no focused element may sit under the fixed mobile dock. The selftest forces
+// `html{scroll-padding-bottom:0!important}`, so the browser scrolls focused elements behind the dock and this must FAIL.
+export const DOCK_DRIVEN = ['/ 390 no focused element is under the mobile dock'];
 const WA = 'https://wa.me/50253444405?text=Hola%2C%20vengo%20del%20sitio%20web%20de%20Villeda%20y%20me%20gustar%C3%ADa%20recibir%20asesor%C3%ADa.';
 
 // Board data (design/Main.dc.html renderVals): products, tab sets and labels; WooCommerce order is menu_order (check 09).
@@ -579,7 +582,8 @@ export async function runInteract(browser, { selftest = false, quiet = false } =
     const { ctx, page } = await newPage(browser, width, false, `${WP}/`);
     try {
       page.setDefaultTimeout(5000);
-      if (selftest) await page.addStyleTag({ content: '*:focus{outline:none!important}' });
+      if (selftest) await page.addStyleTag({ content: '*:focus{outline:none!important} html{scroll-padding-bottom:0!important}' });
+      let swept = [];
       await check(`/ ${width} every tab stop has a visible focus indicator`, async () => {
         await page.evaluate(() => {
           const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
@@ -593,8 +597,16 @@ export async function runInteract(browser, { selftest = false, quiet = false } =
             async judge(e) {
               for (const a of e.getAnimations()) { try { a.finish(); } catch (_) { /* infinite animation */ } } // let a border-color transition end
               const r = e.getBoundingClientRect(), cs = getComputedStyle(e);
+              // Overlap with the fixed dock bar, when it is shown (390), for elements outside it.
+              // .vl-dock is a 0-height sticky wrapper; the visible bar is .vl-dock__bar (shown at <= 640px).
+              const dock = document.querySelector('.vl-dock__bar'), dr = dock && getComputedStyle(dock).display !== 'none' ? dock.getBoundingClientRect() : null;
+              const under = dr && !dock.contains(e) ? Math.max(0, Math.min(r.bottom, dr.bottom) - Math.max(r.top, dr.top)) : 0;
               const label = `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}${e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\s+/).join('.') : ''}`;
               if (e.closest('[aria-hidden="true"]')) return { skip: true, label };
+              const j = window.__vlFocus.judgeIndicator(e, r, cs, label);
+              return { ...j, under: Math.round(under) };
+            },
+            judgeIndicator(e, r, cs, label) {
               if (!(r.width > 0 && r.height > 0)) return { ok: false, label, why: `box ${r.width}x${r.height}` };
               const oc = rgba(cs.outlineColor);
               if (parseFloat(cs.outlineWidth) > 0 && cs.outlineStyle !== 'none' && oc[3] > 0) return { ok: true, label, how: 'outline' };
@@ -620,6 +632,7 @@ export async function runInteract(browser, { selftest = false, quiet = false } =
           if (r === null || r.again) { if (r?.again || stops.length) break; continue; }
           stops.push(r);
         }
+        swept = stops;
         const judged = stops.filter((s) => !s.skip), bad = judged.filter((s) => !s.ok);
         for (const b of bad) console.log(`  no visible focus: ${b.label} (${b.why})`);
         const how = {};
@@ -627,6 +640,13 @@ export async function runInteract(browser, { selftest = false, quiet = false } =
         const borderOnly = judged.filter((x) => x.ok && /^border/.test(x.how)).map((x) => `${x.label} ${x.how}`);
         return { ok: judged.length > 20 && bad.length === 0, detail: `${stops.length} stops, ${stops.length - judged.length} skipped (aria-hidden), ${bad.length} without indicator; ${JSON.stringify(how)}${borderOnly.length ? `; border-only: ${borderOnly.join(', ')}` : ''}` };
       });
+      if (width === 390) {
+        await check('/ 390 no focused element is under the mobile dock', async () => {
+          const judged = swept.filter((s) => !s.skip), hidden = judged.filter((s) => s.under > 1);
+          for (const h of hidden) console.log(`  under the dock: ${h.label} (${h.under}px overlap)`);
+          return { ok: judged.length > 20 && hidden.length === 0, detail: `${judged.length} stops, ${hidden.length} overlapping the dock` };
+        });
+      }
     } finally {
       await ctx.close();
     }
@@ -650,7 +670,9 @@ async function main() {
       + `${missed.length ? ` (still passing: ${missed.join('; ')})` : ''}, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
     const fmissed = FOCUS_DRIVEN.filter((n) => r.results.find((x) => x.name === n)?.ok !== false);
     console.log(`${fmissed.length ? 'FAIL' : 'PASS'} interact selftest (focus): ${FOCUS_DRIVEN.length - fmissed.length}/${FOCUS_DRIVEN.length} focus-indicator assertions failed with *:focus{outline:none!important} injected${fmissed.length ? ` (still passing: ${fmissed.join('; ')})` : ''}`);
-    return missed.length || fmissed.length ? 1 : 0;
+    const dmissed = DOCK_DRIVEN.filter((n) => r.results.find((x) => x.name === n)?.ok !== false);
+    console.log(`${dmissed.length ? 'FAIL' : 'PASS'} interact selftest (dock): ${DOCK_DRIVEN.length - dmissed.length}/${DOCK_DRIVEN.length} dock-overlap assertions failed with scroll-padding-bottom:0 forced${dmissed.length ? ` (still passing: ${dmissed.join('; ')})` : ''}`);
+    return missed.length || fmissed.length || dmissed.length ? 1 : 0;
   } finally {
     await browser.close();
   }
