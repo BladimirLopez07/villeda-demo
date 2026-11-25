@@ -119,5 +119,18 @@ for s in woocommerce-general woocommerce-layout woocommerce-smallscreen; do
   grep -q "$s" <<< "$h" && err "$s CSS is printed on /"
 done
 
+# Flag 21: outside the shop (front page, a post), none of WooCommerce's front-end scripts/styles load, nor jQuery for them
+# (order attribution and sourcebuster set tracking cookies). On a product page they still do.
+wc_ids='wc-add-to-cart-js wc-jquery-blockui-js wc-js-cookie-js wc-order-attribution-js woocommerce-js sourcebuster-js-js jquery-core-js jquery-migrate-js wc-blocks-style-css woocommerce-blocktheme-css woocommerce-inline-inline-css wc-no-js'
+for path in / /?p=1; do
+  hp=$(curl -sL "$base$path") || hp=""
+  for id in $wc_ids; do
+    grep -qE "id=['\"]$id['\"]" <<< "$hp" && err "$path prints WooCommerce asset '$id'"
+  done
+done
+purl=$(bin/wp eval 'echo get_permalink( wc_get_product_id_by_sku( "L3.781.4.96.6" ) );' 2>/dev/null) || purl=""
+hp=$(curl -sL "$purl") || hp=""
+grep -qE "id=['\"]woocommerce-js['\"]" <<< "$hp" || err "product page $purl lacks woocommerce-js (shop pages must keep WooCommerce's scripts)"
+
 [ "$fail" -eq 0 ] || exit 1
 echo "09-woo: all checks passed"
