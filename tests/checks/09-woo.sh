@@ -37,7 +37,7 @@ foreach ( get_posts( array( "post_type" => "product", "post_status" => "any", "n
     "badge" => get_post_meta( $p->ID, "_villeda_badge", true ),
     "stock_status" => $pr->get_stock_status(), "manage" => $pr->get_manage_stock(),
     "qty" => $pr->get_stock_quantity(), "alt" => get_post_meta( get_post_thumbnail_id( $p->ID ), "_wp_attachment_image_alt", true ),
-    "img" => $img ? $img : "",
+    "img" => $img ? $img : "", "seed" => (string) get_post_meta( get_post_thumbnail_id( $p->ID ), "_villeda_seed_file", true ),
   );
 }
 echo json_encode( $out );
@@ -87,7 +87,7 @@ for e in errs:
     print("FAIL: " + e)
 for r in live.values():
     if r['img']:
-        print("IMG " + r['img'])
+        print("IMG " + r['img'] + " " + (r.get('seed') or '-'))
     else:
         print(f"FAIL: {r['sku']} has no featured image")
 print(f"INFO: {len(live)} products, board has {len(P)}")
@@ -97,10 +97,17 @@ PY
 while IFS= read -r line; do
   case "$line" in
     FAIL:*) echo "$line"; fail=1 ;;
-    IMG\ *) u=${line#IMG }; c=$(curl -s -o /dev/null -w '%{http_code}' "$u"); [ "$c" = 200 ] || err "image $u answered $c" ;;
+    IMG\ *) rest=${line#IMG }; u=${rest% *}; seed=${rest##* }
+      c=$(curl -s -o /dev/null -w '%{http_code}' "$u"); [ "$c" = 200 ] || err "image $u answered $c"
+      # The served featured image must be the committed seed file, byte for byte.
+      if [ "$seed" = "-" ] || [ ! -f "bin/setup/img/$seed" ]; then err "image $u has no seed file (_villeda_seed_file '$seed')"
+      else [ "$(curl -s "$u" | md5 -q)" = "$(md5 -q "bin/setup/img/$seed")" ] || err "image $u differs from bin/setup/img/$seed"; fi ;;
     INFO:*) echo "$line" ;;
   esac
 done <<< "$res"
+
+# The committed seed images: six distinct 800x800 PNGs (step 2 found one broken image repeated six times).
+python3 -I tests/lib/seed_images.py >/dev/null || { python3 -I tests/lib/seed_images.py | grep '^FAIL'; fail=1; }
 
 # Price format: Q + &nbsp; + 20,894.00 (WooCommerce prints the symbol as a numeric entity).
 p=$(bin/wp eval 'echo wc_price( 20894 );' 2>/dev/null) || p=""
