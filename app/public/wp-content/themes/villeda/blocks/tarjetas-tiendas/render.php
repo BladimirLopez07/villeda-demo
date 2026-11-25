@@ -13,7 +13,17 @@
 $villeda_em = array( 'em' => array() );
 $villeda_a  = $attributes;
 
-$villeda_gt   = new DateTimeImmutable( 'now', new DateTimeZone( 'America/Guatemala' ) );
+$villeda_tz = new DateTimeZone( 'America/Guatemala' );
+/**
+ * Filters the current time used for the stores' open/closed badge (tests set it; check 10).
+ *
+ * @param DateTimeImmutable $now Current time in America/Guatemala.
+ */
+$villeda_gt = apply_filters( 'villeda_now', new DateTimeImmutable( 'now', $villeda_tz ) );
+if ( ! $villeda_gt instanceof DateTimeInterface ) {
+	$villeda_gt = new DateTimeImmutable( 'now', $villeda_tz );
+}
+$villeda_gt   = ( new DateTimeImmutable( '@' . $villeda_gt->getTimestamp() ) )->setTimezone( $villeda_tz );
 $villeda_hour = (int) $villeda_gt->format( 'G' );
 $villeda_open = $villeda_hour >= 10 && $villeda_hour < 20;
 
