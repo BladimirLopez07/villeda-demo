@@ -84,3 +84,17 @@ a.vl-sr:focus-visible {
  * TODO: move into the design CSS source (css/vl.css) with the rules above.
  */
 .vl-stores__head .vl-eyebrow { color: color-mix(in srgb, var(--wp--preset--color--gold-deep) 70%, var(--wp--preset--color--ink)); }
+
+/* Focus indicator on the product-card image link (Step 2 final verification, F.2; carrusel-productos).
+ * The board's card link wraps two absolutely positioned <img>s, so as an inline box it is 0x0 and its focus outline paints nothing
+ * (keyboard users saw no indicator on 4 stops per tab panel, WCAG 2.4.7). As a block that fills the media box (an aspect-ratio box,
+ * so height: 100% resolves) the link gets a real box and its outline; the images stay positioned against it, so no pixel of the
+ * card changes. Two details make the ring actually visible: .vl-product-card__media has overflow: hidden, which would clip an
+ * outline drawn outside the box, so the ring sits inside the image (negative offset); and an element's own outline is painted
+ * under its positioned descendants (the images), so the same ring is repeated on a ::after that is painted over them.
+ * position + z-index 1 keep the link below the badges, heart and quick view (z-index 2).
+ * TODO: move into the design CSS source (css/vl-pages.css) with the board's card rules.
+ */
+.vl-product-card .woocommerce-LoopProduct-link { display: block; height: 100%; position: relative; z-index: 1; }
+.vl-product-card .woocommerce-LoopProduct-link:focus-visible { outline-offset: -5px; }
+.vl-product-card .woocommerce-LoopProduct-link:focus-visible::after { content: ""; position: absolute; inset: 0; outline: inherit; outline-offset: -5px; pointer-events: none; }

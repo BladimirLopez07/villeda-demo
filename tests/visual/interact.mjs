@@ -45,6 +45,8 @@ export const JS_DRIVEN = ['1440 Escape in the mega menu hides it', '1440 Escape 
   '/ 1440 newsletter: an empty or invalid email shows "Escribe un correo válido." and focus stays in the field',
   '/ 1440 newsletter: a valid email shows the thank-you in the polite live region and makes no network request',
   '/ 390 dock: the chat bubble opens WhatsApp with the prefilled message'];
+// Assertions the selftest must see FAIL with `*:focus{outline:none!important}` injected (no view.js is replaced for these).
+export const FOCUS_DRIVEN = ['/ 1440 every tab stop has a visible focus indicator', '/ 390 every tab stop has a visible focus indicator'];
 const WA = 'https://wa.me/50253444405?text=Hola%2C%20vengo%20del%20sitio%20web%20de%20Villeda%20y%20me%20gustar%C3%ADa%20recibir%20asesor%C3%ADa.';
 
 // Board data (design/Main.dc.html renderVals): products, tab sets and labels; WooCommerce order is menu_order (check 09).
@@ -568,6 +570,68 @@ export async function runInteract(browser, { selftest = false, quiet = false } =
     }
   }
 
+  // ---- `/` focus indicators (WCAG 2.4.7 / 1.4.11): Tab through the whole page; every stop must show a visible indicator.
+  // Visible = a non-zero box AND (an outline with width > 0 and style not none and a non-transparent colour, OR a box-shadow other
+  // than none, OR a border whose width or colour differs from the unfocused state, with >= 3:1 contrast between the focused and
+  // unfocused colour when only the colour changes). Elements inside [aria-hidden="true"] are skipped. The selftest injects
+  // `*:focus{outline:none!important}`: the check must then FAIL.
+  for (const width of [1440, 390]) {
+    const { ctx, page } = await newPage(browser, width, false, `${WP}/`);
+    try {
+      page.setDefaultTimeout(5000);
+      if (selftest) await page.addStyleTag({ content: '*:focus{outline:none!important}' });
+      await check(`/ ${width} every tab stop has a visible focus indicator`, async () => {
+        await page.evaluate(() => {
+          const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+          const rgba = (c) => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = '#000'; cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+          const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+          const backdrop = (e) => { for (let n = e.parentElement; n; n = n.parentElement) { const c = rgba(getComputedStyle(n).backgroundColor); if (c[3] > 0) return c; } return [255, 255, 255, 1]; };
+          const over = (c, bg) => [0, 1, 2].map((i) => c[i] * c[3] + bg[i] * (1 - c[3]));
+          const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+          const snap = (e) => { const cs = getComputedStyle(e); return { bc: cs.borderBottomColor, bw: cs.borderBottomWidth, bs: cs.borderBottomStyle, btc: cs.borderTopColor, btw: cs.borderTopWidth }; };
+          window.__vlFocus = { unfocused: new Map([...document.querySelectorAll('a,button,input,select,textarea,summary,[tabindex]')].map((e) => [e, snap(e)])),
+            async judge(e) {
+              for (const a of e.getAnimations()) { try { a.finish(); } catch (_) { /* infinite animation */ } } // let a border-color transition end
+              const r = e.getBoundingClientRect(), cs = getComputedStyle(e);
+              const label = `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}${e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\s+/).join('.') : ''}`;
+              if (e.closest('[aria-hidden="true"]')) return { skip: true, label };
+              if (!(r.width > 0 && r.height > 0)) return { ok: false, label, why: `box ${r.width}x${r.height}` };
+              const oc = rgba(cs.outlineColor);
+              if (parseFloat(cs.outlineWidth) > 0 && cs.outlineStyle !== 'none' && oc[3] > 0) return { ok: true, label, how: 'outline' };
+              if (cs.boxShadow !== 'none') return { ok: true, label, how: 'box-shadow' };
+              const u = window.__vlFocus.unfocused.get(e), f = snap(e);
+              if (u && f.bs !== 'none') {
+                if (parseFloat(f.bw) !== parseFloat(u.bw) || parseFloat(f.btw) !== parseFloat(u.btw)) return { ok: true, label, how: 'border width' };
+                if (f.bc !== u.bc) { const bg = backdrop(e), c = contrast(over(rgba(f.bc), bg), over(rgba(u.bc), bg)); if (c >= 3) return { ok: true, label, how: `border colour ${c.toFixed(2)}:1` }; return { ok: false, label, why: `outline none, border ${u.bc} -> ${f.bc} only ${c.toFixed(2)}:1 (< 3:1)` }; }
+              }
+              return { ok: false, label, why: `outline ${cs.outlineStyle} ${cs.outlineWidth}, no box-shadow, border unchanged` };
+            } };
+          document.activeElement?.blur();
+        });
+        const stops = [], seen = new Set();
+        for (let i = 0; i < 400; i++) {
+          await page.keyboard.press('Tab');
+          const r = await page.evaluate(async () => {
+            const e = document.activeElement;
+            if (!e || e === document.body) return null;
+            if (!e.__vlSeen) { e.__vlSeen = true; return await window.__vlFocus.judge(e); }
+            return { again: true };
+          });
+          if (r === null || r.again) { if (r?.again || stops.length) break; continue; }
+          stops.push(r);
+        }
+        const judged = stops.filter((s) => !s.skip), bad = judged.filter((s) => !s.ok);
+        for (const b of bad) console.log(`  no visible focus: ${b.label} (${b.why})`);
+        const how = {};
+        for (const s of judged.filter((x) => x.ok)) how[s.how.replace(/ [\d.]+:1/, '')] = (how[s.how.replace(/ [\d.]+:1/, '')] ?? 0) + 1;
+        const borderOnly = judged.filter((x) => x.ok && /^border/.test(x.how)).map((x) => `${x.label} ${x.how}`);
+        return { ok: judged.length > 20 && bad.length === 0, detail: `${stops.length} stops, ${stops.length - judged.length} skipped (aria-hidden), ${bad.length} without indicator; ${JSON.stringify(how)}${borderOnly.length ? `; border-only: ${borderOnly.join(', ')}` : ''}` };
+      });
+    } finally {
+      await ctx.close();
+    }
+  }
+
   const failures = results.filter((r) => !r.ok).length;
   if (!quiet) console.log(`${failures ? 'FAIL' : 'PASS'} interact (${URL}, ${WP}/): ${results.length - failures}/${results.length} assertions passed`);
   return { results, failures };
@@ -584,7 +648,9 @@ async function main() {
     const missed = JS_DRIVEN.filter((n) => r.results.find((x) => x.name === n)?.ok !== false);
     console.log(`${missed.length ? 'FAIL' : 'PASS'} interact selftest: ${JS_DRIVEN.length - missed.length}/${JS_DRIVEN.length} JS-driven assertions failed without view.js`
       + `${missed.length ? ` (still passing: ${missed.join('; ')})` : ''}, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
-    return missed.length ? 1 : 0;
+    const fmissed = FOCUS_DRIVEN.filter((n) => r.results.find((x) => x.name === n)?.ok !== false);
+    console.log(`${fmissed.length ? 'FAIL' : 'PASS'} interact selftest (focus): ${FOCUS_DRIVEN.length - fmissed.length}/${FOCUS_DRIVEN.length} focus-indicator assertions failed with *:focus{outline:none!important} injected${fmissed.length ? ` (still passing: ${fmissed.join('; ')})` : ''}`);
+    return missed.length || fmissed.length ? 1 : 0;
   } finally {
     await browser.close();
   }

@@ -59,6 +59,8 @@ function parseArgs(argv) {
   return a;
 }
 
+// Max |top WP - top board| of a compared block (document coordinates), px.
+const TOP_TOLERANCE = 2;
 const pct = (r) => (r * 100).toFixed(3) + '%';
 
 async function settle(page) {
@@ -225,7 +227,7 @@ async function pass(browser, page, opts, refs, outDir, mutation = {}) {
   for (const width of WIDTHS) {
     const ctx = await browser.newContext({ ...CONTEXT, viewport: { width, height: HEIGHT } });
     const errors = [];
-    const W = { blocks: {}, overflow: null, errors, axe: [] };
+    const W = { blocks: {}, tops: {}, skippedTops: {}, overflow: null, errors, axe: [] };
     report.widths[width] = W;
     try {
       const wp = await open(ctx, WP + PAGES[page].url, { ...mutation, collect: errors });
@@ -235,6 +237,9 @@ async function pass(browser, page, opts, refs, outDir, mutation = {}) {
       fs.mkdirSync(dir, { recursive: true });
       for (const [board, file] of Object.entries(refs)) {
         const ref = await open(ctx, pathToFileURL(file).href);
+        // Document tops, taken before alignPhase adds its sub-pixel spacers to the reference.
+        const refTops = {};
+        for (const s of await slugs(ref)) refTops[s] = await topY(ref, s);
         for (const slug of await slugs(ref)) {
           refSlugs.add(slug);
           if (W.blocks[slug] || !wanted(slug)) continue;
@@ -258,6 +263,7 @@ async function pass(browser, page, opts, refs, outDir, mutation = {}) {
           const phase = await alignPhase(ref, wp, slug);
           const [r, w] = [await shot(ref, slug), await shot(wp, slug)];
           if (!r && !w) { W.blocks[slug] = { board, status: 'skip', note: 'hidden in both (not visible until opened)' }; continue; }
+          if (r && w) W.tops[slug] = { ref: refTops[slug], wp: (await topY(wp, slug)) - phase };
           if (!r || !w) {
             W.blocks[slug] = { board, status: 'FAIL', note: `visible only in ${r ? 'reference' : 'WordPress'}` };
             fail(`${width} ${slug}: visible only in ${r ? 'reference' : 'WordPress'}`);
@@ -274,6 +280,17 @@ async function pass(browser, page, opts, refs, outDir, mutation = {}) {
           if (!ok) fail(`${width} ${slug}: ratio ${pct(c.ratio)} > max ${pct(max)}`);
         }
         await ref.close();
+      }
+      // Block position: the per-block captures can't see space BETWEEN blocks (a 24 px flow gap), so the
+      // document top of each compared block must match the board's. Home only: the parts page has other content around.
+      if (page === 'home') {
+        for (const [slug, t] of Object.entries(W.tops)) {
+          t.delta = t.wp - t.ref;
+          if (Math.abs(t.delta) > TOP_TOLERANCE) fail(`${width} ${slug}: top ${t.wp.toFixed(1)} vs board ${t.ref.toFixed(1)} (Δ ${t.delta.toFixed(1)} px > ${TOP_TOLERANCE})`);
+        }
+        for (const [slug, b] of Object.entries(W.blocks)) {
+          if (!W.tops[slug] && b.board) W.skippedTops[slug] = b.status === 'SKIP' ? `skipped: ${b.note}` : b.status === 'skip' ? b.note : `${b.status}: ${b.note}`;
+        }
       }
       for (const slug of pending) {
         if (!refSlugs.has(slug) && wanted(slug)) fail(`${width} ${slug}: listed as pending but not in the reference board(s)`);
@@ -310,6 +327,18 @@ function printTable(report) {
   }
   const wd = rows[0].map((_, i) => Math.max(...rows.map((r) => r[i].length)));
   for (const r of rows) console.log(r.map((c, i) => c.padEnd(wd[i])).join('  ').trimEnd());
+  if (report.page === 'home') {
+    console.log(`block top (document y, WP vs board; FAIL when |Δ| > ${TOP_TOLERANCE} px). At 834 the board page is 858 px wide (flag 40, store-card overflow); tops are still comparable.`);
+    for (const width of WIDTHS) {
+      const W = report.widths[width];
+      const rows = [['block', 'board top', 'WP top', 'Δ', 'status']];
+      for (const [slug, t] of Object.entries(W.tops)) rows.push([slug, t.ref.toFixed(1), t.wp.toFixed(1), (t.delta >= 0 ? '+' : '') + t.delta.toFixed(1), Math.abs(t.delta) > TOP_TOLERANCE ? 'FAIL' : 'ok']);
+      const wd = rows[0].map((_, i) => Math.max(...rows.map((r) => r[i].length)));
+      console.log(`-- ${width}`);
+      for (const r of rows) console.log(r.map((c, i) => (i && i < 4 ? c.padStart(wd[i]) : c.padEnd(wd[i]))).join('  ').trimEnd());
+      for (const [slug, why] of Object.entries(W.skippedTops)) console.log(`   excluded ${slug}: ${why}`);
+    }
+  }
   for (const width of WIDTHS) {
     const W = report.widths[width];
     if (!W) continue;
@@ -339,13 +368,21 @@ async function selftest(browser, page, refs, t0) {
   const nC = WIDTHS.filter((w) => fb(c.widths[w]).status === 'FAIL' && fb(c.widths[w]).note === 'missing in WordPress').length;
   console.log(`selftest (c) footer removed from the WordPress DOM: "missing in WordPress" at ${nC}/${WIDTHS.length} widths (${at(c, (W) => `${fb(W).status} ${fb(W).note ?? ''}`.trim())})`);
 
+  // (d) block position: a 10px margin-top on one Home block moves it (and everything below) by 10 px. Home board, whatever --page says.
+  const hrefs = buildBoards(PAGES.home.boards);
+  const dcss = '[data-vl-block="newsletter"]{margin-top:10px}';
+  const d = await pass(browser, 'home', { block: 'newsletter' }, hrefs, path.join(outDir, 'position'), { mutateCss: dcss });
+  const nD = WIDTHS.filter((w) => Math.abs(d.widths[w].tops.newsletter?.delta ?? 0) > TOP_TOLERANCE && d.failures.some((f) => f.startsWith(`${w} newsletter: top`))).length;
+  console.log(`selftest (d) addStyleTag "${dcss}": block-position FAIL at ${nD}/${WIDTHS.length} widths (${at(d, (W) => `Δ ${W.tops.newsletter?.delta?.toFixed(1)}`)})`);
+
   const okA = nA === WIDTHS.length && a.failures.length > 0;
   const okB = nB === WIDTHS.length && b.failures.length > 0;
   const okC = nC === WIDTHS.length && c.failures.length > 0;
-  fs.writeFileSync(path.join(outDir, 'report.json'), JSON.stringify({ css: a, overflow: b, missing: c }, null, 2));
+  const okD = nD === WIDTHS.length;
+  fs.writeFileSync(path.join(outDir, 'report.json'), JSON.stringify({ css: a, overflow: b, missing: c, position: d }, null, 2));
   const word = (ok) => (ok ? 'detected' : 'NOT detected');
-  console.log(`${okA && okB && okC ? 'PASS' : 'FAIL'} selftest: CSS mutation ${word(okA)}, overflow mutation ${word(okB)}, missing block ${word(okC)}, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
-  return okA && okB && okC;
+  console.log(`${okA && okB && okC && okD ? 'PASS' : 'FAIL'} selftest: CSS mutation ${word(okA)}, overflow mutation ${word(okB)}, missing block ${word(okC)}, block-position mutation ${word(okD)}, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+  return okA && okB && okC && okD;
 }
 
 async function main() {
