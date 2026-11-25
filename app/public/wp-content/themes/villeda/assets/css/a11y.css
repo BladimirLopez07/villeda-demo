@@ -106,3 +106,9 @@ a.vl-sr:focus-visible {
 @media (max-width: 640px) {
   html:has(.vl-dock__bar) { scroll-padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
 }
+
+/* Flag 29: in the block editor canvas (.editor-styles-wrapper) the server-rendered preview re-renders on every edit, which
+   replayed the entrance animations (title lines caught mid-rise) and left scroll-driven reveals half faded. Entrance and
+   reveal animations are off there; ambient motion (watch hands, halo, orbit) keeps running. Front end unchanged.
+   TODO: move into an editor stylesheet when the design CSS gets one. */
+.editor-styles-wrapper :is(.vl-split > span, .vl-fade-in, .vl-reveal, .vl-stagger > *, .vl-hero__watch) { animation: none; }

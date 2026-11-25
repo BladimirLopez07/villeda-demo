@@ -199,6 +199,16 @@ async function main() {
     // the preview is the server render
     await page.waitForFunction(() => document.querySelector('iframe[name="editor-canvas"]')?.contentDocument?.querySelector('[data-vl-block="hero-editorial"]'), null, { timeout: 30000 });
     check('editor preview is the server-rendered hero', true, 'data-vl-block in the canvas');
+    // Flag 29: the preview re-renders on every edit, so entrance/reveal animations must not run in the editor canvas
+    // (the title lines were caught mid-animation). Ambient motion (watch hands, halo, orbit) may keep running.
+    const motion = await page.evaluate(() => {
+      const doc = document.querySelector('iframe[name="editor-canvas"]').contentDocument;
+      const sel = '[data-vl-block] .vl-split > span, [data-vl-block] .vl-fade-in, [data-vl-block] .vl-reveal, [data-vl-block] .vl-stagger > *, [data-vl-block] .vl-hero__watch';
+      const els = [...doc.querySelectorAll(sel)], win = doc.defaultView;
+      const moving = els.filter((e) => e.getAnimations().length > 0 || win.getComputedStyle(e).animationName !== 'none');
+      return { n: els.length, moving: moving.map((e) => (e.className.baseVal ?? e.className) || e.tagName).slice(0, 6) };
+    });
+    check('no entrance animation runs in the editor canvas', motion.n > 0 && motion.moving.length === 0, `${motion.n} elements, ${motion.moving.length ? 'animated: ' + motion.moving.join(', ') : 'none animated'}`);
     await page.screenshot({ path: path.join(OUT, 'sidebar-hero.png') });
 
     // --- change the eyebrow, save, front end ---------------------------------------------------------------------
