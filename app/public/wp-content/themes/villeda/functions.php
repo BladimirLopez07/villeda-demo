@@ -274,3 +274,23 @@ function villeda_drop_woocommerce_assets() {
 	}
 	remove_action( 'wp_footer', 'wc_no_js' );
 }
+
+// WooCommerce has no es_GT translation on wordpress.org; on an es_GT site load its es_MX pack (the closest Latin American
+// variant, installed with `bin/wp language plugin install woocommerce es_MX`; flag 30). Loaded at init 0, before WooCommerce
+// registers its labels (init 5), so its labels come out in Spanish. Core keeps es_GT.
+add_action( 'init', 'villeda_load_woocommerce_es_mx', 0 );
+
+/**
+ * Load WooCommerce's es_MX translation when the locale is es_GT and no es_GT file exists.
+ */
+function villeda_load_woocommerce_es_mx() {
+	// No is_textdomain_loaded() guard: WooCommerce loads its domain before the theme (plugins_loaded), finds no es_GT
+	// file and still counts as loaded. load_textdomain() merges the es_MX strings into it.
+	if ( 'es_GT' !== determine_locale() ) {
+		return;
+	}
+	$dir = WP_LANG_DIR . '/plugins/';
+	if ( ! file_exists( $dir . 'woocommerce-es_GT.mo' ) && file_exists( $dir . 'woocommerce-es_MX.mo' ) ) {
+		load_textdomain( 'woocommerce', $dir . 'woocommerce-es_MX.mo', 'es_GT' ); // registered under the site locale, where lookups happen
+	}
+}
