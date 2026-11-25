@@ -1,0 +1,13 @@
+/* estados — ported from css/vl.css + css/vl-pages.css by tests/lib/css_split.py */
+
+/* ---------- 10. MOVIMIENTO ---------- */
+@keyframes vl-shimmer { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+
+/* Revelado al hacer scroll — rango "entry": termina cuando el elemento acaba de entrar (no depende de la altura del viewport). CSS scroll-driven; GSAP ScrollTrigger como respaldo en producción */
+.vl-skeleton { background: linear-gradient(100deg, var(--wp--preset--color--sand) 30%, var(--wp--preset--color--ivory) 50%, var(--wp--preset--color--sand) 70%) 0 0 / 200% 100%; animation: vl-shimmer 1.6s linear infinite; }
+
+/* ---------- Estados globales ---------- */
+.vl-state { display: grid; justify-items: center; text-align: center; gap: 1.5rem; padding: var(--wp--preset--spacing--70) 1.5rem; }
+.vl-state__num { font-family: var(--wp--preset--font-family--cormorant); font-size: clamp(6rem, 3rem + 10vw, 12rem); line-height: .85; font-weight: 400; background: linear-gradient(160deg, #E9BF98, #8A6544); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.vl-state-panel { border: 1px solid var(--vl-line-light); background: var(--wp--preset--color--ivory); }
+.vl-state-label { display: inline-block; margin-bottom: 1rem; }

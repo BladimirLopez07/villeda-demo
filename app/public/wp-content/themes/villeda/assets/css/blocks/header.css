@@ -1,0 +1,53 @@
+/* header — ported from css/vl.css + css/vl-pages.css by tests/lib/css_split.py */
+
+/* ---------- 8. HEADER ---------- */
+.vl-header { position: sticky; top: 0; z-index: 50; margin-bottom: -88px; color: var(--wp--preset--color--ivory); transition: background var(--wp--custom--duration--slow) var(--wp--custom--ease--out), box-shadow var(--wp--custom--duration--slow); }
+.vl-header.is-solid { background: var(--wp--preset--color--carbon); box-shadow: 0 1px 0 var(--vl-line-dark); }
+.vl-header__bar { height: 88px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 2rem; }
+.vl-header__logo img { height: 46px; width: auto; }
+.vl-header__nav { display: flex; gap: clamp(1.25rem, 2.2vw, 2.5rem); }
+.vl-header__navlink {
+  position: relative; display: inline-flex; align-items: center; min-height: 44px; background: none; border: 0; padding: 0;
+  font-family: var(--wp--preset--font-family--cormorant); font-size: 1rem; font-weight: 600; letter-spacing: .2em; text-transform: uppercase;
+}
+.vl-header__navlink::after { content: ""; position: absolute; left: 0; right: 0; bottom: 8px; height: 1px; background: var(--wp--preset--color--champagne); transform: scaleX(0); transform-origin: right; transition: transform var(--wp--custom--duration--base) var(--wp--custom--ease--lux); }
+.vl-header__navlink:hover::after, .vl-header__item:focus-within .vl-header__navlink::after, .vl-header__item:hover .vl-header__navlink::after { transform: scaleX(1); transform-origin: left; }
+.vl-header__tools { display: flex; align-items: center; justify-content: flex-end; gap: .25rem; }
+.vl-header__cta { margin-left: 1rem; }
+.vl-header__burger { display: none; }
+
+/* Mega menú */
+.vl-header__item:hover .vl-mega, .vl-header__item:focus-within .vl-mega { clip-path: inset(0 0 0 0); opacity: 1; visibility: visible; transition-delay: 0s; }
+
+/* Menú móvil a pantalla completa */
+.vl-mobile-menu { position: fixed; inset: 0; z-index: 80; background: var(--wp--preset--color--carbon); color: var(--wp--preset--color--ivory); padding: 1rem var(--wp--custom--layout--gutter) 2rem; overflow: auto; animation: vl-menu-in 700ms var(--wp--custom--ease--lux) both; }
+.vl-mobile-menu__top { display: flex; justify-content: space-between; align-items: center; height: 64px; }
+.vl-mobile-menu__item { border-bottom: 1px solid var(--vl-line-dark); }
+.vl-mobile-menu__item summary { list-style: none; display: flex; justify-content: space-between; align-items: center; min-height: 64px; cursor: pointer; font-family: var(--wp--preset--font-family--cormorant); font-size: 1.75rem; }
+.vl-mobile-menu__item summary::-webkit-details-marker { display: none; }
+.vl-mobile-menu__item summary svg { transition: transform var(--wp--custom--duration--base) var(--wp--custom--ease--out); }
+.vl-mobile-menu__item[open] summary svg { transform: rotate(45deg); }
+.vl-mobile-menu__sub { display: grid; gap: .1rem; padding-bottom: 1.25rem; }
+.vl-mobile-menu__sub a { min-height: 44px; display: flex; align-items: center; color: color-mix(in srgb, var(--wp--preset--color--ivory) 80%, transparent); }
+
+/* ---------- 10. MOVIMIENTO ---------- */
+@keyframes vl-menu-in { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+
+/* ---------- 11. RESPONSIVE (container queries sobre .vl-site) ---------- */
+@container site (max-width: 1080px) {
+  .vl-header__nav, .vl-header__cta, .vl-header__tools .vl-hide-sm { display: none; }
+  .vl-header__burger { display: inline-grid; }
+  .vl-header__bar { grid-template-columns: auto 1fr auto; height: 72px; gap: .5rem; }
+  .vl-header { margin-bottom: -72px; }
+  .vl-header__logo { justify-self: center; }
+  .vl-header__logo img { height: 36px; }
+}
+
+/* =====================================================================
+   Joyerías Villeda — vl-pages.css  (secciones de páginas internas · v1)
+   Depende de vl.css (tokens + componentes base). Cada bloque = un futuro bloque de Gutenberg.
+   ===================================================================== */
+
+/* ---------- Header sólido para páginas internas ---------- */
+.vl-header--static { position: relative; margin-bottom: 0 !important; background: var(--wp--preset--color--carbon); box-shadow: 0 1px 0 var(--vl-line-dark); }
+.vl-header__navlink[aria-current="page"]::after { transform: scaleX(1); }

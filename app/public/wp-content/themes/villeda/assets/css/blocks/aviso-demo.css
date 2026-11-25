@@ -1,0 +1,4 @@
+/* aviso-demo — ported from css/vl.css + css/vl-pages.css by tests/lib/css_split.py */
+
+/* ---------- Estados globales ---------- */
+.vl-demo-bar { display: flex; justify-content: center; align-items: center; gap: 1rem; flex-wrap: wrap; min-height: 44px; padding: .5rem 1rem; background: var(--wp--preset--color--champagne); color: var(--wp--preset--color--carbon); font-size: .8125rem; text-align: center; }

@@ -1,0 +1,35 @@
+/* tarjeta-producto — ported from css/vl.css + css/vl-pages.css by tests/lib/css_split.py */
+
+/* ---------- 7. TARJETA DE PRODUCTO (estructura WooCommerce) ---------- */
+.vl-product-card { container: card / inline-size; position: relative; display: flex; flex-direction: column; }
+.vl-product-card__media {
+  position: relative; aspect-ratio: 1 / 1; overflow: hidden; background: var(--wp--preset--color--sand);
+}
+.vl-product-card__media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform var(--wp--custom--duration--lux) var(--wp--custom--ease--out), opacity var(--wp--custom--duration--slow) var(--wp--custom--ease--out); }
+.vl-product-card__img--alt { opacity: 0; transform: scale(1.08) rotate(-4deg); }
+.vl-product-card:hover .vl-product-card__img--main { opacity: 0; transform: scale(1.06); }
+.vl-product-card:hover .vl-product-card__img--alt { opacity: 1; transform: scale(1.12) rotate(-4deg); }
+.vl-product-card__badges { position: absolute; top: 12px; left: 12px; display: flex; gap: 6px; flex-wrap: wrap; z-index: 2; }
+.vl-product-card__wish { position: absolute; top: 4px; right: 4px; z-index: 2; color: var(--wp--preset--color--carbon); }
+.vl-product-card__wish svg { transition: transform var(--wp--custom--duration--base) var(--wp--custom--ease--out), fill var(--wp--custom--duration--fast); }
+.vl-product-card__wish[aria-pressed="true"] svg { fill: var(--wp--preset--color--gold-deep); stroke: var(--wp--preset--color--gold-deep); animation: vl-pop 500ms var(--wp--custom--ease--out); }
+.vl-product-card__quick {
+  position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 2;
+  min-height: 44px; border: 0; background: color-mix(in srgb, var(--wp--preset--color--ivory) 92%, transparent); backdrop-filter: blur(6px);
+  font-family: var(--wp--preset--font-family--jost); font-size: .75rem; letter-spacing: .18em; text-transform: uppercase;
+  opacity: 0; transform: translateY(10px); transition: opacity var(--wp--custom--duration--base) var(--wp--custom--ease--out), transform var(--wp--custom--duration--base) var(--wp--custom--ease--out);
+}
+.vl-product-card:hover .vl-product-card__quick, .vl-product-card:focus-within .vl-product-card__quick { opacity: 1; transform: none; }
+.vl-product-card__body { display: grid; gap: .3rem; padding-top: 1.1rem; }
+.vl-product-card__brand { font-family: var(--wp--preset--font-family--jost); font-size: .6875rem; letter-spacing: .24em; text-transform: uppercase; color: var(--wp--preset--color--gold-deep); }
+.vl-product-card__title, .vl-product-card .woocommerce-loop-product__title { font-family: var(--wp--preset--font-family--cormorant); font-size: 1.375rem; font-weight: 500; line-height: 1.2; }
+.vl-product-card__ref { font-size: .75rem; color: var(--wp--preset--color--stone); letter-spacing: .04em; }
+.vl-product-card .price { margin-top: .35rem; font-size: .9375rem; }
+.vl-product-card__actions { display: none; }
+@container card (min-width: 300px) { .vl-product-card__title { font-size: 1.5rem; } }
+
+/* ---------- Tabs y grid de productos (compartidos) ---------- */
+.vl-product-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2.5rem 1.5rem; }
+.vl-product-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.vl-product-grid > li { animation: vl-fade-up 900ms var(--wp--custom--ease--out) both; }
+.vl-product-card__ctas { display: flex; gap: .5rem; margin-top: .75rem; flex-wrap: wrap; }

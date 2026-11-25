@@ -1,0 +1,15 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "villeda/footer",
+	"title": "Pie de página Villeda",
+	"category": "theme",
+	"description": "Pie de página del sitio: contacto, redes sociales, enlaces y aviso legal.",
+	"textdomain": "villeda",
+	"supports": {
+		"html": false,
+		"multiple": false,
+		"autoRegister": true
+	},
+	"render": "file:./render.php"
+}

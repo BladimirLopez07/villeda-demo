@@ -1,0 +1,67 @@
+/* chatbot — ported from css/vl.css + css/vl-pages.css by tests/lib/css_split.py */
+
+/* Barra inferior móvil + chatbot flotante */
+.vl-chat-bubble {
+  position: absolute; right: 28px; bottom: 28px; width: 64px; height: 64px; border-radius: 50%; border: 1px solid var(--vl-line-dark);
+  background: var(--wp--preset--color--carbon); color: var(--wp--preset--color--champagne); display: grid; place-items: center;
+  box-shadow: var(--wp--custom--shadow--lift); animation: vl-breathe 4.5s var(--wp--custom--ease--in-out) infinite;
+}
+.vl-chat-bubble::after { content: ""; position: absolute; inset: -1px; border-radius: 50%; border: 1px solid var(--wp--preset--color--champagne); animation: vl-ring 4.5s var(--wp--custom--ease--out) infinite; }
+.vl-chat-bubble svg { width: 26px; height: 26px; }
+.vl-chat-hint { position: absolute; right: 104px; bottom: 40px; white-space: nowrap; background: var(--wp--preset--color--ivory); color: var(--wp--preset--color--ink); padding: .6rem 1rem; font-size: .875rem; box-shadow: var(--wp--custom--shadow--soft); animation: vl-hint 9s var(--wp--custom--ease--out) 2s infinite both; }
+
+/* ---------- 10. MOVIMIENTO ---------- */
+@keyframes vl-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+@keyframes vl-ring { 0% { transform: scale(1); opacity: .8; } 70%, 100% { transform: scale(1.6); opacity: 0; } }
+@keyframes vl-hint { 0%, 6% { opacity: 0; transform: translateX(10px); } 10%, 55% { opacity: 1; transform: none; } 62%, 100% { opacity: 0; transform: translateX(10px); } }
+
+/* ---------- 11. RESPONSIVE (container queries sobre .vl-site) ---------- */
+@container site (max-width: 640px) {
+  .vl-chat-bubble { right: 16px; bottom: 88px; width: 56px; height: 56px; }
+  .vl-chat-hint { display: none; }
+}
+
+/* ---------- Chatbot ---------- */
+.vl-chat { width: 380px; height: 640px; display: grid; grid-template-rows: auto 1fr auto; background: var(--wp--preset--color--ivory); box-shadow: var(--wp--custom--shadow--lift); border: 1px solid var(--vl-line-light); overflow: hidden; }
+.vl-chat--full { width: 100%; height: 100%; border: 0; box-shadow: none; }
+.vl-chat__head { display: flex; align-items: center; gap: .9rem; padding: 1rem 1.1rem; background: var(--wp--preset--color--carbon); color: var(--wp--preset--color--ivory); }
+.vl-chat__avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--wp--preset--color--champagne); color: var(--wp--preset--color--champagne); font-family: var(--wp--preset--font-family--cormorant); font-size: 1.25rem; flex: none; }
+.vl-chat__title { display: grid; line-height: 1.25; flex: 1; }
+.vl-chat__title b { font-family: var(--wp--preset--font-family--cormorant); font-size: 1.15rem; font-weight: 600; }
+.vl-chat__title small { font-size: .75rem; color: color-mix(in srgb, var(--wp--preset--color--ivory) 72%, transparent); display: inline-flex; gap: .4rem; align-items: center; }
+.vl-chat__title small::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #7FB58F; }
+.vl-chat__body { overflow: auto; padding: 1.1rem; display: grid; gap: .75rem; align-content: start; }
+.vl-chat__msg { max-width: 86%; padding: .75rem .95rem; font-size: .9rem; line-height: 1.5; animation: vl-fade-up 500ms var(--wp--custom--ease--out) both; }
+.vl-chat__msg--bot { background: var(--wp--preset--color--white); border: 1px solid var(--vl-line-light); justify-self: start; }
+.vl-chat__msg--user { background: var(--wp--preset--color--carbon); color: var(--wp--preset--color--ivory); justify-self: end; }
+.vl-chat__quick { display: flex; flex-wrap: wrap; gap: .4rem; animation: vl-fade-up 500ms var(--wp--custom--ease--out) 200ms both; }
+.vl-chat__quick .vl-chip { min-height: 38px; font-size: .8125rem; background: var(--wp--preset--color--white); }
+.vl-chat__label { font-family: var(--wp--preset--font-family--jost); font-size: .625rem; letter-spacing: .2em; text-transform: uppercase; color: var(--wp--preset--color--stone); }
+.vl-chat__typing { display: inline-flex; gap: 4px; padding: .85rem 1rem; background: var(--wp--preset--color--white); border: 1px solid var(--vl-line-light); justify-self: start; }
+.vl-chat__typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--wp--preset--color--stone); animation: vl-typing 1.2s infinite var(--wp--custom--ease--in-out); }
+.vl-chat__typing i:nth-child(2) { animation-delay: .15s; }
+.vl-chat__typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes vl-typing { 0%, 60%, 100% { transform: translateY(0); opacity: .45; } 30% { transform: translateY(-4px); opacity: 1; } }
+.vl-chat__cards { display: grid; grid-auto-flow: column; grid-auto-columns: 210px; gap: .6rem; overflow-x: auto; padding-bottom: .25rem; animation: vl-fade-up 500ms var(--wp--custom--ease--out) both; }
+.vl-chat-card { background: var(--wp--preset--color--white); border: 1px solid var(--vl-line-light); display: grid; }
+.vl-chat-card__img { aspect-ratio: 4 / 3; overflow: hidden; background: var(--wp--preset--color--sand); }
+.vl-chat-card__img img { width: 100%; height: 100%; object-fit: cover; }
+.vl-chat-card__body { padding: .75rem; display: grid; gap: .2rem; }
+.vl-chat-card__body b { font-family: var(--wp--preset--font-family--cormorant); font-size: 1.05rem; font-weight: 600; line-height: 1.2; }
+.vl-chat-card__actions { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--vl-line-light); }
+.vl-chat-card__actions a { min-height: 40px; display: grid; place-items: center; font-family: var(--wp--preset--font-family--jost); font-size: .625rem; letter-spacing: .14em; text-transform: uppercase; }
+.vl-chat-card__actions a + a { border-left: 1px solid var(--vl-line-light); }
+.vl-chat-card__actions a:first-child { grid-column: 1 / -1; border-bottom: 1px solid var(--vl-line-light); color: var(--wp--preset--color--gold-deep); }
+.vl-chat__foot { display: flex; gap: .5rem; align-items: center; padding: .75rem; border-top: 1px solid var(--vl-line-light); background: var(--wp--preset--color--white); }
+.vl-chat__foot input { flex: 1; min-width: 0; min-height: 44px; border: 0; outline: none; font: inherit; font-size: .9375rem; background: transparent; }
+.vl-chat__send { width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--wp--preset--color--gold-deep); color: var(--wp--preset--color--white); display: grid; place-items: center; }
+.vl-chat__send svg { width: 18px; height: 18px; }
+.vl-chat__slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; animation: vl-fade-up 500ms var(--wp--custom--ease--out) both; }
+.vl-chat__slots button { min-height: 40px; border: 1px solid var(--vl-line-light); background: var(--wp--preset--color--white); font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.vl-chat__slots button[aria-pressed="true"] { background: var(--wp--preset--color--carbon); color: var(--wp--preset--color--ivory); }
+.vl-chat__handoff { display: grid; gap: .75rem; padding: 1rem; background: var(--vl-gold-tint); border: 1px solid color-mix(in srgb, var(--wp--preset--color--gold) 40%, transparent); animation: vl-fade-up 500ms var(--wp--custom--ease--out) both; }
+
+/* ---------- Responsive (container queries) ---------- */
+@container site (max-width: 640px) {
+  .vl-chat { width: 100%; }
+}

@@ -1,0 +1,19 @@
+/* hero-pagina — ported from css/vl.css + css/vl-pages.css by tests/lib/css_split.py */
+
+/* ---------- 10. MOVIMIENTO ---------- */
+@keyframes vl-slow-zoom { from { transform: scale(1.06) translateY(10px); } to { transform: scale(1) translateY(0); } }
+
+/* ---------- Breadcrumb + hero de página ---------- */
+.vl-page-hero { padding-block: var(--wp--preset--spacing--60) var(--wp--preset--spacing--60); background: var(--wp--preset--color--carbon); color: var(--wp--preset--color--ivory); position: relative; overflow: hidden; }
+.vl-page-hero__inner { display: grid; gap: 1.5rem; justify-items: start; }
+.vl-page-hero--light { background: var(--wp--preset--color--sand); color: var(--wp--preset--color--ink); }
+.vl-page-hero--split .vl-page-hero__inner { grid-template-columns: 1.05fr .95fr; align-items: center; gap: clamp(2rem, 5vw, 6rem); justify-items: stretch; }
+.vl-page-hero__media { position: relative; aspect-ratio: 4 / 5; overflow: hidden; }
+.vl-page-hero__media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: vl-slow-zoom 2.6s var(--wp--custom--ease--out) both; }
+.vl-page-hero__frame { position: absolute; inset: 16px; border: 1px solid var(--vl-line-dark); pointer-events: none; }
+.vl-page-hero__copy { display: grid; gap: 1.5rem; justify-items: start; }
+
+/* ---------- Responsive (container queries) ---------- */
+@container site (max-width: 1080px) {
+  .vl-page-hero--split .vl-page-hero__inner { grid-template-columns: 1fr; }
+}

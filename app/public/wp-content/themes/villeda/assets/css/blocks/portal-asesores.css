@@ -1,0 +1,73 @@
+/* portal-asesores — ported from css/vl.css + css/vl-pages.css by tests/lib/css_split.py */
+
+/* ---------- Portal de asesores (citas por tienda) ---------- */
+.vl-staff { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100%; background: #F3EEE7; }
+.vl-staff__side { background: var(--wp--preset--color--carbon); color: var(--wp--preset--color--ivory); padding: 1.5rem 1rem; display: grid; grid-template-rows: auto 1fr auto; gap: 2rem; }
+.vl-staff__nav { display: grid; gap: .25rem; align-content: start; }
+.vl-staff__nav a, .vl-staff__nav button { display: flex; align-items: center; gap: .75rem; min-height: 44px; padding: 0 .9rem; border: 0; background: none; color: color-mix(in srgb, var(--wp--preset--color--ivory) 78%, transparent); font-size: .9375rem; text-align: left; border-radius: 2px; }
+.vl-staff__nav svg { width: 18px; height: 18px; }
+.vl-staff__nav .is-active { background: color-mix(in srgb, var(--wp--preset--color--champagne) 14%, transparent); color: var(--wp--preset--color--champagne); }
+.vl-staff__nav .vl-count { position: static; margin-left: auto; }
+.vl-staff__main { padding: 2rem clamp(1.25rem, 3vw, 2.5rem); display: grid; gap: 1.75rem; align-content: start; min-width: 0; }
+.vl-staff__top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; }
+.vl-staff__kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .75rem; }
+.vl-kpi { background: var(--wp--preset--color--white); border: 1px solid var(--vl-line-light); padding: 1.1rem 1.25rem; display: grid; gap: .3rem; }
+.vl-kpi b { font-family: var(--wp--preset--font-family--cormorant); font-size: 2.25rem; font-weight: 500; line-height: 1; font-variant-numeric: tabular-nums; }
+.vl-kpi small { font-size: .8125rem; color: var(--wp--preset--color--stone); }
+.vl-staff__grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 1.25rem; align-items: start; }
+.vl-panel { background: var(--wp--preset--color--white); border: 1px solid var(--vl-line-light); }
+.vl-panel__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; padding: 1rem 1.25rem; border-bottom: 1px solid var(--vl-line-light); }
+.vl-agenda { display: grid; }
+.vl-agenda__row { display: grid; grid-template-columns: 72px minmax(0, 1fr); border-bottom: 1px solid var(--vl-line-light); min-height: 64px; }
+.vl-agenda__hour { padding: .9rem 1rem; font-size: .8125rem; color: var(--wp--preset--color--stone); font-variant-numeric: tabular-nums; border-right: 1px solid var(--vl-line-light); }
+.vl-agenda__slot { padding: .5rem; display: grid; gap: .5rem; }
+.vl-appt { display: grid; grid-template-columns: 4px minmax(0, 1fr) auto; gap: .9rem; align-items: center; width: 100%; text-align: left; padding: .75rem .9rem .75rem 0; border: 1px solid var(--vl-line-light); background: var(--wp--preset--color--ivory); cursor: pointer; transition: border-color var(--wp--custom--duration--fast), box-shadow var(--wp--custom--duration--fast); }
+.vl-appt:hover { border-color: var(--wp--preset--color--sand-dark); }
+.vl-appt[aria-pressed="true"] { border-color: var(--wp--preset--color--gold-deep); box-shadow: inset 0 0 0 1px var(--wp--preset--color--gold-deep); background: var(--vl-gold-tint); }
+.vl-appt__bar { align-self: stretch; background: var(--_c, var(--wp--preset--color--sand-dark)); }
+.vl-appt__who { display: grid; gap: .1rem; min-width: 0; }
+.vl-appt__who b { font-weight: 600; }
+.vl-appt__who span { font-size: .8125rem; color: var(--wp--preset--color--stone); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vl-status { display: inline-flex; align-items: center; gap: .4rem; height: 26px; padding: 0 .6rem; font-size: .75rem; font-weight: 600; border-radius: 999px; background: var(--_bg); color: var(--_fg); white-space: nowrap; }
+.vl-status--pendiente { --_bg: #F4E6CF; --_fg: #6E4A12; }
+.vl-status--confirmada { --_bg: #E3ECE5; --_fg: #2F5A3C; }
+.vl-status--llego { --_bg: #E2E8F1; --_fg: #2E4A73; }
+.vl-status--compro { --_bg: #302E29; --_fg: #E9BF98; }
+.vl-status--noasistio { --_bg: #F1E1DD; --_fg: #8A3A2B; }
+.vl-detail { position: sticky; top: 16px; display: grid; gap: 1.25rem; padding: 1.5rem; }
+.vl-detail dl { display: grid; gap: .8rem; margin: 0; }
+.vl-detail dl div { display: grid; grid-template-columns: 110px 1fr; gap: .75rem; font-size: .9375rem; }
+.vl-detail dt { color: var(--wp--preset--color--stone); font-size: .8125rem; }
+.vl-detail dd { margin: 0; }
+.vl-detail__product { display: grid; grid-template-columns: 64px 1fr; gap: .9rem; align-items: center; padding: .75rem; border: 1px solid var(--vl-line-light); background: var(--wp--preset--color--ivory); }
+.vl-detail__product img { width: 64px; height: 64px; object-fit: cover; }
+.vl-detail__actions { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.vl-detail__actions .vl-btn { padding: 0 .75rem; letter-spacing: .12em; }
+.vl-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.vl-week__day { border-right: 1px solid var(--vl-line-light); min-height: 340px; display: grid; align-content: start; gap: .4rem; padding: .6rem; }
+.vl-week__day:last-child { border-right: 0; }
+.vl-week__day.is-today { background: var(--vl-gold-tint); }
+.vl-week__label { font-family: var(--wp--preset--font-family--jost); font-size: .6875rem; letter-spacing: .18em; text-transform: uppercase; color: var(--wp--preset--color--stone); padding-bottom: .4rem; }
+.vl-week__label b { display: block; font-family: var(--wp--preset--font-family--cormorant); font-size: 1.6rem; letter-spacing: 0; color: var(--wp--preset--color--ink); font-weight: 500; }
+.vl-week__item { font-size: .75rem; padding: .35rem .45rem; background: var(--wp--preset--color--ivory); border-left: 3px solid var(--_c, var(--wp--preset--color--sand-dark)); line-height: 1.3; }
+.vl-prep li { display: grid; grid-template-columns: 48px 1fr auto; gap: .75rem; align-items: center; padding: .75rem 1.25rem; border-top: 1px solid var(--vl-line-light); font-size: .875rem; }
+.vl-prep img { width: 48px; height: 48px; object-fit: cover; }
+.vl-leads li { display: grid; gap: .25rem; padding: .9rem 1.25rem; border-top: 1px solid var(--vl-line-light); font-size: .875rem; }
+.vl-leads li b { font-weight: 600; }
+@container site (max-width: 1080px) {
+  .vl-staff { grid-template-columns: 1fr; }
+  .vl-staff__side { grid-template-rows: auto; padding: .75rem 1rem; gap: .75rem; }
+  .vl-staff__nav { grid-auto-flow: column; overflow-x: auto; }
+  .vl-staff__nav a, .vl-staff__nav button { white-space: nowrap; }
+  .vl-staff__side > :last-child { display: none; }
+  .vl-staff__kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .vl-staff__grid { grid-template-columns: 1fr; }
+  .vl-detail { position: static; }
+  .vl-week { grid-template-columns: repeat(7, 140px); overflow-x: auto; }
+}
+@container site (max-width: 640px) {
+  .vl-staff__kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vl-agenda__row { grid-template-columns: 56px minmax(0, 1fr); }
+  .vl-appt { grid-template-columns: 4px minmax(0, 1fr); }
+  .vl-appt > .vl-status { grid-column: 2; justify-self: start; }
+}

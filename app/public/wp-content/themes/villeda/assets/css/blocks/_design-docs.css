@@ -1,0 +1,4 @@
+/* _design-docs — ported from css/vl.css + css/vl-pages.css by tests/lib/css_split.py */
+
+/* ---------- Inventario ---------- */
+.vl-inv td code { font-family: ui-monospace, Menlo, monospace; font-size: .75rem; background: var(--vl-gold-tint); padding: .1rem .35rem; }

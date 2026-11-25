@@ -1,0 +1,37 @@
+/* a11y — HAND-WRITTEN, not from the design CSS (css/vl.css / css/vl-pages.css).
+ *
+ * Why: the design's skip link (<a class="vl-sr" href="#contenido">, printed by the header block)
+ * stays 1x1 px and clipped even when focused, which fails WCAG 2.4.7 (Focus Visible) and the
+ * "visible focus" rule in HANDOFF §4.
+ * This rule resets exactly what .vl-sr sets in base.css (position, width, height, overflow,
+ * clip-path, white-space) while the link has keyboard focus.
+ *
+ * TODO: move this rule into the design CSS source (css/vl.css) and delete this file.
+ * Not scanned by tests/lib/css_split.py (it only checks base.css + blocks/*.css).
+ */
+a.vl-sr:focus-visible {
+  position: fixed;
+  top: .5rem;
+  left: .5rem;
+  z-index: 1000;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+  white-space: nowrap;
+  padding: .75rem 1rem;
+  background: var(--wp--preset--color--ivory);
+  color: var(--wp--preset--color--ink);
+  outline: 2px solid var(--wp--preset--color--gold-deep);
+  outline-offset: 2px;
+}
+
+/* Mega-menu contrast — owner decision 2026-11-23.
+ * The ivory mega panel sits inside the dark header (.vl-on-dark), so base.css gives its column
+ * titles (.vl-eyebrow.vl-mega__title) and focus rings champagne #E9BF98: 1.58:1 on ivory, failing WCAG 1.4.3 / 1.4.11.
+ * Use gold-deep #8A6544 for them instead (4.85:1 on ivory). Only the titles: the feature-card captions
+ * (.vl-mega__feature .vl-eyebrow) sit on carbon and stay champagne (gold-deep there would be 2.60:1).
+ * TODO: move into the design CSS source (css/vl.css) with the rule above.
+ */
+.vl-on-dark .vl-mega .vl-mega__title { color: var(--wp--preset--color--gold-deep); }
+.vl-on-dark .vl-mega :where(a, button, input, select, summary):focus-visible { outline-color: var(--wp--preset--color--gold-deep); }

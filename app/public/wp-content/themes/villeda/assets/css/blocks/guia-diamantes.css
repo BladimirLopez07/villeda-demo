@@ -1,0 +1,6 @@
+/* guia-diamantes — ported from css/vl.css + css/vl-pages.css by tests/lib/css_split.py */
+
+/* Línea de tiempo (scroll horizontal; GSAP pin + contador de años en producción) */
+.vl-guide { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem; }
+.vl-guide__item { display: grid; gap: .75rem; padding: 2rem 1.75rem; border: 1px solid var(--vl-line-dark); }
+.vl-guide__item b { font-family: var(--wp--preset--font-family--cormorant); font-size: 3rem; line-height: 1; font-weight: 400; color: var(--wp--preset--color--champagne); }

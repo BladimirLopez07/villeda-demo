@@ -1,0 +1,94 @@
+<?php
+/**
+ * Villeda theme functions.
+ *
+ * @package villeda
+ */
+
+add_action(
+	'after_setup_theme',
+	function () {
+		add_theme_support( 'editor-styles' );
+	}
+);
+
+add_action( 'init', 'villeda_register_styles', 9 );
+
+/**
+ * Register the global stylesheets in every context (front end, editor, REST), so block styles
+ * that depend on `villeda-base` can always resolve it.
+ */
+function villeda_register_styles() {
+	$ver = wp_get_theme()->get( 'Version' );
+	wp_register_style( 'villeda-base', get_theme_file_uri( 'assets/css/base.css' ), array(), $ver );
+	// Hand-written accessibility additions (not from the design CSS); see the file header.
+	wp_register_style( 'villeda-a11y', get_theme_file_uri( 'assets/css/a11y.css' ), array( 'villeda-base' ), $ver );
+}
+
+add_action( 'wp_enqueue_scripts', 'villeda_enqueue_assets' );
+
+/**
+ * Enqueue the base stylesheet (and the a11y additions after it) on the front end.
+ */
+function villeda_enqueue_assets() {
+	wp_enqueue_style( 'villeda-base' );
+	wp_enqueue_style( 'villeda-a11y' );
+}
+
+add_action( 'enqueue_block_assets', 'villeda_enqueue_editor_assets' );
+
+/**
+ * Same stylesheets in the editor canvas iframe (_wp_get_iframed_editor_assets() collects what
+ * enqueue_block_assets enqueues). The front end is handled by villeda_enqueue_assets().
+ */
+function villeda_enqueue_editor_assets() {
+	if ( is_admin() ) {
+		wp_enqueue_style( 'villeda-base' );
+		wp_enqueue_style( 'villeda-a11y' );
+	}
+}
+
+add_action( 'init', 'villeda_enqueue_block_styles' );
+
+/**
+ * Attach per-block stylesheets (assets/css/blocks/<slug>.css) to their blocks.
+ * WordPress loads each one only on pages that render the block.
+ */
+function villeda_enqueue_block_styles() {
+	$styles = array(
+		'villeda/header' => array( 'header', 'mega-menu' ),
+		'villeda/footer' => array( 'footer' ),
+	);
+	foreach ( $styles as $block_name => $slugs ) {
+		foreach ( $slugs as $slug ) {
+			wp_enqueue_block_style(
+				$block_name,
+				array(
+					'handle' => 'villeda-block-' . $slug,
+					'src'    => get_theme_file_uri( "assets/css/blocks/{$slug}.css" ),
+					'path'   => get_theme_file_path( "assets/css/blocks/{$slug}.css" ),
+					'ver'    => wp_get_theme()->get( 'Version' ),
+					'deps'   => array( 'villeda-base' ),
+				)
+			);
+		}
+	}
+}
+
+add_action( 'init', 'villeda_register_blocks' );
+
+/**
+ * Register the theme's dynamic blocks (blocks/<name>/block.json).
+ */
+function villeda_register_blocks() {
+	register_block_type( __DIR__ . '/blocks/header' );
+	register_block_type( __DIR__ . '/blocks/footer' );
+}
+
+// The header block prints the design's own skip link (<a class="vl-sr" href="#contenido">) as the
+// first focusable element, so WordPress' automatic "Skip to content" link would be a duplicate.
+// Both hooks must go: wp_enqueue_block_template_skip_link() is what unhooks the deprecated
+// wp_footer fallback (which injects a link with JS), and get_the_block_template_html() skips the
+// server-side link as soon as either hook is missing.
+remove_action( 'wp_enqueue_scripts', 'wp_enqueue_block_template_skip_link' );
+remove_action( 'wp_footer', 'the_block_template_skip_link' );

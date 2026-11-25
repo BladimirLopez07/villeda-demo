@@ -1,0 +1,23 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "villeda/header",
+	"title": "Encabezado Villeda",
+	"category": "theme",
+	"description": "Encabezado del sitio: navegación principal, mega menús, herramientas y menú móvil.",
+	"textdomain": "villeda",
+	"attributes": {
+		"variant": {
+			"type": "string",
+			"enum": [ "static", "overlay" ],
+			"default": "static"
+		}
+	},
+	"supports": {
+		"html": false,
+		"multiple": false,
+		"autoRegister": true
+	},
+	"render": "file:./render.php",
+	"viewScript": "file:./view.js"
+}

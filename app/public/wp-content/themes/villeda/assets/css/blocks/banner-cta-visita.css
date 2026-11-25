@@ -1,0 +1,17 @@
+/* banner-cta-visita — ported from css/vl.css + css/vl-pages.css by tests/lib/css_split.py */
+
+/* Revelado al hacer scroll — rango "entry": termina cuando el elemento acaba de entrar (no depende de la altura del viewport). CSS scroll-driven; GSAP ScrollTrigger como respaldo en producción */
+@supports (animation-timeline: view()) {
+  .vl-parallax { animation: vl-para linear both; animation-timeline: view(); }
+  @keyframes vl-para { from { transform: translateY(-6%) scale(1.08); } to { transform: translateY(6%) scale(1.08); } }
+}
+
+/* ---------- Bloques editoriales (boda, historia, marca, servicios) ---------- */
+.vl-cta-band { display: grid; grid-template-columns: 1fr auto; gap: 2rem; align-items: center; padding: var(--wp--preset--spacing--50) clamp(1.5rem, 4vw, 4rem); background: var(--wp--preset--color--carbon); color: var(--wp--preset--color--ivory); position: relative; }
+.vl-cta-band::before { content: ""; position: absolute; inset: 12px; border: 1px solid var(--vl-line-dark); pointer-events: none; }
+.vl-cta-band > * { position: relative; }
+
+/* ---------- Responsive (container queries) ---------- */
+@container site (max-width: 640px) {
+  .vl-cta-band { grid-template-columns: 1fr; }
+}

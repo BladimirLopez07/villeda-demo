@@ -1,0 +1,18 @@
+/* footer — ported from css/vl.css + css/vl-pages.css by tests/lib/css_split.py */
+
+/* ---------- 9. FOOTER ---------- */
+.vl-footer { background: var(--wp--preset--color--carbon-deep); color: color-mix(in srgb, var(--wp--preset--color--ivory) 92%, transparent); padding-top: var(--wp--preset--spacing--70); }
+.vl-footer__grid { display: grid; grid-template-columns: 1.4fr repeat(4, 1fr); gap: 2.5rem; padding-bottom: var(--wp--preset--spacing--60); border-bottom: 1px solid var(--vl-line-dark); }
+.vl-footer__title { font-family: var(--wp--preset--font-family--jost); font-size: .75rem; letter-spacing: .24em; text-transform: uppercase; color: var(--wp--preset--color--champagne); margin-bottom: 1rem; }
+.vl-footer__links { display: grid; }
+.vl-footer__links a { min-height: 36px; display: flex; align-items: center; font-size: .9375rem; transition: color var(--wp--custom--duration--fast); }
+.vl-footer__links a:hover { color: var(--wp--preset--color--champagne); }
+.vl-footer__legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; padding-block: 1.75rem; font-size: .8125rem; }
+
+/* ---------- 11. RESPONSIVE (container queries sobre .vl-site) ---------- */
+@container site (max-width: 1080px) {
+  .vl-footer__grid { grid-template-columns: 1fr 1fr; }
+}
+@container site (max-width: 640px) {
+  .vl-footer__grid { grid-template-columns: 1fr; gap: 2rem; }
+}

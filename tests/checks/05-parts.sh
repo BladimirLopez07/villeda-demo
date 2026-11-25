@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# Check 05: header/footer blocks render in the template parts (markup, URLs, a11y, active nav),
+# .vl-site wraps them, only their CSS + the header's view.js load.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+
+fail=0
+err() { echo "FAIL: $*"; fail=1; }
+
+base=http://localhost:10003
+year=$(bin/wp eval 'echo wp_date("Y");' 2>/dev/null) || year=""
+[ -n "$year" ] || { err "could not read wp_date('Y')"; year=$(date +%Y); }
+
+# path|expected HTTP status|active nav slug (- = none)
+pages='/|200|-
+/?p=1|200|-
+/tiendas/|404|tiendas
+/marca/longines/|404|relojes'
+
+while IFS='|' read -r path want_code active; do
+  tmp=$(mktemp)
+  code=$(curl -sL -o "$tmp" -w '%{http_code}' "$base$path") || code=""
+  html=$(cat "$tmp"); rm -f "$tmp"
+  [ "$code" = "$want_code" ] || err "$path returned HTTP '$code', expected $want_code"
+
+  out=$(echo "$html" | python3 -I tests/lib/parts.py "$base" "$active" "$year" 2>&1) || {
+    echo "$out" | sed "s|^FAIL: |FAIL: $path: |"; fail=1; }
+
+  # Block CSS: exactly header, mega-menu and footer (linked or inlined), nothing else from assets/css/blocks/.
+  linked=$(echo "$html" | grep -oE "<link[^>]+href=['\"][^'\"]*/assets/css/blocks/[a-z0-9_-]+\.css" \
+    | sed -E 's|.*/assets/css/blocks/([a-z0-9_-]+)\.css|\1|' || true)
+  inlined=$(echo "$html" | grep -oE "<style[^>]+id=['\"]villeda-block-[a-z0-9_-]+-inline-css['\"]" \
+    | sed -E "s/.*id=['\"]villeda-block-([a-z0-9_-]+)-inline-css['\"]/\1/" || true)
+  anyref=$(echo "$html" | grep -oE "/assets/css/blocks/[a-z0-9_-]+\.css" \
+    | sed -E 's|/assets/css/blocks/([a-z0-9_-]+)\.css|\1|' || true)
+  got=$(printf '%s\n%s\n' "$linked" "$inlined" | grep . | sort -u | tr '\n' ' ' || true)
+  [ "$got" = "footer header mega-menu " ] || err "$path: block CSS loaded = '$got', expected 'footer header mega-menu'"
+  extra=$(printf '%s\n' "$anyref" | grep . | grep -vxE 'header|mega-menu|footer' | sort -u | tr '\n' ' ' || true)
+  [ -z "$extra" ] || err "$path: other assets/css/blocks/ files referenced: $extra"
+
+  # Scripts: header view.js exactly once, no footer script.
+  n=$(echo "$html" | grep -oE "<script[^>]+src=['\"][^'\"]*/blocks/header/view\.js" | wc -l | tr -d ' ' || true)
+  [ "$n" = "1" ] || err "$path: blocks/header/view.js loaded $n times (want 1)"
+  echo "$html" | grep -qE "<script[^>]+src=['\"][^'\"]*/blocks/footer/" && err "$path: a footer block script loads"
+  true
+done <<< "$pages"
+
+# Front end: hand-written a11y.css (skip link on focus) loads after base, has the rule, and its var()s resolve.
+css=app/public/wp-content/themes/villeda/assets/css
+home=$(curl -s "$base/") || home=""
+echo "$home" | python3 -I tests/lib/style_order.py "front end" villeda-a11y || fail=1
+if [ -f "$css/a11y.css" ]; then
+  grep -qE '\.vl-sr:focus-visible' "$css/a11y.css" || err "a11y.css lacks a .vl-sr:focus-visible rule"
+  for v in $(grep -oE 'var\(--[a-z0-9-]+' "$css/a11y.css" | sed 's/var(//' | sort -u); do
+    echo "$home" | grep -qE -e "$v:" || err "a11y.css uses var($v), not defined on the front end"
+  done
+else
+  err "missing $css/a11y.css"
+fi
+
+# Site Editor: the editor canvas iframe gets its styles from _wp_get_iframed_editor_assets() (admin context,
+# enqueue_block_assets). villeda-base must be registered there, and base + block styles + a11y must print in order.
+reg=$(bin/wp --exec='define("WP_ADMIN", true);' eval 'echo isset( wp_styles()->registered["villeda-base"] ) ? "yes" : "no";' 2>/dev/null) || reg=""
+[ "$reg" = "yes" ] || err "editor (WP_ADMIN): villeda-base is not registered after init"
+bin/wp --exec='define("WP_ADMIN", true);' eval '$a = _wp_get_iframed_editor_assets(); echo $a["styles"];' 2>/dev/null \
+  | python3 -I tests/lib/style_order.py "editor iframe" villeda-block-header villeda-block-mega-menu villeda-block-footer villeda-a11y \
+  || fail=1
+
+# Theme images exist (copied from assets/img, byte-identical).
+for f in logo-ivory.png watch-gold-dark-bg.svg chain-ring-gold-set.svg; do
+  cmp -s "assets/img/$f" "app/public/wp-content/themes/villeda/assets/img/$f" \
+    || err "theme assets/img/$f missing or differs from assets/img/$f"
+done
+
+# Template parts reference the blocks.
+parts=app/public/wp-content/themes/villeda/parts
+grep -qx '<!-- wp:villeda/header /-->' "$parts/header.html" || err "parts/header.html is not <!-- wp:villeda/header /-->"
+grep -qx '<!-- wp:villeda/footer /-->' "$parts/footer.html" || err "parts/footer.html is not <!-- wp:villeda/footer /-->"
+
+[ "$fail" -eq 0 ] || exit 1
+echo "05-parts: all checks passed"

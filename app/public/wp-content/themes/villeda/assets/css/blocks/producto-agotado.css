@@ -1,0 +1,4 @@
+/* producto-agotado — ported from css/vl.css + css/vl-pages.css by tests/lib/css_split.py */
+
+/* ---------- Estados globales ---------- */
+.vl-notify { display: grid; gap: 1rem; padding: 1.5rem; border: 1px solid var(--vl-line-light); background: var(--wp--preset--color--white); }

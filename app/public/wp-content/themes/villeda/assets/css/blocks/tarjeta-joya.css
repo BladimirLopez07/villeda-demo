@@ -1,0 +1,11 @@
+/* tarjeta-joya — ported from css/vl.css + css/vl-pages.css by tests/lib/css_split.py */
+
+/* ---------- Joyería sin inventario en línea: vitrina + consulta por WhatsApp ---------- */
+.vl-jewel-card { display: grid; gap: .9rem; align-content: start; }
+.vl-jewel-card__media { position: relative; aspect-ratio: 1 / 1; overflow: hidden; background: var(--wp--preset--color--sand); }
+.vl-jewel-card__media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform var(--wp--custom--duration--lux) var(--wp--custom--ease--out); }
+.vl-jewel-card:hover .vl-jewel-card__media img { transform: scale(1.06); }
+.vl-jewel-card__body { display: grid; gap: .3rem; }
+.vl-jewel-card__title { font-family: var(--wp--preset--font-family--cormorant); font-size: 1.4rem; font-weight: 500; line-height: 1.2; }
+.vl-jewel-card__note { font-size: .875rem; color: var(--wp--preset--color--stone); }
+.vl-jewel-card .vl-btn { justify-self: start; }
