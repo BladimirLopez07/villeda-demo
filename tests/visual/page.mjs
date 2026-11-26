@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { execFileSync } from 'node:child_process';
 import { chromium } from 'playwright';
 import { buildBoards } from './board.mjs';
 
@@ -151,6 +152,57 @@ export const PAGES = {
       } finally {
         await mctx.close();
       }
+    },
+  },
+  producto: {
+    url: '/producto/clasico-de-vestir/',
+    board: 'Producto',
+    async behaviour(ctx, check) {
+      const board = fs.readFileSync(path.join(HERE, '..', '..', 'design', 'Producto.dc.html'), 'utf8');
+      const boardWa = board.match(/class="vl-btn vl-btn--whatsapp" href="([^"]+)"/)[1];
+      const page = await open(ctx, `${WP}/producto/clasico-de-vestir/`);
+      await check('product page: brand, h1, ref · gender · style, price, one h1', async () => {
+        const got = await page.evaluate(() => ({
+          brand: document.querySelector('.vl-pdp__brand').textContent.trim(),
+          h1: [...document.querySelectorAll('h1')].map((h) => h.textContent.trim()),
+          meta: document.querySelector('.vl-pdp__info .vl-meta').textContent.trim(),
+          price: document.querySelector('.vl-pdp__price').textContent.replace(/\s+/g, ' ').trim(),
+        }));
+        return { ok: got.brand === 'Raymond Weil' && got.h1.length === 1 && got.h1[0] === 'Clásico de vestir' && /^Ref\. 2239-PC5-00509 · .*Hombre.* · Clásicos$/.test(got.meta) && got.price === 'Q 20,894.00', detail: JSON.stringify(got) };
+      });
+      await check('WhatsApp CTA and the mobile dock carry the product message, exactly as on the board', async () => {
+        const hrefs = await page.$$eval('.vl-pdp .vl-btn--whatsapp, .vl-dock__bar a[href*="wa.me"]', (as) => as.map((a) => a.getAttribute('href')));
+        return { ok: hrefs.length === 2 && hrefs.every((h) => h === boardWa), detail: hrefs.join(' | ') };
+      });
+      await check('"Reservar para ver en tienda" goes to /agendar-cita/?producto=<SKU>', async () => {
+        const h = await page.locator('.vl-pdp__ctas a.vl-btn--secondary').getAttribute('href');
+        return { ok: h === `${WP}/agendar-cita/?producto=2239-PC5-00509`, detail: h };
+      });
+      await check('gallery: a thumb switches the main image view and aria-current', async () => {
+        await page.locator('.vl-gallery__thumb').nth(1).click();
+        const st = await page.evaluate(() => ({ cls: document.querySelector('.vl-gallery__main img').className, cur: [...document.querySelectorAll('.vl-gallery__thumb')].map((t) => t.getAttribute('aria-current')).join(',') }));
+        return { ok: st.cls === 'vl-view-detail' && st.cur === 'false,true', detail: JSON.stringify(st) };
+      });
+      await check('no specs loaded: the Especificaciones section is not shown', async () => ({ ok: (await page.locator('[data-vl-block="especificaciones"]').count()) === 0, detail: 'hidden' }));
+      await check('"Agregar al carrito" adds the watch and lands on /carrito/', async () => {
+        await Promise.all([page.waitForURL(/\/carrito\//), page.click('.single_add_to_cart_button')]);
+        const html = await page.content();
+        return { ok: html.includes('2239-PC5-00509') || html.includes('Clásico de vestir'), detail: page.url().replace(WP, '') };
+      });
+      await page.close();
+      await check('a product with specs shows the Especificaciones section', async () => {
+        const wp = (args) => execFileSync(path.join(HERE, '..', '..', 'bin', 'wp'), args, { encoding: 'utf8' }).trim();
+        const id = wp(['eval', `$p = new WC_Product_Simple(); $p->set_name('Prueba ficha técnica'); $p->set_status('publish'); $p->set_regular_price('100'); $a = new WC_Product_Attribute(); $a->set_name('Diámetro'); $a->set_options(array('41 mm')); $a->set_visible(true); $p->set_attributes(array($a)); echo $p->save();`]);
+        try {
+          const url = wp(['eval', `echo get_permalink(${Number(id)});`]);
+          const p2 = await open(ctx, url);
+          const dl = await p2.locator('[data-vl-block="especificaciones"] .vl-specs').innerText().catch(() => '');
+          await p2.close();
+          return { ok: /Diámetro\s+41 mm/.test(dl), detail: dl.replace(/\s+/g, ' ') };
+        } finally {
+          wp(['post', 'delete', String(Number(id)), '--force']);
+        }
+      });
     },
   },
 };

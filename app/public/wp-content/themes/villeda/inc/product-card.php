@@ -67,3 +67,20 @@ function villeda_product_card( $product ) {
       </li>
 	<?php
 }
+
+/**
+ * WhatsApp link with the product prefilled, as on the Producto board:
+ * "Hola, me interesa el <brand> <SKU> (Q <price>) que vi en el sitio web. ¿Está disponible?"
+ *
+ * @param WC_Product $product Product.
+ * @return string Unescaped URL.
+ */
+function villeda_product_whatsapp_url( $product ) {
+	$text = sprintf(
+		'Hola, me interesa el %s %s (Q %s) que vi en el sitio web. ¿Está disponible?',
+		villeda_product_brand( $product->get_id() ),
+		$product->get_sku(),
+		number_format( (float) $product->get_price(), 2 )
+	);
+	return 'https://wa.me/50253444405?text=' . rawurlencode( $text );
+}

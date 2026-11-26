@@ -82,6 +82,7 @@ function villeda_enqueue_block_styles() {
 		'villeda/newsletter' => array( 'newsletter' ),
 		'villeda/dock-movil' => array( 'dock-movil', 'chatbot' ),
 		'villeda/catalogo' => array( 'hero-pagina', 'buscador', 'catalogo', 'tarjeta-producto', 'estados' ),
+		'villeda/ficha-producto' => array( 'ficha-producto', 'especificaciones', 'tarjeta-producto' ),
 	);
 	foreach ( $styles as $block_name => $slugs ) {
 		foreach ( $slugs as $slug ) {
@@ -122,6 +123,7 @@ function villeda_register_blocks() {
 	register_block_type( __DIR__ . '/blocks/newsletter' );
 	register_block_type( __DIR__ . '/blocks/dock-movil' );
 	register_block_type( __DIR__ . '/blocks/catalogo' );
+	register_block_type( __DIR__ . '/blocks/ficha-producto' );
 }
 
 /**
@@ -249,7 +251,7 @@ function villeda_title_parts( $parts ) {
 }
 
 // Outside the shop (cart, checkout, account, product and archive pages) no page needs WooCommerce's front-end
-// scripts or styles: the Home carousel is server-rendered with its own view.js. Dropping them also drops jQuery and the
+// scripts or styles (and inside it, only its scripts; see below): the Home carousel is server-rendered with its own view.js. Dropping them also drops jQuery and the
 // order-attribution/sourcebuster tracking cookies on those pages (flag 21). Shop pages keep everything.
 add_action( 'wp_enqueue_scripts', 'villeda_drop_woocommerce_assets', 100 );
 // Again at the start of wp_footer: the block notices enqueue wc-blocks-style on wp_head (printed late), and
@@ -270,14 +272,22 @@ function villeda_is_shop_page() {
  * Dequeue WooCommerce's front-end assets outside the shop.
  */
 function villeda_drop_woocommerce_assets() {
-	if ( ! function_exists( 'is_woocommerce' ) || villeda_is_shop_page() ) {
+	if ( ! function_exists( 'is_woocommerce' ) ) {
 		return;
+	}
+	// Styles: the theme styles WooCommerce's markup itself (HANDOFF §4), so outside the cart, checkout and account pages
+	// (which may still use WooCommerce's blocks) WooCommerce's stylesheets are dropped, the catalog and product pages
+	// included (woocommerce-blocktheme restyled .single_add_to_cart_button and the summary spacing).
+	if ( ! ( is_cart() || is_checkout() || is_account_page() ) ) {
+		foreach ( array( 'wc-blocks-style', 'woocommerce-blocktheme', 'woocommerce-inline' ) as $handle ) {
+			wp_dequeue_style( $handle );
+		}
+	}
+	if ( villeda_is_shop_page() ) {
+		return; // shop pages keep WooCommerce's scripts (add to cart, variations, order attribution)
 	}
 	foreach ( array( 'wc-add-to-cart', 'wc-jquery-blockui', 'wc-js-cookie', 'wc-order-attribution', 'woocommerce', 'sourcebuster-js' ) as $handle ) {
 		wp_dequeue_script( $handle );
-	}
-	foreach ( array( 'wc-blocks-style', 'woocommerce-blocktheme', 'woocommerce-inline' ) as $handle ) {
-		wp_dequeue_style( $handle );
 	}
 	remove_action( 'wp_footer', 'wc_no_js' );
 }

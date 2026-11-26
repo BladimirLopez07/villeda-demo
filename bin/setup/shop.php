@@ -33,6 +33,9 @@ foreach ( $pages as $option => $page ) {
 	$out[] = $page[1] . '=' . $id;
 }
 
+// ---- After "Agregar al carrito" go to the cart (the product template has no notices area) ----------------------
+update_option( 'woocommerce_cart_redirect_after_add', 'yes' );
+
 // ---- Product URLs ---------------------------------------------------------------------------------
 $permalinks                 = (array) get_option( 'woocommerce_permalinks', array() );
 $permalinks['product_base'] = '/producto';
