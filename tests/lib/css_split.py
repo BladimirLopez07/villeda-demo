@@ -90,8 +90,9 @@ BOARD_OVERRIDES = {
 }
 # (at-rule path or None for any, selector prefix, owner, why) -- BOARD rules only.
 BOARD_SELECTOR_OVERRIDES = (
-    (None, ".vl-product-grid > li", "carrusel-productos",
-     "staggered entrance of the Home carousel items"),
+    (None, ".vl-product-grid", "carrusel-productos",
+     "the Home board's own .vl-product-grid rules (and > li entrance): page-level copies of the design's grid; in the "
+     "shared card CSS they would override .vl-product-grid--3 on every page (step 3: account wishlist)"),
     (("@container site (max-width:640px)",), ".vl-footer", "dock-movil",
      "room under the footer for the mobile dock (exact selector)"),
 )
