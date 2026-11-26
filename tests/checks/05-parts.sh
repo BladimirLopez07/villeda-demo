@@ -77,7 +77,9 @@ echo "$home" | python3 -I tests/lib/style_order.py "front end" villeda-a11y || f
 if [ -f "$css/a11y.css" ]; then
   grep -qE '\.vl-sr:focus-visible' "$css/a11y.css" || err "a11y.css lacks a .vl-sr:focus-visible rule"
   for v in $(grep -oE 'var\(--[a-z0-9-]+' "$css/a11y.css" | sed 's/var(//' | sort -u); do
-    grep -qE -e "$v:" <<< "$home" || err "a11y.css uses var($v), not defined on the front end"
+    # Defined inline (WordPress global styles) or in base.css's :root (the design's --vl-* variables; base.css is linked
+    # on every page, checks 04/05).
+    grep -qE -e "$v:" <<< "$home" || grep -qE -e "$v:" "$css/base.css" || err "a11y.css uses var($v), not defined on the front end"
   done
 else
   err "missing $css/a11y.css"
