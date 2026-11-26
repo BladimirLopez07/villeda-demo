@@ -141,3 +141,13 @@ a.vl-sr:focus-visible {
 /* WooCommerce focuses its notices programmatically (so screen readers announce them); they are not interactive, so the
    browser's default focus ring on them is dropped. */
 :is(.woocommerce-message, .woocommerce-info, .woocommerce-error):focus { outline: none; }
+
+/* Owner corrections 2026-11-26 (they change the boards; TODO: move into the design CSS).
+   - Catalog search: the page hero clips (overflow: hidden) the suggestions, so they disappeared under the next section.
+   - Home hero: the "Relojería · Oro · Diamantes · Boda" line starts at the same left edge as the title and buttons.
+   - Product page: the three CTAs stack in one column, so "Reservar para ver en tienda" fits its button. */
+.vl-page-hero:has(.vl-search) { overflow: visible; z-index: 3; }
+.vl-hero .vl-hero__meta { padding-left: 0; }
+.vl-pdp .vl-pdp__ctas { grid-template-columns: 1fr; }
+/* The catalog search has the board's own clear button; hide the browser's built-in one (a blue "×" in Chrome/Safari). */
+.vl-search input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }

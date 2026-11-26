@@ -573,6 +573,19 @@ export async function runInteract(browser, { selftest = false, quiet = false } =
     }
   }
 
+  // ---- `/` hero meta line (owner correction 2026-11-26): "Relojería · Oro · Diamantes · Boda" aligns with the copy above it.
+  for (const width of [1440, 834]) {
+    const { ctx, page } = await newPage(browser, width, false, `${WP}/`);
+    try {
+      await check(`/ ${width} hero meta line aligns with the title and buttons`, async () => {
+        const x = await page.evaluate(() => ({ title: Math.round(document.querySelector('.vl-hero__title').getBoundingClientRect().left), ctas: Math.round(document.querySelector('.vl-hero__ctas').getBoundingClientRect().left), meta: Math.round(document.querySelector('.vl-hero__meta > span').getBoundingClientRect().left) }));
+        return { ok: Math.abs(x.meta - x.title) <= 1 && Math.abs(x.meta - x.ctas) <= 1, detail: JSON.stringify(x) };
+      });
+    } finally {
+      await ctx.close();
+    }
+  }
+
   // ---- `/` focus indicators (WCAG 2.4.7 / 1.4.11): Tab through the whole page; every stop must show a visible indicator.
   // Visible = a non-zero box AND (an outline with width > 0 and style not none and a non-transparent colour, OR a box-shadow other
   // than none, OR a border whose width or colour differs from the unfocused state, with >= 3:1 contrast between the focused and

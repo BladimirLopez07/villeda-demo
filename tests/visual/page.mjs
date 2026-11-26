@@ -117,9 +117,11 @@ export const PAGES = {
         await page.fill('#q', 'skag');
         await page.waitForSelector('.vl-search__suggest:not([hidden]) .vl-search__item');
         const items = await page.$$eval('.vl-search__suggest .vl-search__item', (els) => els.map((e) => e.textContent.replace(/\s+/g, ' ').trim()));
+        // Owner 2026-11-26: the suggestions must show above the next section (not clipped by the page hero).
+        const onTop = await page.evaluate(() => { const r = document.querySelector('.vl-search__suggest').getBoundingClientRect(); const e = document.elementFromPoint(r.left + 20, r.bottom - 8); return !!(e && e.closest('.vl-search__suggest')); });
         await page.keyboard.press('Escape');
         const hidden = await page.locator('.vl-search__suggest').isHidden();
-        return { ok: items.length >= 2 && /Skagen/.test(items[0]) && /Ref\. SKW6851/.test(items[0]) && /Q 2,250\.00/.test(items[0]) && /Ver todos/.test(items.at(-1)) && hidden, detail: items.join(' | ') };
+        return { ok: onTop && items.length >= 2 && /Skagen/.test(items[0]) && /Ref\. SKW6851/.test(items[0]) && /Q 2,250\.00/.test(items[0]) && /Ver todos/.test(items.at(-1)) && hidden, detail: `on top ${onTop}; ${items.join(' | ')}` };
       });
       await check('no results: the empty state with "Limpiar filtros"', async () => {
         await page.goto(`${WP}/relojes/?q=zzzz`);
@@ -186,21 +188,37 @@ export const PAGES = {
         return { ok: st.cls === 'vl-view-detail' && st.cur === 'false,true', detail: JSON.stringify(st) };
       });
       await check('no specs loaded: the Especificaciones section is not shown', async () => ({ ok: (await page.locator('[data-vl-block="especificaciones"]').count()) === 0, detail: 'hidden' }));
+      // Owner corrections 2026-11-26.
+      await check('CTAs: one column, every label fits its button', async () => {
+        const st = await page.$$eval('.vl-pdp__ctas .vl-btn', (bs) => bs.map((b) => ({ w: Math.round(b.getBoundingClientRect().width), fits: b.scrollWidth <= b.clientWidth + 1 })));
+        return { ok: st.length === 3 && st.every((x) => x.fits && x.w === st[0].w), detail: JSON.stringify(st) };
+      });
+      await check('"Detalles del reloj" and "Disponibilidad por tienda" panels, both closed', async () => {
+        const st = await page.$$eval('.vl-pdp__info details', (ds) => ds.map((d) => ({ t: d.querySelector('summary').textContent.replace(/\s+/g, ' ').trim().slice(0, 26), open: d.open })));
+        const det = await page.locator('.vl-pdp__info details').first().evaluate((d) => d.textContent.replace(/\s+/g, ' '));
+        return { ok: st.length === 2 && /^Detalles del reloj/.test(st[0].t) && /^Disponibilidad por tienda/.test(st[1].t) && st.every((x) => !x.open) && /Referencia\s*2239-PC5-00509/.test(det) && /Marca\s*Raymond Weil/.test(det), detail: `${JSON.stringify(st)} | ${det.trim().slice(0, 120)}` };
+      });
+      await check('each store\'s "Consultar" is a WhatsApp link about this watch at that store', async () => {
+        const links = await page.$$eval('.vl-availability li a', (as) => as.map((a) => decodeURIComponent(a.getAttribute('href').split('text=')[1] || '')));
+        return { ok: links.length === 7 && links.every((t) => /Raymond Weil 2239-PC5-00509/.test(t)) && /en Oakland Place\?/.test(links[0]) && /en C\.C\. Pradera Concepción\?/.test(links[6]), detail: `${links.length} links; ${links[0]}` };
+      });
       await check('"Agregar al carrito" adds the watch and lands on /carrito/', async () => {
         await Promise.all([page.waitForURL(/\/carrito\//), page.click('.single_add_to_cart_button')]);
         const html = await page.content();
         return { ok: html.includes('2239-PC5-00509') || html.includes('Clásico de vestir'), detail: page.url().replace(WP, '') };
       });
       await page.close();
-      await check('a product with specs shows the Especificaciones section', async () => {
+      await check('a product with specs lists them in "Detalles del reloj"', async () => {
         const wp = (args) => execFileSync(path.join(HERE, '..', '..', 'bin', 'wp'), args, { encoding: 'utf8' }).trim();
         const id = wp(['eval', `$p = new WC_Product_Simple(); $p->set_name('Prueba ficha técnica'); $p->set_status('publish'); $p->set_regular_price('100'); $a = new WC_Product_Attribute(); $a->set_name('Diámetro'); $a->set_options(array('41 mm')); $a->set_visible(true); $p->set_attributes(array($a)); echo $p->save();`]);
         try {
           const url = wp(['eval', `echo get_permalink(${Number(id)});`]);
           const p2 = await open(ctx, url);
-          const dl = await p2.locator('[data-vl-block="especificaciones"] .vl-specs').innerText().catch(() => '');
+          // Owner correction 2026-11-26: specs live in the "Detalles del reloj" panel (no separate section).
+          const dl = await p2.locator('.vl-pdp__info details').first().evaluate((d) => d.textContent).catch(() => '');
+          const section = await p2.locator('[data-vl-block="especificaciones"]').count();
           await p2.close();
-          return { ok: /Diámetro\s+41 mm/.test(dl), detail: dl.replace(/\s+/g, ' ') };
+          return { ok: /Diámetro\s*41 mm/.test(dl) && section === 0, detail: `${dl.replace(/\s+/g, ' ').trim()}; separate section ${section}` };
         } finally {
           wp(['post', 'delete', String(Number(id)), '--force']);
         }

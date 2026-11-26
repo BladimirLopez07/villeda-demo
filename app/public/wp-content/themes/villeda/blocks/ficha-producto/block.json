@@ -13,6 +13,7 @@
 		"bookLabel": { "type": "string", "default": "Reservar para ver en tienda", "vlLabel": "Botón reservar" },
 		"bookUrl": { "type": "string", "default": "/agendar-cita/", "vlLabel": "Reservar: enlace (se agrega ?producto=<referencia>)", "vlField": "url" },
 		"waLabel": { "type": "string", "default": "Consultar por WhatsApp", "vlLabel": "Botón WhatsApp" },
+		"detailsTitle": { "type": "string", "default": "Detalles del reloj", "vlLabel": "Detalles: título" },
 		"availabilityTitle": { "type": "string", "default": "Disponibilidad por tienda", "vlLabel": "Disponibilidad: título" },
 		"availabilityNote": { "type": "string", "default": "[Datos del inventario]", "vlLabel": "Disponibilidad: nota" },
 		"stores": {

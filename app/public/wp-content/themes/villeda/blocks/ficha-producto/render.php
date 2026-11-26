@@ -4,8 +4,10 @@
  * (design/Producto.dc.html) for the queried product: breadcrumb, gallery (main image, its zoomed detail view as on the
  * board, then the gallery images; thumbs are tabs, view.js switches them), summary (brand, h1, ref · gender · style,
  * price, installments note, stock + badge chips, add to cart / reserve in store / WhatsApp with the product), store
- * availability (placeholder until per-store inventory exists, step 4), trust list; then "Especificaciones" only when the
- * product has attributes besides the brand, "Más de esta marca" and "Relacionados" only when they have products.
+ * "Detalles del reloj" (brand, reference, gender, category and any specs; owner correction 2026-11-26: specs live here, not
+ * in the board's separate Especificaciones section) and "Disponibilidad por tienda" (both closed; each store's "Consultar"
+ * opens WhatsApp about this watch at that store; per-store inventory comes in step 4), trust list; then "Más de esta
+ * marca" and "Relacionados" only when they have products.
  * The mobile dock's WhatsApp link carries this product (villeda_dock_whatsapp_url filter).
  *
  * @package villeda
@@ -109,6 +111,7 @@ $villeda_svg = array(
 	'bag'  => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>',
 	'cal'  => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="1"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>',
 	'wa'   => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4.5 19.5 5.6 16A7.8 7.8 0 1 1 8.3 18.6l-3.8.9Z"/><path d="M9.3 8.8c.2 2.6 2.4 5 5.2 5.6l1-1.2-1.6-.9-.8.7c-1-.4-2-1.4-2.4-2.4l.7-.8-.9-1.6-1.2.6Z"/></svg>',
+	'info' => '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8v.4"/></svg>',
 	'pin'  => '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/></svg>',
 );
 $villeda_trust_icons = array(
@@ -154,9 +157,23 @@ $villeda_wrapper = get_block_wrapper_attributes( array( 'class' => 'vl-product-p
           <a class="vl-btn vl-btn--secondary" href="<?php echo esc_url( add_query_arg( 'producto', rawurlencode( $villeda_sku ), home_url( $villeda_a['bookUrl'] ) ) ); ?>"><?php echo $villeda_svg['cal']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG. ?><?php echo esc_html( $villeda_a['bookLabel'] ); ?></a>
           <a class="vl-btn vl-btn--whatsapp" href="<?php echo esc_url( $villeda_wa ); ?>"><?php echo $villeda_svg['wa']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG. ?><?php echo esc_html( $villeda_a['waLabel'] ); ?></a>
         </form>
-        <details class="vl-availability" open="open"><summary><span style="display: flex; gap: .75rem; align-items: center"><?php echo $villeda_svg['pin']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG. ?> <?php echo esc_html( $villeda_a['availabilityTitle'] ); ?></span><span class="vl-meta"><?php echo esc_html( $villeda_a['availabilityNote'] ); ?></span></summary><ul>
+        <details class="vl-availability vl-pdp__details"><summary><span style="display: flex; gap: .75rem; align-items: center"><?php echo $villeda_svg['info']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG. ?> <?php echo esc_html( $villeda_a['detailsTitle'] ); ?></span></summary><ul>
+          <li><span>Marca</span><span><?php echo esc_html( $villeda_brand ); ?></span></li>
+          <li><span>Referencia</span><span><?php echo esc_html( $villeda_sku ); ?></span></li>
+<?php if ( $villeda_genders ) : ?>
+          <li><span>Género</span><span><?php echo esc_html( implode( ' / ', $villeda_genders ) ); ?></span></li>
+<?php endif; ?>
+<?php if ( $villeda_styles ) : ?>
+          <li><span>Categoría</span><span><?php echo esc_html( $villeda_styles[0] ); ?></span></li>
+<?php endif; ?>
+<?php foreach ( $villeda_specs as $villeda_k => $villeda_v ) : ?>
+          <li><span><?php echo esc_html( $villeda_k ); ?></span><span><?php echo esc_html( $villeda_v ); ?></span></li>
+<?php endforeach; ?>
+        </ul></details>
+        <details class="vl-availability"><summary><span style="display: flex; gap: .75rem; align-items: center"><?php echo $villeda_svg['pin']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG. ?> <?php echo esc_html( $villeda_a['availabilityTitle'] ); ?></span><span class="vl-meta"><?php echo esc_html( $villeda_a['availabilityNote'] ); ?></span></summary><ul>
 <?php foreach ( (array) $villeda_a['stores'] as $villeda_store ) : ?>
-          <li><span><?php echo esc_html( $villeda_store['name'] ?? '' ); ?></span><span class="vl-badge vl-badge--low">Consultar</span></li>
+<?php $villeda_store_wa = 'https://wa.me/50253444405?text=' . rawurlencode( sprintf( 'Hola, ¿tienen disponible el %s %s en %s? Lo vi en el sitio web.', $villeda_brand, $villeda_sku, $villeda_store['name'] ?? '' ) ); ?>
+          <li><span><?php echo esc_html( $villeda_store['name'] ?? '' ); ?></span><a class="vl-badge vl-badge--low" href="<?php echo esc_url( $villeda_store_wa ); ?>" aria-label="<?php echo esc_attr( 'Consultar disponibilidad en ' . ( $villeda_store['name'] ?? '' ) . ' por WhatsApp' ); ?>">Consultar</a></li>
 <?php endforeach; ?>
         </ul></details>
         <ul class="vl-trust-mini">
@@ -168,14 +185,6 @@ $villeda_wrapper = get_block_wrapper_attributes( array( 'class' => 'vl-product-p
     </div>
   </div>
 </section>
-<?php if ( $villeda_specs ) : ?>
-<section class="vl-section vl-section--sand" style="padding-block: var(--wp--preset--spacing--60)" data-vl-block="especificaciones">
-  <div class="vl-container vl-container--wide">
-    <div class="vl-section-head"><div><p class="vl-eyebrow vl-eyebrow--rule"><?php echo esc_html( $villeda_a['specsEyebrow'] ); ?></p><h2 class="vl-h2"><?php echo esc_html( $villeda_a['specsTitle'] ); ?></h2></div></div>
-    <dl class="vl-specs"><div><dt>Marca</dt><dd><?php echo esc_html( $villeda_brand ); ?></dd></div><div><dt>Referencia</dt><dd><?php echo esc_html( $villeda_sku ); ?></dd></div><?php if ( $villeda_genders ) : ?><div><dt>Género</dt><dd><?php echo esc_html( implode( ' / ', $villeda_genders ) ); ?></dd></div><?php endif; ?><?php foreach ( $villeda_specs as $villeda_k => $villeda_v ) : ?><div><dt><?php echo esc_html( $villeda_k ); ?></dt><dd><?php echo esc_html( $villeda_v ); ?></dd></div><?php endforeach; ?></dl>
-  </div>
-</section>
-<?php endif; ?>
 <?php if ( $villeda_more ) : ?>
 <section class="vl-section" data-vl-block="carrusel-productos">
   <div class="vl-container vl-container--wide">
