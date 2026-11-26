@@ -383,6 +383,28 @@ export const PAGES = {
             return { ok: styled && !/select2|selectWoo/i.test(html) && ax.length === 0, detail: `${JSON.stringify(st)}; select2 ${/select2|selectWoo/i.test(html)}; axe ${ax.join(',') || 0}` };
           });
         }
+        await check('order view: no yellow <mark>, Spanish date ("26 de noviembre de 2026"), upright address', async () => {
+          await page.goto(`${WP}/mi-cuenta/`);
+          await page.goto(await page.locator('.woocommerce-orders-table a.vl-link').first().getAttribute('href'));
+          const st = await page.evaluate(() => ({
+            marks: [...document.querySelectorAll('.woocommerce-MyAccount-content mark')].map((m) => getComputedStyle(m).backgroundColor),
+            date: [...document.querySelectorAll('.woocommerce-MyAccount-content mark')].map((m) => m.textContent.trim()).find((t) => /\d{4}/.test(t)) || '',
+            addr: [...document.querySelectorAll('.woocommerce-MyAccount-content address')].map((a) => getComputedStyle(a).fontStyle),
+          }));
+          return { ok: st.marks.length > 0 && st.marks.every((c) => c === 'rgba(0, 0, 0, 0)') && /^\d{1,2} de [a-z]+ de \d{4}$/.test(st.date) && st.addr.every((f) => f === 'normal'), detail: JSON.stringify(st) };
+        });
+        await check('saving an address: a success message without "Seguir comprando"; heading spaced from the first label', async () => {
+          await page.goto(`${WP}/mi-cuenta/edit-address/billing/`);
+          const gap = await page.evaluate(() => { const h = document.querySelector('.woocommerce-MyAccount-content h2, .woocommerce-MyAccount-content h3'); const l = document.querySelector('.woocommerce-MyAccount-content label'); return Math.round(l.getBoundingClientRect().top - h.getBoundingClientRect().bottom); });
+          await page.fill('#billing_first_name', 'María');
+          await page.fill('#billing_last_name', 'Prueba');
+          await page.fill('#billing_address_1', '6a avenida 1-23, zona 10');
+          await page.fill('#billing_city', 'Guatemala');
+          await page.selectOption('#billing_state', 'GT-GU');
+          await Promise.all([page.waitForNavigation(), page.click('.woocommerce-MyAccount-content button[type="submit"]')]);
+          const msg = (await text(page, '.woocommerce-message')).replace(/\s+/g, ' ').trim();
+          return { ok: gap >= 12 && msg.length > 0 && !/seguir comprando/i.test(msg), detail: `gap ${gap}px; ${msg}` };
+        });
         await check('no select2 on the cart and checkout pages', async () => {
           await addToCart(ctx, 'FS5380');
           const out = [];
@@ -408,6 +430,11 @@ export const PAGES = {
           await page.goto(`${WP}/mi-cuenta/lista-de-deseos/`);
           await page.waitForSelector('ul[data-vl-wishlist] .vl-product-card');
           return { ok: (await page.locator('ul[data-vl-wishlist] .vl-product-card').count()) === 1, detail: 'one card' };
+        });
+        await check('lost-password form (signed out): field and button spaced apart', async () => {
+          await page.goto(`${WP}/mi-cuenta/lost-password/`);
+          const gap = await page.evaluate(() => { const i = document.querySelector('[data-vl-block="mi-cuenta"] input.vl-input'); const b = document.querySelector('[data-vl-block="mi-cuenta"] button[type="submit"]'); return Math.round(b.getBoundingClientRect().top - i.getBoundingClientRect().bottom); });
+          return { ok: gap >= 12, detail: `${gap}px` };
         });
         await check('a wrong password shows an error', async () => {
           await page.goto(`${WP}/mi-cuenta/`);

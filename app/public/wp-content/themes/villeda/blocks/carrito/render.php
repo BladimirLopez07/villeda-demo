@@ -32,7 +32,7 @@ $villeda_wrapper = get_block_wrapper_attributes( array( 'class' => 'vl-section',
 <section <?php echo $villeda_wrapper; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by get_block_wrapper_attributes(). ?>>
   <div class="vl-container vl-container--wide woocommerce">
     <div class="vl-between" style="margin-bottom: 2rem"><h1 class="vl-h1"><?php echo esc_html( $villeda_a['title'] ); ?></h1><?php villeda_wc_steps( 1 ); ?></div>
-    <?php villeda_wc_notices(); ?>
+    <?php villeda_wc_notices( true ); ?>
 <?php if ( $villeda_cart->is_empty() ) : ?>
     <div class="vl-state" style="padding-block: 3rem"><p class="vl-h3"><?php echo esc_html( $villeda_a['emptyTitle'] ); ?></p><p class="vl-meta"><?php echo esc_html( $villeda_a['emptyText'] ); ?></p><a class="vl-btn" href="<?php echo esc_url( $villeda_shop ); ?>">Ver relojes</a></div>
 <?php else : ?>

@@ -20,10 +20,12 @@ function villeda_wc_steps( $current ) {
 }
 
 /**
- * Print (and clear) WooCommerce's notices in the boards' markup: success as .woocommerce-message with "Seguir
- * comprando", notices as .woocommerce-info, errors as .woocommerce-error (role=alert).
+ * Print (and clear) WooCommerce's notices in the boards' markup: success as .woocommerce-message (with the board's
+ * "Seguir comprando" link on the cart only), notices as .woocommerce-info, errors as .woocommerce-error (role=alert).
+ *
+ * @param bool $continue_link Add "Seguir comprando" to success messages (the cart's "Agregaste …" message).
  */
-function villeda_wc_notices() {
+function villeda_wc_notices( $continue_link = false ) {
 	if ( ! function_exists( 'wc_get_notices' ) ) {
 		return;
 	}
@@ -34,7 +36,7 @@ function villeda_wc_notices() {
 		foreach ( (array) ( $all[ $type ] ?? array() ) as $n ) {
 			$msg = wp_kses( is_array( $n ) ? $n['notice'] : $n, array( 'b' => array(), 'strong' => array(), 'a' => array( 'href' => true, 'class' => true ) ) );
 			if ( 'success' === $type ) {
-				echo '<div class="woocommerce-message" role="alert"><span>' . $msg . '</span><a class="vl-link" href="' . esc_url( $shop ) . '">Seguir comprando</a></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_kses above.
+				echo '<div class="woocommerce-message" role="alert"><span>' . $msg . '</span>' . ( $continue_link ? '<a class="vl-link" href="' . esc_url( $shop ) . '">Seguir comprando</a>' : '' ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_kses above.
 			} elseif ( 'notice' === $type ) {
 				echo '<div class="woocommerce-info" role="status"><span>' . $msg . '</span></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_kses above.
 			} else {

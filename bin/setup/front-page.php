@@ -36,5 +36,6 @@ if ( is_wp_error( $id ) ) {
 
 update_option( 'show_on_front', 'page' );
 update_option( 'blogname', 'Joyerías Villeda' ); // the board's site name, used in the document title (flag 24).
+update_option( 'date_format', 'j \\d\\e F \\d\\e Y' ); // Spanish dates ("26 de noviembre de 2026") in WooCommerce's order views.
 update_option( 'page_on_front', $id );
 WP_CLI::success( "Page 'Inicio' $verb (ID $id); show_on_front=page, page_on_front=$id, " . count( include __DIR__ . '/home-blocks.php' ) . ' block(s).' );
