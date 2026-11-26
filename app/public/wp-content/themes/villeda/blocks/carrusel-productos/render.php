@@ -19,16 +19,6 @@ $villeda_uid  = 'vl-feat-' . wp_unique_id();
 $villeda_per  = max( 1, (int) ( $villeda_a['perTab'] ?? 4 ) );
 $villeda_tabs = array_values( array_filter( (array) $villeda_a['tabs'], 'is_array' ) );
 
-// `_villeda_badge` (step 3 replaces the placeholder values) -> board badge class and label.
-$villeda_badges = array(
-	'instore' => array( 'vl-badge vl-badge--instore', 'Pruébalo en tienda' ),
-	'online'  => array( 'vl-badge vl-badge--online', 'Compra en línea' ),
-	'nuevo'   => array( 'vl-badge vl-badge--new', 'Nuevo' ),
-	'low'     => array( 'vl-badge vl-badge--low', 'Últimas piezas' ),
-);
-
-$villeda_heart = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.1A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7.5 2.3C19.5 15.4 12 20 12 20Z"/></svg>';
-
 $villeda_wrapper = get_block_wrapper_attributes(
 	array(
 		'class'           => 'vl-section',
@@ -75,33 +65,8 @@ foreach ( $villeda_tabs as $villeda_tab ) {
       <ul class="vl-product-grid products columns-4">
 		<?php
 		foreach ( $villeda_panels[ $villeda_i ] as $villeda_product ) :
-			$villeda_id    = $villeda_product->get_id();
-			$villeda_title = $villeda_product->get_name();
-			$villeda_brand = wp_get_post_terms( $villeda_id, 'pa_marca', array( 'fields' => 'names' ) );
-			$villeda_brand = is_wp_error( $villeda_brand ) || empty( $villeda_brand ) ? '' : $villeda_brand[0];
-			$villeda_img   = $villeda_product->get_image_id();
-			$villeda_src   = $villeda_img ? wp_get_attachment_image_url( $villeda_img, 'full' ) : '';
-			$villeda_alt   = $villeda_img ? (string) get_post_meta( $villeda_img, '_wp_attachment_image_alt', true ) : '';
-			$villeda_url   = get_permalink( $villeda_id );
-			$villeda_badge = $villeda_badges[ (string) get_post_meta( $villeda_id, '_villeda_badge', true ) ] ?? null;
+			villeda_product_card( $villeda_product ); // inc/product-card.php
 			?>
-      <li class="vl-product-card product type-product">
-        <div class="vl-product-card__media">
-          <a class="woocommerce-LoopProduct-link" href="<?php echo esc_url( $villeda_url ); ?>" aria-label="<?php echo esc_attr( trim( $villeda_brand . ' ' . $villeda_title ) ); ?>">
-            <img class="vl-product-card__img--main" src="<?php echo esc_url( $villeda_src ); ?>" alt="<?php echo esc_attr( $villeda_alt ); ?>" width="800" height="800">
-            <img class="vl-product-card__img--alt" src="<?php echo esc_url( $villeda_src ); ?>" alt="" width="800" height="800">
-          </a>
-          <div class="vl-product-card__badges"><?php if ( $villeda_badge ) : ?><span class="<?php echo esc_attr( $villeda_badge[0] ); ?>"><?php echo esc_html( $villeda_badge[1] ); ?></span><?php endif; ?></div>
-          <button class="vl-icon-btn vl-product-card__wish" type="button" aria-pressed="false" data-product-id="<?php echo (int) $villeda_id; ?>" aria-label="<?php echo esc_attr( 'Agregar ' . $villeda_title . ' a la lista de deseos' ); ?>"><?php echo $villeda_heart; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG. ?></button>
-          <button class="vl-product-card__quick" type="button" data-href="<?php echo esc_url( $villeda_url ); ?>">Vista rápida</button>
-        </div>
-        <div class="vl-product-card__body">
-          <span class="vl-product-card__brand"><?php echo esc_html( $villeda_brand ); ?></span>
-          <h3 class="vl-product-card__title woocommerce-loop-product__title"><a href="<?php echo esc_url( $villeda_url ); ?>"><?php echo esc_html( $villeda_title ); ?></a></h3>
-          <span class="vl-product-card__ref">Ref. <?php echo esc_html( $villeda_product->get_sku() ); ?></span>
-          <span class="price vl-price"><?php echo wc_price( (float) $villeda_product->get_price() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wc_price() returns escaped markup (wp_kses_post would strip its <bdi>). ?></span>
-        </div>
-      </li>
 		<?php endforeach; ?>
       </ul>
 	<?php endif; ?>
