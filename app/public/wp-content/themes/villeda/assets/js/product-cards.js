@@ -88,6 +88,7 @@
 	}
 
 	window.villedaProductCards = {
+		ids: readWishlist, // the wishlist's product IDs (blocks/mi-cuenta renders them)
 		init: function ( root ) {
 			initWishlist( root );
 			initQuick( root );

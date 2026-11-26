@@ -21,6 +21,7 @@ require_once __DIR__ . '/inc/catalog.php';
 require_once __DIR__ . '/inc/shop-ui.php';
 require_once __DIR__ . '/inc/checkout.php';
 require_once __DIR__ . '/inc/gateway-visa-link.php';
+require_once __DIR__ . '/inc/account.php';
 
 add_action( 'init', 'villeda_register_styles', 9 );
 
@@ -88,6 +89,7 @@ function villeda_enqueue_block_styles() {
 		'villeda/ficha-producto' => array( 'ficha-producto', 'especificaciones', 'tarjeta-producto' ),
 		'villeda/carrito' => array( 'carrito', 'tarjeta-producto', 'estados' ),
 		'villeda/checkout' => array( 'checkout', 'agendar-cita', 'tarjeta-producto', 'estados' ),
+		'villeda/mi-cuenta' => array( 'hero-pagina', 'mi-cuenta', 'tarjeta-producto', 'checkout', 'estados' ),
 	);
 	foreach ( $styles as $block_name => $slugs ) {
 		foreach ( $slugs as $slug ) {
@@ -131,6 +133,7 @@ function villeda_register_blocks() {
 	register_block_type( __DIR__ . '/blocks/ficha-producto' );
 	register_block_type( __DIR__ . '/blocks/carrito' );
 	register_block_type( __DIR__ . '/blocks/checkout' );
+	register_block_type( __DIR__ . '/blocks/mi-cuenta' );
 }
 
 /**

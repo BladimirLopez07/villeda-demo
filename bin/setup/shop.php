@@ -76,6 +76,11 @@ update_option( 'woocommerce_cod_settings', array_merge( (array) get_option( 'woo
 update_option( 'woocommerce_villeda_visa_link_settings', array_merge( (array) get_option( 'woocommerce_villeda_visa_link_settings', array() ), array( 'enabled' => 'yes' ) ) );
 update_option( 'woocommerce_gateway_order', array( 'villeda_visa_link' => 0, 'bacs' => 1, 'cheque' => 2, 'cod' => 3 ) );
 
+// ---- Accounts: registration on /mi-cuenta/ with the client's own password; the account endpoints need fresh rules --
+update_option( 'woocommerce_enable_myaccount_registration', 'yes' );
+update_option( 'woocommerce_registration_generate_password', 'no' );
+update_option( 'woocommerce_registration_generate_username', 'yes' );
+
 // ---- Product URLs ---------------------------------------------------------------------------------
 $permalinks                 = (array) get_option( 'woocommerce_permalinks', array() );
 $permalinks['product_base'] = '/producto';

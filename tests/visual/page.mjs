@@ -13,6 +13,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { chromium } from 'playwright';
 import { buildBoards } from './board.mjs';
 
@@ -32,6 +33,7 @@ async function open(ctx, url, errors) {
   }
   await page.clock.setFixedTime(FIXED_TIME);
   await page.goto(url, { waitUntil: 'load' });
+  await page.waitForLoadState('networkidle').catch(() => null); // client-filled parts (wishlist grids) before screenshots
   await page.evaluate(async () => {
     document.querySelectorAll('img[loading="lazy"]').forEach((i) => { i.loading = 'eager'; });
     await document.fonts.ready;
@@ -309,6 +311,83 @@ export const PAGES = {
         await page.close();
         // Remove every order this check placed (also ones it could not read back), matched by the test email.
         wp(['eval', `foreach (wc_get_orders(array('limit' => -1, 'billing_email' => 'prueba@example.com')) as $o) { $o->delete(true); }`]);
+      }
+    },
+  },
+  cuenta: {
+    url: '/mi-cuenta/',
+    board: 'Cuenta',
+    // Signed-in panel for the screenshots: a test customer (random password) with one order and one wished watch.
+    async setup(ctx) {
+      const wp = (args, input) => execFileSync(path.join(HERE, '..', '..', 'bin', 'wp'), args, { encoding: 'utf8', input }).trim();
+      const pass = randomBytes(12).toString('hex');
+      const id = wp(['eval', `$u = get_user_by('login', 'vl-account-test'); if (!$u) { $id = wp_insert_user(array('user_login' => 'vl-account-test', 'user_email' => 'vl-account-test@example.com', 'first_name' => 'María', 'role' => 'customer', 'user_pass' => wp_generate_password())); } else { $id = $u->ID; } echo $id;`]);
+      wp(['eval', `wp_set_password(trim(file_get_contents('php://stdin')), ${Number(id)}); if (!wc_get_orders(array('customer_id' => ${Number(id)}, 'limit' => 1))) { $o = wc_create_order(array('customer_id' => ${Number(id)})); $o->add_product(wc_get_product(wc_get_product_id_by_sku('SKW6851')), 1); $o->set_billing_email('vl-account-test@example.com'); $o->calculate_totals(); $o->set_payment_method('villeda_visa_link'); $o->update_status('on-hold'); }`], pass);
+      const p = await ctx.newPage();
+      await p.goto(`${WP}/mi-cuenta/`);
+      await p.fill('#lg-user', 'vl-account-test');
+      await p.fill('#lg-pass', pass);
+      await Promise.all([p.waitForNavigation(), p.click('button[name="login"]')]);
+      const pid = Number(wp(['eval', `echo wc_get_product_id_by_sku('SKW6851');`]));
+      await p.evaluate((pid) => localStorage.setItem('villeda:wishlist', JSON.stringify([pid])), pid);
+      await p.close();
+    },
+    async behaviour(ctx, check) {
+      const wp = (args, input) => execFileSync(path.join(HERE, '..', '..', 'bin', 'wp'), args, { encoding: 'utf8', input }).trim();
+      try {
+        await this.setup(ctx); // signed in, with an order and a wished watch
+        const page = await open(ctx, `${WP}/mi-cuenta/`);
+        await check('panel: "Hola, María", the board\'s nav in order with aria-current on Panel', async () => {
+          const h1 = (await text(page, 'h1')).trim();
+          const nav = await page.$$eval('.woocommerce-MyAccount-navigation a', (as) => as.map((a) => a.textContent.trim() + (a.getAttribute('aria-current') ? '*' : '')));
+          return { ok: h1 === 'Hola, María' && nav.join('|') === 'Panel*|Pedidos|Mis citas|Lista de deseos|Direcciones|Detalles de la cuenta|Cerrar sesión', detail: `${h1} / ${nav.join('|')}` };
+        });
+        await check('panel: 1 order "1 en curso", recent orders row "Pendiente de pago", wishlist 1 card', async () => {
+          await page.waitForSelector('ul[data-vl-wishlist] .vl-product-card');
+          const card = (await text(page, '.vl-account__card')).replace(/\s+/g, ' ');
+          const badge = (await text(page, '.woocommerce-orders-table .vl-badge')).trim();
+          const wish = await page.locator('ul[data-vl-wishlist] .vl-product-card').count();
+          const n = (await text(page, '[data-vl-wishlist-count]')).trim();
+          return { ok: /Pedidos 1 1 en curso/i.test(card) && /pendiente de pago/i.test(badge) && wish === 1 && n === '1', detail: `${card} | ${badge} | ${wish} card, count ${n}` };
+        });
+        await check('"Ver" opens the order (WooCommerce view-order inside the account)', async () => {
+          await Promise.all([page.waitForNavigation(), page.locator('.woocommerce-orders-table a.vl-link').first().click()]);
+          const html = await page.content();
+          const cur = await page.$$eval('.woocommerce-MyAccount-navigation a[aria-current]', (as) => as.map((a) => a.textContent.trim()));
+          return { ok: /view-order/.test(page.url()) && /Signatur Verde/.test(html) && cur.join() === 'Pedidos', detail: `${page.url().replace(WP, '')}, current ${cur}` };
+        });
+        await check('Mis citas: empty state with "Agendar visita" (appointments come in step 4)', async () => {
+          await page.goto(`${WP}/mi-cuenta/mis-citas/`);
+          const t = (await text(page, '.woocommerce-MyAccount-content')).replace(/\s+/g, ' ');
+          return { ok: /Aún no tienes citas/.test(t) && (await page.locator('.woocommerce-MyAccount-content a[href$="/agendar-cita/"]').count()) === 1, detail: t };
+        });
+        await check('"Cerrar sesión" signs out', async () => {
+          await Promise.all([page.waitForNavigation(), page.locator('.woocommerce-MyAccount-navigation a', { hasText: 'Cerrar sesión' }).click()]);
+          await page.goto(`${WP}/mi-cuenta/`);
+          return { ok: (await page.locator('form.woocommerce-form-login').count()) === 1, detail: page.url().replace(WP, '') };
+        });
+        await check('signed out: the wishlist page still shows the wished watch', async () => {
+          await page.goto(`${WP}/mi-cuenta/lista-de-deseos/`);
+          await page.waitForSelector('ul[data-vl-wishlist] .vl-product-card');
+          return { ok: (await page.locator('ul[data-vl-wishlist] .vl-product-card').count()) === 1, detail: 'one card' };
+        });
+        await check('a wrong password shows an error', async () => {
+          await page.goto(`${WP}/mi-cuenta/`);
+          await page.fill('#lg-user', 'vl-account-test');
+          await page.fill('#lg-pass', 'not-the-password');
+          await Promise.all([page.waitForNavigation(), page.click('button[name="login"]')]);
+          return { ok: (await page.locator('.woocommerce-error').count()) >= 1, detail: (await text(page, '.woocommerce-error')).trim().slice(0, 120) };
+        });
+        await check('registering through the form signs in to the panel', async () => {
+          await page.goto(`${WP}/mi-cuenta/`);
+          await page.fill('#rg-email', 'vl-register-test@example.com');
+          await page.fill('#rg-pass', randomBytes(12).toString('hex') + 'Aa1!');
+          await Promise.all([page.waitForNavigation(), page.click('button[name="register"]')]);
+          return { ok: /^Hola, /.test((await text(page, 'h1')).trim()) && (await page.locator('.woocommerce-MyAccount-navigation').count()) === 1, detail: (await text(page, 'h1')).trim() };
+        });
+        await page.close();
+      } finally {
+        wp(['eval', `foreach (array('vl-account-test@example.com', 'vl-register-test@example.com') as $e) { foreach (wc_get_orders(array('limit' => -1, 'billing_email' => $e)) as $o) { $o->delete(true); } $u = get_user_by('email', $e); if ($u) { require_once ABSPATH . 'wp-admin/includes/user.php'; wp_delete_user($u->ID); } }`]);
       }
     },
   },
