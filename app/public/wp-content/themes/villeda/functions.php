@@ -18,6 +18,7 @@ add_filter( 'woocommerce_enqueue_styles', '__return_empty_array' );
 
 require_once __DIR__ . '/inc/product-card.php';
 require_once __DIR__ . '/inc/catalog.php';
+require_once __DIR__ . '/inc/shop-ui.php';
 
 add_action( 'init', 'villeda_register_styles', 9 );
 
@@ -83,6 +84,7 @@ function villeda_enqueue_block_styles() {
 		'villeda/dock-movil' => array( 'dock-movil', 'chatbot' ),
 		'villeda/catalogo' => array( 'hero-pagina', 'buscador', 'catalogo', 'tarjeta-producto', 'estados' ),
 		'villeda/ficha-producto' => array( 'ficha-producto', 'especificaciones', 'tarjeta-producto' ),
+		'villeda/carrito' => array( 'carrito', 'tarjeta-producto', 'estados' ),
 	);
 	foreach ( $styles as $block_name => $slugs ) {
 		foreach ( $slugs as $slug ) {
@@ -124,6 +126,7 @@ function villeda_register_blocks() {
 	register_block_type( __DIR__ . '/blocks/dock-movil' );
 	register_block_type( __DIR__ . '/blocks/catalogo' );
 	register_block_type( __DIR__ . '/blocks/ficha-producto' );
+	register_block_type( __DIR__ . '/blocks/carrito' );
 }
 
 /**
@@ -275,13 +278,16 @@ function villeda_drop_woocommerce_assets() {
 	if ( ! function_exists( 'is_woocommerce' ) ) {
 		return;
 	}
-	// Styles: the theme styles WooCommerce's markup itself (HANDOFF §4), so outside the cart, checkout and account pages
-	// (which may still use WooCommerce's blocks) WooCommerce's stylesheets are dropped, the catalog and product pages
-	// included (woocommerce-blocktheme restyled .single_add_to_cart_button and the summary spacing).
-	if ( ! ( is_cart() || is_checkout() || is_account_page() ) ) {
-		foreach ( array( 'wc-blocks-style', 'woocommerce-blocktheme', 'woocommerce-inline' ) as $handle ) {
-			wp_dequeue_style( $handle );
-		}
+	// Styles: the theme styles WooCommerce's markup itself on every page (HANDOFF §4; the catalog, product, cart,
+	// checkout and account pages are theme blocks over WooCommerce's classic handlers), so WooCommerce's stylesheets are
+	// dropped everywhere (woocommerce-blocktheme restyled .single_add_to_cart_button, the summary and the cart layout).
+	foreach ( array( 'wc-blocks-style', 'woocommerce-blocktheme', 'woocommerce-inline' ) as $handle ) {
+		wp_dequeue_style( $handle );
+	}
+	if ( is_cart() ) {
+		// The theme's cart (blocks/carrito) posts plain forms to WooCommerce's handlers; WooCommerce's cart.js would take
+		// over those submits and the remove links with AJAX meant for its own cart markup (and lose update_cart).
+		wp_dequeue_script( 'wc-cart' );
 	}
 	if ( villeda_is_shop_page() ) {
 		return; // shop pages keep WooCommerce's scripts (add to cart, variations, order attribution)

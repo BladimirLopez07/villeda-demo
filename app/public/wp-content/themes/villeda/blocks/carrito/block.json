@@ -1,0 +1,34 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "villeda/carrito",
+	"title": "Carrito",
+	"category": "villeda",
+	"description": "Página del carrito: pasos de compra, productos con cantidad, cupón, resumen, continuar con la compra y WhatsApp con el carrito.",
+	"textdomain": "villeda",
+	"supports": { "html": false, "inserter": false },
+	"attributes": {
+		"title": { "type": "string", "default": "Tu carrito", "vlLabel": "Título" },
+		"infoText": { "type": "string", "default": "¿Te interesa un reloj de alto valor? Resérvalo y pruébatelo en tienda antes de comprar.", "vlLabel": "Aviso: texto", "vlField": "textarea" },
+		"infoLinkLabel": { "type": "string", "default": "Agendar visita", "vlLabel": "Aviso: enlace" },
+		"infoLinkUrl": { "type": "string", "default": "/agendar-cita/", "vlLabel": "Aviso: URL", "vlField": "url" },
+		"shippingText": { "type": "string", "default": "Gratis en Ciudad de Guatemala", "vlLabel": "Resumen: envío" },
+		"note": { "type": "string", "default": "IVA incluido. A departamentos, el envío se calcula en el siguiente paso (Q40 – Q60).", "vlLabel": "Resumen: nota", "vlField": "textarea" },
+		"checkoutLabel": { "type": "string", "default": "Continuar con la compra", "vlLabel": "Botón continuar" },
+		"waLabel": { "type": "string", "default": "Consultar por WhatsApp", "vlLabel": "Botón WhatsApp" },
+		"emptyTitle": { "type": "string", "default": "Tu carrito está vacío", "vlLabel": "Carrito vacío: título" },
+		"emptyText": { "type": "string", "default": "Explora los relojes y agrega el que te guste, o agenda una visita para probártelo.", "vlLabel": "Carrito vacío: texto", "vlField": "textarea" },
+		"trust": {
+			"type": "array",
+			"vlLabel": "Garantías",
+			"vlItemLabel": "Garantía",
+			"vlFields": { "title": { "vlLabel": "Título" }, "text": { "vlLabel": "Texto" } },
+			"default": [
+				{ "title": "Compra segura", "text": "Pago con Visa link, transferencia o depósito." },
+				{ "title": "Cambios en 30 días", "text": "Con factura o ticket de regalo." }
+			]
+		}
+	},
+	"render": "file:./render.php",
+	"viewScript": "file:./view.js"
+}

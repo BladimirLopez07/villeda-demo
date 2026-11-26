@@ -205,9 +205,67 @@ export const PAGES = {
       });
     },
   },
+  carrito: {
+    url: '/carrito/',
+    board: 'Carrito',
+    async setup(ctx) {
+      await addToCart(ctx, 'SKW6851');
+      await addToCart(ctx, 'FS5380');
+    },
+    async behaviour(ctx, check) {
+      const page = await ctx.newPage();
+      await page.goto(`${WP}/producto/signatur-verde/`);
+      await Promise.all([page.waitForURL(/\/carrito\//), page.click('.single_add_to_cart_button')]);
+      await check('after "Agregar al carrito": the board\'s message with "Seguir comprando"', async () => {
+        const t = await text(page, '.woocommerce-message');
+        return { ok: /^Agregaste Skagen Signatur Verde a tu carrito\.\s*Seguir comprando$/i.test(t.replace(/\s+/g, ' ').trim()) && (await page.locator('.woocommerce-message b').count()) === 1, detail: t.replace(/\s+/g, ' ') };
+      });
+      await page.goto(`${WP}/producto/neutra-chronograph/`);
+      await Promise.all([page.waitForURL(/\/carrito\//), page.click('.single_add_to_cart_button')]);
+      await check('two lines, total = sum, WhatsApp lists both watches', async () => {
+        const rows = await page.locator('.cart_item').count();
+        const total = await text(page, '.order-total td');
+        const wa = await page.locator('.vl-totals .vl-btn--whatsapp').getAttribute('href');
+        return { ok: rows === 2 && /Q\s*3,940\.00/.test(total) && decodeURIComponent(wa.split('text=')[1]) === 'Hola, tengo una pregunta sobre mi carrito: Skagen SKW6851 y Fossil FS5380.', detail: `${rows} rows, total ${total.trim()}, ${decodeURIComponent(wa.split('text=')[1])}` };
+      });
+      await check('"+" sets quantity 2 and updates the line subtotal', async () => {
+        await Promise.all([page.waitForLoadState('load'), page.waitForNavigation(), page.locator('.cart_item').first().locator('button[aria-label="Sumar"]').click()]);
+        const q = await page.locator('.cart_item').first().locator('input.qty').inputValue();
+        const sub = await page.locator('.cart_item').first().locator('.product-subtotal').innerText();
+        return { ok: q === '2' && /Q\s*4,500\.00/.test(sub), detail: `qty ${q}, subtotal ${sub.trim()}` };
+      });
+      await check('an unknown coupon shows an error in the board\'s markup', async () => {
+        await page.fill('#cp', 'NOEXISTE');
+        await Promise.all([page.waitForNavigation(), page.click('button[name="apply_coupon"]')]);
+        const t = await text(page, '.woocommerce-error').catch(() => '');
+        return { ok: t.length > 0 && (await page.locator('.woocommerce-error[role="alert"]').count()) === 1, detail: t.trim() };
+      });
+      await check('"Continuar con la compra" goes to /finalizar-compra/', async () => {
+        const h = await page.locator('.checkout-button').getAttribute('href');
+        return { ok: h === `${WP}/finalizar-compra/`, detail: h };
+      });
+      await check('removing every line shows the empty cart', async () => {
+        while ((await page.locator('.cart_item').count()) > 0) {
+          await Promise.all([page.waitForNavigation(), page.locator('.cart_item .remove').first().click()]);
+        }
+        const t = await text(page, '.vl-state');
+        return { ok: /Tu carrito está vacío/.test(t), detail: t.replace(/\s+/g, ' ').trim() };
+      });
+      await page.close();
+    },
+  },
 };
 
-// ---- Runner ---------------------------------------------------------------------------------------------------------
+// ---- Runner (helpers for shop pages first)
+// Add a watch (by SKU) to this context's cart through the product page's own form, as a shopper would.
+export async function addToCart(ctx, sku) {
+  const id = execFileSync(path.join(HERE, '..', '..', 'bin', 'wp'), ['eval', `echo get_permalink(wc_get_product_id_by_sku(${JSON.stringify(sku)}));`], { encoding: 'utf8' }).trim();
+  const p = await ctx.newPage();
+  await p.goto(id);
+  await Promise.all([p.waitForURL(/\/carrito\//), p.click('.single_add_to_cart_button')]);
+  await p.close();
+}
+
 export async function runPages(browser, names) {
   const results = [];
   const check = async (name, fn) => {
@@ -224,6 +282,7 @@ export async function runPages(browser, names) {
     for (const width of WIDTHS) {
       const ctx = await browser.newContext({ ...CONTEXT, viewport: { width, height: 1000 } });
       try {
+        if (def.setup) await def.setup(ctx); // e.g. put watches in the cart before the screenshots
         const errors = [];
         const wp = await open(ctx, WP + def.url, errors);
         await wp.screenshot({ path: path.join(out, `${width}-wp.png`), fullPage: true });
