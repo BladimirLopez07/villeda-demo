@@ -6,3 +6,8 @@
 .vl-contact__line { display: flex; gap: 1rem; align-items: flex-start; }
 .vl-contact__line svg { width: 22px; height: 22px; flex: none; color: var(--wp--preset--color--champagne); margin-top: 2px; }
 .vl-contact__line a:hover { color: var(--wp--preset--color--champagne); }
+
+/* ---------- Responsive (container queries) ---------- */
+@container site (max-width: 1080px) {
+  .vl-contact { grid-template-columns: 1fr; }
+}

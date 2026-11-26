@@ -257,21 +257,15 @@ a:hover > .vl-media img, .vl-media:hover img { transform: scale(1.05); }
 .vl-totals th, .vl-totals td { padding: .75rem 0; border-bottom: 1px solid var(--vl-line-light); font-size: .9375rem; text-align: left; font-weight: 400; }
 .vl-totals td { text-align: right; font-variant-numeric: tabular-nums; }
 .vl-totals .order-total th, .vl-totals .order-total td { font-size: 1.25rem; font-weight: 600; border-bottom: 0; }
-.woocommerce-message, .woocommerce-info { display: flex; gap: 1rem; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 1rem 1.25rem; margin-bottom: 2rem; background: var(--vl-gold-tint); border-left: 2px solid var(--wp--preset--color--gold-deep); font-size: .9375rem; list-style: none; }
+.woocommerce-info { display: flex; gap: 1rem; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 1rem 1.25rem; margin-bottom: 2rem; background: var(--vl-gold-tint); border-left: 2px solid var(--wp--preset--color--gold-deep); font-size: .9375rem; list-style: none; }
 .vl-table-wrap { overflow-x: auto; }
 
 /* ---------- Responsive (container queries) ---------- */
 @container site (max-width: 1080px) {
-  .vl-shop__grid, .vl-product-grid, .vl-product-grid--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .vl-pdp, .vl-booking, .vl-cart, .vl-checkout, .vl-account, .vl-contact, .vl-faq-layout, .vl-stores-layout { grid-template-columns: 1fr; }
-  .vl-pdp__info, .vl-booking__summary, .vl-totals, .vl-map, .vl-faq-nav { position: static; }
-  .vl-grid-4, .vl-collections, .vl-team, .vl-guide, .vl-budget, .vl-feature-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .vl-services, .vl-values, .vl-grid-3, .vl-account__cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vl-totals { position: static; }
 }
 @container site (max-width: 640px) {
-  .vl-grid-2, .vl-grid-3, .vl-grid-4, .vl-services, .vl-values, .vl-collections, .vl-guide, .vl-feature-list, .vl-brand-facts, .vl-account__cards, .vl-form-grid, .vl-radio-cards { grid-template-columns: 1fr; }
-  .vl-team, .vl-budget { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .vl-shop__grid, .vl-product-grid, .vl-product-grid--3 { gap: 2rem .75rem; }
+  .vl-grid-2,.vl-form-grid { grid-template-columns: 1fr; }
   .vl-trust-mini { grid-template-columns: 1fr; }
 }
 

@@ -34,6 +34,14 @@
 .vl-product-grid > li { animation: vl-fade-up 900ms var(--wp--custom--ease--out) both; }
 .vl-product-card__ctas { display: flex; gap: .5rem; margin-top: .75rem; flex-wrap: wrap; }
 
+/* ---------- Responsive (container queries) ---------- */
+@container site (max-width: 1080px) {
+  .vl-product-grid,.vl-product-grid--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container site (max-width: 640px) {
+  .vl-product-grid,.vl-product-grid--3 { gap: 2rem .75rem; }
+}
+
 /* —— Carrusel de productos con tabs —— */
 .vl-product-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2.5rem 1.5rem}
 

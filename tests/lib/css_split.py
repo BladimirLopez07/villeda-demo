@@ -13,18 +13,17 @@ Assignment of a rule (selector list) to a file:
     inside exactly one data-vl-block and never outside one goes to that block;
   * a selector with no .vl- class is attributed by its first .woocommerce-* class (full
     name), using the same board-usage rule;
-  * everything else (shared roots, no .vl-/.woocommerce- class, mixed lists) goes to base.css,
-    except in the Home board source (below), where a mixed list is split per owner;
+  * everything else (shared roots, no .vl-/.woocommerce- class) goes to base.css;
+  * a selector list that mixes owners is split into one rule per owner (same wrapper and
+    declarations, source order), in every source: block CSS prints after base.css, so a mixed
+    list kept in base.css would lose to a block's own rule (step 3: .vl-shop__grid at 640px);
   * @keyframes X goes to the only file whose rules use X in animation / animation-name,
     else base. Rules inside @media/@container/@supports keep their wrapper.
   * Third source (BOARD): the Home board's <helmet><style>, read after vl-pages.css in source
     order, minus BOARD_EXCLUDE. Its rules use the same assignment, except BOARD_OVERRIDES /
     BOARD_SELECTOR_OVERRIDES, which apply to its rules only (step-1 assignments never move).
     Its animation references do not count for @keyframes ownership, for the same reason.
-    A board rule whose selector list mixes owners is split into one rule per owner (same
-    at-rule wrapper and declarations, only that owner's selectors, in source order), because
-    block CSS prints after base.css and a mixed list kept in base.css would lose to a block's
-    own rule. Step-1 mixed lists stay in base.css (flag: .vl-grid-3).
+    (Mixed selector lists are split per owner in all three sources; see above.)
 """
 import collections
 import glob
@@ -468,11 +467,11 @@ class Assigner:
         return owners.pop() if len(owners) == 1 else "base"
 
     def expand(self, path, n):
-        """[(owner, node)] for a rule/stmt. A Home-board rule whose selector list mixes owners
-        becomes one sub-rule per owner (source order); everything else is one entry."""
-        if n["kind"] == "rule" and n.get("board") and not self.keyframes_name(path):
+        """[(owner, node)] for a rule/stmt. A rule whose selector list mixes owners becomes one
+        sub-rule per owner (source order); everything else is one entry."""
+        if n["kind"] == "rule" and not self.keyframes_name(path):
             sels = split_top(ws(strip_comments(n["prelude"])), ",")
-            owners = [self.owner_of_selector(x, True, path) for x in sels]
+            owners = [self.owner_of_selector(x, n.get("board", False), path) for x in sels]
             if len(set(owners)) > 1:
                 out = []
                 for o in dict.fromkeys(owners):

@@ -6,3 +6,11 @@
 .vl-service-card:hover { transform: translateY(-4px); box-shadow: var(--wp--custom--shadow--lift); }
 .vl-service-card__meta { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; font-size: .8125rem; color: var(--wp--preset--color--stone); padding-top: 1rem; border-top: 1px solid var(--vl-line-light); }
 .vl-service-card--cta { background: var(--wp--preset--color--carbon); color: var(--wp--preset--color--ivory); border-color: transparent; align-content: end; }
+
+/* ---------- Responsive (container queries) ---------- */
+@container site (max-width: 1080px) {
+  .vl-services { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container site (max-width: 640px) {
+  .vl-services { grid-template-columns: 1fr; }
+}

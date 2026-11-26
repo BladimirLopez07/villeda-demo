@@ -28,6 +28,10 @@
 .vl-availability li + li { border-top: 1px solid var(--vl-line-light); }
 
 /* ---------- Responsive (container queries) ---------- */
+@container site (max-width: 1080px) {
+  .vl-pdp { grid-template-columns: 1fr; }
+  .vl-pdp__info { position: static; }
+}
 @container site (max-width: 640px) {
   .vl-gallery { grid-template-columns: 1fr; }
   .vl-gallery__thumbs { display: none; }

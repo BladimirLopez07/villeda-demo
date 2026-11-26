@@ -37,7 +37,12 @@
 .vl-confirm__seal svg { width: 40px; height: 40px; }
 
 /* ---------- Responsive (container queries) ---------- */
+@container site (max-width: 1080px) {
+  .vl-booking { grid-template-columns: 1fr; }
+  .vl-booking__summary { position: static; }
+}
 @container site (max-width: 640px) {
+  .vl-radio-cards { grid-template-columns: 1fr; }
   .vl-stepper { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .vl-stepper li span { display: none; }
   .vl-slots { grid-template-columns: repeat(3, minmax(0, 1fr)); }
