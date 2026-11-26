@@ -53,7 +53,7 @@ $villeda_orders_table = function ( $orders ) {
 	?>
         <div class="vl-table-wrap"><table class="vl-table woocommerce-orders-table"><thead><tr><th>Pedido</th><th>Fecha</th><th>Estado</th><th>Total</th><th><span class="vl-sr">Acciones</span></th></tr></thead><tbody>
 <?php foreach ( $orders as $o ) : $b = villeda_order_badge( $o->get_status() ); ?>
-          <tr><td><?php echo esc_html( '#' . $o->get_order_number() ); ?></td><td><?php echo esc_html( wc_format_datetime( $o->get_date_created(), 'j M Y' ) ); ?></td><td><span class="<?php echo esc_attr( $b[0] ); ?>"><?php echo esc_html( $b[1] ); ?></span></td><td class="vl-price"><?php echo wc_price( (float) $o->get_total() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wc_price(). ?></td><td style="text-align: right"><a class="vl-link" href="<?php echo esc_url( $o->get_view_order_url() ); ?>" aria-label="<?php echo esc_attr( 'Ver el pedido #' . $o->get_order_number() ); ?>">Ver</a></td></tr>
+          <tr><td><?php echo esc_html( '#' . $o->get_order_number() ); ?></td><td><?php echo esc_html( mb_strtolower( wc_format_datetime( $o->get_date_created(), 'j M Y' ) ) ); // board: "18 nov 2026" ?></td><td><span class="<?php echo esc_attr( $b[0] ); ?>"><?php echo esc_html( $b[1] ); ?></span></td><td class="vl-price"><?php echo wc_price( (float) $o->get_total() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wc_price(). ?></td><td style="text-align: right"><a class="vl-link" href="<?php echo esc_url( $o->get_view_order_url() ); ?>" aria-label="<?php echo esc_attr( 'Ver el pedido #' . $o->get_order_number() ); ?>">Ver</a></td></tr>
 <?php endforeach; ?>
         </tbody></table></div>
 	<?php
@@ -79,7 +79,7 @@ $villeda_crumb  = $villeda_titles[ $villeda_ep ] ?? '';
 	<?php if ( 'lista-de-deseos' === $villeda_ep ) : ?>
     <?php $villeda_wishlist( 48, false ); ?>
 	<?php elseif ( 'lost-password' === $villeda_ep ) : ?>
-    <div class="vl-totals" style="max-width: 560px"><?php WC_Shortcode_My_Account::lost_password(); ?></div>
+    <div class="vl-totals" style="max-width: 560px"><?php ob_start(); WC_Shortcode_My_Account::lost_password(); echo villeda_designify_account_html( ob_get_clean() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WooCommerce's escaped template output, classes added. ?></div>
 	<?php else : ?>
     <div class="vl-account__cards" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-items: start">
       <form class="vl-totals woocommerce-form woocommerce-form-login" method="post" action="<?php echo esc_url( $villeda_page ); ?>">
@@ -141,7 +141,7 @@ if ( '' === $villeda_ep ) :
 <?php elseif ( 'lista-de-deseos' === $villeda_ep ) : ?>
 	<?php $villeda_wishlist( 48, false ); ?>
 <?php else : ?>
-      <div><?php do_action( 'woocommerce_account_content' ); ?></div>
+      <div><?php ob_start(); do_action( 'woocommerce_account_content' ); echo villeda_designify_account_html( ob_get_clean() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WooCommerce's escaped template output, classes added. ?></div>
 <?php endif; ?>
     </div>
   </div>

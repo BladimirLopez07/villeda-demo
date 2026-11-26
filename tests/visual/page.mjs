@@ -301,7 +301,8 @@ export const PAGES = {
           const num = (msg.match(/n\.º (\d+)/) || [])[1];
           if (num) made.push(num);
           const wa = decodeURIComponent((await page.locator('.vl-btn--whatsapp').getAttribute('href')).split('text=')[1]);
-          return { ok: /order-received/.test(page.url()) && h1.trim() === '¡Gracias por tu pedido!' && !!num && wa === `Hola, acabo de hacer el pedido n.º ${num} en el sitio web.`, detail: `${h1.trim()} | ${msg.replace(/\s+/g, ' ').trim()} | ${wa}` };
+          const flex = await page.$eval('.woocommerce-message', (e) => getComputedStyle(e).display);
+          return { ok: flex === 'flex' && /order-received/.test(page.url()) && h1.trim() === '¡Gracias por tu pedido!' && !!num && wa === `Hola, acabo de hacer el pedido n.º ${num} en el sitio web.`, detail: `${h1.trim()} | ${msg.replace(/\s+/g, ' ').trim()} | ${wa}` };
         });
         await check('the order: on hold, Visa link, NIT saved, home delivery, total Q 3,940.00', async () => {
           const o = JSON.parse(wp(['eval', `$o = wc_get_order(${Number(made[0])}); echo json_encode(array('status' => $o->get_status(), 'pm' => $o->get_payment_method(), 'nit' => $o->get_meta('_billing_nit'), 'ship' => $o->get_shipping_method(), 'total' => $o->get_total(), 'addr' => $o->get_billing_address_1()));`]));
@@ -355,6 +356,43 @@ export const PAGES = {
           const html = await page.content();
           const cur = await page.$$eval('.woocommerce-MyAccount-navigation a[aria-current]', (as) => as.map((a) => a.textContent.trim()));
           return { ok: /view-order/.test(page.url()) && /Signatur Verde/.test(html) && cur.join() === 'Pedidos', detail: `${page.url().replace(WP, '')}, current ${cur}` };
+        });
+        await check('panel dates are written as on the board ("26 nov 2026", lowercase month)', async () => {
+          await page.goto(`${WP}/mi-cuenta/`);
+          const d = (await text(page, '.woocommerce-orders-table tbody td:nth-child(2)')).trim();
+          return { ok: /^\d{1,2} [a-zé]{3,4}\.? \d{4}$/.test(d), detail: d };
+        });
+        for (const [label, sub] of [['order view', 'view-order'], ['addresses form', 'edit-address/billing/'], ['account details form', 'edit-account/']]) {
+          await check(`${label}: styled like the design (44px inputs, design buttons), no select2, axe clean`, async () => {
+            let url = `${WP}/mi-cuenta/${sub}`;
+            if (sub === 'view-order') url = await page.goto(`${WP}/mi-cuenta/`).then(() => page.locator('.woocommerce-orders-table a.vl-link').first().getAttribute('href'));
+            await page.goto(url);
+            const html = await page.content();
+            const st = await page.evaluate(() => {
+              const c = document.querySelector('.woocommerce-MyAccount-content');
+              const inp = c.querySelector('input:not([type=hidden]):not([type=checkbox]), select');
+              const btn = c.querySelector('button[type="submit"], a.button'); // the form's own action (woocommerce.js injects show-password toggles later)
+              const tbl = c.querySelector('table');
+              const cs = (e) => (e ? getComputedStyle(e) : null);
+              return { input: inp ? { h: inp.getBoundingClientRect().height, bw: cs(inp).borderTopWidth } : null, btn: btn ? { ls: cs(btn).letterSpacing, tt: cs(btn).textTransform } : null, table: tbl ? cs(tbl).borderCollapse : null };
+            });
+            await page.screenshot({ path: path.join(HERE, 'out', 'pages', 'cuenta', `1440-${sub.replace(/\W+/g, '-')}.png`), fullPage: true });
+            await page.addScriptTag({ path: AXE });
+            const ax = await page.evaluate(async () => (await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa'] } })).violations.map((v) => v.id));
+            const styled = sub === 'view-order' ? st.table === 'collapse' : (st.input && st.input.h >= 44 && st.input.bw === '1px' && st.btn && st.btn.ls !== 'normal' && st.btn.tt === 'uppercase');
+            return { ok: styled && !/select2|selectWoo/i.test(html) && ax.length === 0, detail: `${JSON.stringify(st)}; select2 ${/select2|selectWoo/i.test(html)}; axe ${ax.join(',') || 0}` };
+          });
+        }
+        await check('no select2 on the cart and checkout pages', async () => {
+          await addToCart(ctx, 'FS5380');
+          const out = [];
+          for (const u of ['/carrito/', '/finalizar-compra/']) {
+            await page.goto(WP + u);
+            out.push(`${u} ${/select2|selectWoo/i.test(await page.content())}`);
+          }
+          await page.goto(`${WP}/carrito/`);
+          while ((await page.locator('.cart_item').count()) > 0) await Promise.all([page.waitForNavigation(), page.locator('.cart_item .remove').first().click()]);
+          return { ok: out.every((x) => x.endsWith('false')), detail: out.join('; ') };
         });
         await check('Mis citas: empty state with "Agendar visita" (appointments come in step 4)', async () => {
           await page.goto(`${WP}/mi-cuenta/mis-citas/`);

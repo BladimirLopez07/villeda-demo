@@ -1,0 +1,13 @@
+/* wc-account.css — hand-written (not ported from the design CSS by tests/lib/css_split.py).
+   WooCommerce's own account templates (view-order, addresses, account details, lost password) are not on a board; their
+   markup gets the design's classes (inc/account.php villeda_designify_account_html) and this file only adds the spacing
+   those templates lack. Loaded only with villeda/mi-cuenta. */
+.woocommerce-MyAccount-content form > .vl-field,
+.woocommerce-MyAccount-content .woocommerce-address-fields__field-wrapper > .vl-field,
+.woocommerce-MyAccount-content .vl-fieldset > .vl-field { margin: 0 0 1.25rem; }
+.woocommerce-MyAccount-content .vl-field em { display: block; margin-top: .4rem; font-style: normal; font-size: .8125rem; color: var(--wp--preset--color--stone); }
+.woocommerce-MyAccount-content .vl-fieldset { margin: .5rem 0 1.5rem; }
+.woocommerce-MyAccount-content .vl-table { margin-bottom: 1.5rem; }
+/* woocommerce.js injects an icon-only "show password" toggle whose eye icon came from WooCommerce's CSS (not loaded):
+   without it the button is an empty pill. Hidden; the fields work as plain password inputs (flag 53). */
+.woocommerce-MyAccount-content .show-password-input { display: none; }

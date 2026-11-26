@@ -82,3 +82,37 @@ add_action(
 		);
 	}
 );
+
+/**
+ * Give WooCommerce's own account forms and tables (view-order, addresses, account details, lost password; their
+ * templates are not on a board) the design's classes, so base.css / mi-cuenta.css style them without copying rules:
+ * inputs and textareas → vl-input, selects → vl-select, labels → vl-label (not checkbox labels), form rows → vl-field,
+ * buttons → vl-btn, tables → vl-table, fieldsets → vl-fieldset. Spacing: assets/css/wc-account.css.
+ *
+ * @param string $html WooCommerce's account content.
+ * @return string
+ */
+function villeda_designify_account_html( $html ) {
+	$p = new WP_HTML_Tag_Processor( $html );
+	while ( $p->next_tag() ) {
+		$tag   = $p->get_tag();
+		$class = (string) $p->get_attribute( 'class' );
+		$type  = strtolower( (string) $p->get_attribute( 'type' ) );
+		if ( 'INPUT' === $tag && ! in_array( $type, array( 'hidden', 'checkbox', 'radio', 'submit', 'button' ), true ) || 'TEXTAREA' === $tag ) {
+			$p->add_class( 'vl-input' );
+		} elseif ( 'SELECT' === $tag ) {
+			$p->add_class( 'vl-select' );
+		} elseif ( 'LABEL' === $tag && false === strpos( $class, 'checkbox' ) ) {
+			$p->add_class( 'vl-label' );
+		} elseif ( 'P' === $tag && false !== strpos( $class, 'form-row' ) ) {
+			$p->add_class( 'vl-field' );
+		} elseif ( 'BUTTON' === $tag || ( 'A' === $tag && preg_match( '/(^|\s)button(\s|$)/', $class ) ) ) {
+			$p->add_class( 'vl-btn' );
+		} elseif ( 'TABLE' === $tag ) {
+			$p->add_class( 'vl-table' );
+		} elseif ( 'FIELDSET' === $tag ) {
+			$p->add_class( 'vl-fieldset' );
+		}
+	}
+	return $p->get_updated_html();
+}

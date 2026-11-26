@@ -88,8 +88,19 @@ function villeda_enqueue_block_styles() {
 		'villeda/catalogo' => array( 'hero-pagina', 'buscador', 'catalogo', 'tarjeta-producto', 'estados' ),
 		'villeda/ficha-producto' => array( 'ficha-producto', 'especificaciones', 'tarjeta-producto' ),
 		'villeda/carrito' => array( 'carrito', 'tarjeta-producto', 'estados' ),
-		'villeda/checkout' => array( 'checkout', 'agendar-cita', 'tarjeta-producto', 'estados' ),
-		'villeda/mi-cuenta' => array( 'hero-pagina', 'mi-cuenta', 'tarjeta-producto', 'checkout', 'estados' ),
+		'villeda/checkout' => array( 'checkout', 'carrito', 'agendar-cita', 'tarjeta-producto', 'estados' ),
+		'villeda/mi-cuenta' => array( 'hero-pagina', 'mi-cuenta', 'carrito', 'tarjeta-producto', 'checkout', 'estados' ),
+	);
+	// Hand-written (not ported from the design CSS): spacing for WooCommerce's own account forms (blocks/mi-cuenta).
+	wp_enqueue_block_style(
+		'villeda/mi-cuenta',
+		array(
+			'handle' => 'villeda-wc-account',
+			'src'    => get_theme_file_uri( 'assets/css/wc-account.css' ),
+			'path'   => get_theme_file_path( 'assets/css/wc-account.css' ),
+			'ver'    => wp_get_theme()->get( 'Version' ),
+			'deps'   => array( 'villeda-base' ),
+		)
 	);
 	foreach ( $styles as $block_name => $slugs ) {
 		foreach ( $slugs as $slug ) {
@@ -288,8 +299,13 @@ function villeda_drop_woocommerce_assets() {
 	// Styles: the theme styles WooCommerce's markup itself on every page (HANDOFF §4; the catalog, product, cart,
 	// checkout and account pages are theme blocks over WooCommerce's classic handlers), so WooCommerce's stylesheets are
 	// dropped everywhere (woocommerce-blocktheme restyled .single_add_to_cart_button, the summary and the cart layout).
-	foreach ( array( 'wc-blocks-style', 'woocommerce-blocktheme', 'woocommerce-inline' ) as $handle ) {
+	foreach ( array( 'wc-blocks-style', 'woocommerce-blocktheme', 'woocommerce-inline', 'select2' ) as $handle ) {
 		wp_dequeue_style( $handle );
+	}
+	// selectWoo / select2 replace the native Departamento select with a widget that fails axe (no accessible name) and
+	// isn't styled; the store sells in Guatemala only, so the native select (and no country/address switching) is enough.
+	foreach ( array( 'selectWoo', 'select2', 'wc-country-select', 'wc-address-i18n' ) as $handle ) {
+		wp_dequeue_script( $handle );
 	}
 	if ( is_cart() ) {
 		// The theme's cart (blocks/carrito) posts plain forms to WooCommerce's handlers; WooCommerce's cart.js would take
