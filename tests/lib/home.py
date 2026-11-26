@@ -176,7 +176,7 @@ def signature(block, slug):
     for n in [block] + list(block.iter()):
         if n.tag == "a" and "href" in n.attrs:
             h = n.attrs["href"]
-            if slug == "carrusel-productos" and h != "#" and path_of(h)[1].startswith("/product/"):
+            if slug == "carrusel-productos" and h != "#" and path_of(h)[1].startswith("/producto/"):
                 hrefs.append("#product")  # WooCommerce permalink; the exact product is asserted in check_carousel()
                 continue
             hrefs.append(next(mapped, "#unmapped") if h == "#" else path_of(h)[1] if path_of(h)[0] == HOST else h)
@@ -418,7 +418,7 @@ for slug in listed + [b for b in TEMPLATE_BLOCKS if b in board_blocks and b in w
         got_paths = [path_of(n.attrs["href"])[1] if path_of(n.attrs["href"])[0] == HOST else n.attrs["href"] for n in [wp_blocks[slug]] + list(wp_blocks[slug].iter())
                      if n.tag == "a" and "href" in n.attrs]
         if slug == "carrusel-productos":
-            got_paths = ["#product" if g.startswith("/product/") else g for g in got_paths]  # exact permalinks: check_carousel()
+            got_paths = ["#product" if g.startswith("/producto/") else g for g in got_paths]  # exact permalinks: check_carousel()
         if got_paths != exp:
             fail(f"{slug}: link paths {got_paths} != {exp}")
 

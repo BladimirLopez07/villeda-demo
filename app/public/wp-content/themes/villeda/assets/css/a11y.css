@@ -112,3 +112,13 @@ a.vl-sr:focus-visible {
    reveal animations are off there; ambient motion (watch hands, halo, orbit) keeps running. Front end unchanged.
    TODO: move into an editor stylesheet when the design CSS gets one. */
 .editor-styles-wrapper :is(.vl-split > span, .vl-fade-in, .vl-reveal, .vl-stagger > *, .vl-hero__watch) { animation: none; }
+
+/* Catalog (/relojes/): the board renders the filter drawer and the search suggestions only while open (prototype sc-if);
+   WordPress renders them once, closed, with the `hidden` attribute, which their display rules (catalogo.css .vl-drawer
+   display:grid) would override. TODO: move into the design CSS with the drawer rules. */
+.vl-drawer[hidden], .vl-drawer-backdrop[hidden], .vl-search__suggest[hidden] { display: none; }
+
+/* Light page hero (/relojes/ and later pages) sits on sand: the design's stone breadcrumb and lead are 3.92:1 there.
+   Same fix as the visit banner and history (flag 31, accepted 2026-11-25): mix with ink to >= 4.5:1.
+   TODO: darker sand-text tokens in the design CSS. */
+.vl-page-hero--light :is(.vl-breadcrumb, .vl-lead) { color: color-mix(in srgb, var(--wp--preset--color--stone) 70%, var(--wp--preset--color--ink)); }

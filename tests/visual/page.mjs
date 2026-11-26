@@ -1,0 +1,209 @@
+// Whole-page check for the step-3+ pages (owner decision 2026-11-25: build a page completely, then test it once).
+//
+//   node page.mjs [name ...]      (default: every page in PAGES)
+//
+// For each page and width (1440, 834, 390): full-page screenshots of WordPress and of its board reference
+// (out/ref/<board>.html, built by board.mjs) to out/pages/<name>/<width>-{wp,ref}.png for review side by side;
+// FAIL on horizontal overflow, console errors or axe-core wcag2a/wcag2aa violations on the WordPress page. Then the
+// page's behaviour assertions (PAGES[name].behaviour). One headless browser, closed in `finally`.
+// The boards' sample data differs from the WooCommerce sample catalog (and the boards disagree with each other), so
+// these pages are reviewed as whole screenshots, not pixel-diffed block by block like Home.
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { chromium } from 'playwright';
+import { buildBoards } from './board.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const require = createRequire(import.meta.url);
+const AXE = require.resolve('axe-core/axe.min.js');
+const WP = process.env.VL_WP_URL || 'http://localhost:10003';
+const WIDTHS = [1440, 834, 390];
+const CONTEXT = { deviceScaleFactor: 1, reducedMotion: 'reduce', timezoneId: 'America/Guatemala', locale: 'es-GT' };
+const FIXED_TIME = new Date('2026-11-24T15:00:00-06:00');
+
+async function open(ctx, url, errors) {
+  const page = await ctx.newPage();
+  if (errors) {
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
+    page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+  }
+  await page.clock.setFixedTime(FIXED_TIME);
+  await page.goto(url, { waitUntil: 'load' });
+  await page.evaluate(async () => {
+    document.querySelectorAll('img[loading="lazy"]').forEach((i) => { i.loading = 'eager'; });
+    await document.fonts.ready;
+    await Promise.all([...document.images].map((img) => (img.decode ? img.decode().catch(() => null) : null)));
+  });
+  return page;
+}
+
+async function axe(page) {
+  await page.addScriptTag({ path: AXE });
+  return page.evaluate(async () => {
+    const r = await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa'] } });
+    return r.violations.map((v) => `${v.id} (${v.impact}, ${v.nodes.length} nodes, first: ${v.nodes[0]?.target?.[0] ?? ''})`);
+  });
+}
+
+// ---- Pages ----------------------------------------------------------------------------------------------------------
+const text = (page, sel) => page.locator(sel).first().innerText();
+const count = async (page) => Number((await text(page, '.vl-shop__count b')).trim());
+const prices = (page) => page.$$eval('.vl-shop__grid .vl-product-card .price', (els) => els.map((e) => Number(e.textContent.replace(/[^0-9.]/g, ''))));
+
+export const PAGES = {
+  catalogo: {
+    url: '/relojes/',
+    board: 'Catalogo',
+    async behaviour(ctx, check) {
+      let page = await open(ctx, `${WP}/relojes/`);
+      const total = await count(page);
+      await check('catalog lists the watches (count = cards)', async () => {
+        const cards = await page.locator('.vl-shop__grid .vl-product-card').count();
+        return { ok: total > 0 && cards === total, detail: `${total} counted, ${cards} cards` };
+      });
+      await check('banner after the sixth card', async () => {
+        const i = await page.$$eval('.vl-shop__grid > li', (lis) => lis.findIndex((l) => l.matches('.vl-shop__banner')));
+        return { ok: i === Math.min(6, total), detail: `banner at index ${i}` };
+      });
+      await check('a brand checkbox filters (auto-submit, URL, chip, count)', async () => {
+        const box = page.locator('.vl-filters input[name="marca[]"]').first();
+        const label = (await box.locator('xpath=..').innerText()).trim();
+        await Promise.all([page.waitForURL(/marca/), box.check()]);
+        const n = await count(page);
+        const brands = await page.$$eval('.vl-shop__grid .vl-product-card__brand', (els) => [...new Set(els.map((e) => e.textContent.trim()))]);
+        const chip = await page.locator('.vl-shop__active .vl-chip').first().innerText();
+        return { ok: n > 0 && n < total && brands.length === 1 && brands[0] === label && chip.includes(label), detail: `${label}: ${n} of ${total}, brands ${brands}, chip "${chip.trim()}"` };
+      });
+      await check('removing the chip clears the filter', async () => {
+        await Promise.all([page.waitForURL((u) => !/marca/.test(u.search)), page.locator('.vl-shop__active .vl-chip').first().click()]);
+        return { ok: (await count(page)) === total, detail: `${await count(page)} of ${total}` };
+      });
+      await check('sort "Precio: menor a mayor" orders ascending', async () => {
+        await Promise.all([page.waitForURL(/orden=asc/), page.selectOption('#sort', 'asc')]);
+        const p = await prices(page);
+        return { ok: p.length === total && p.every((v, i) => i === 0 || p[i - 1] <= v), detail: p.join(', ') };
+      });
+      await check('"Menos de Q5,000" chip toggles a price filter', async () => {
+        await page.goto(`${WP}/relojes/`);
+        await Promise.all([page.waitForURL(/precio=menos-5000/), page.locator('.vl-filters .vl-chip[aria-pressed]').click()]);
+        const p = await prices(page);
+        const pressed = await page.locator('.vl-filters .vl-chip[aria-pressed]').getAttribute('aria-pressed');
+        await Promise.all([page.waitForURL((u) => !/precio=menos-5000/.test(u.search)), page.locator('.vl-filters .vl-chip[aria-pressed]').click()]);
+        return { ok: p.length > 0 && p.every((v) => v < 5000) && pressed === 'true' && (await count(page)) === total, detail: `${p.join(', ')}; pressed ${pressed}; after toggling off ${await count(page)}` };
+      });
+      await check('header links land filtered (?genero=hombre, ?categoria=cronografos, ?orden=novedades)', async () => {
+        const out = [];
+        for (const q of ['genero=hombre', 'categoria=cronografos', 'orden=novedades']) {
+          await page.goto(`${WP}/relojes/?${q}`);
+          out.push(`${q}: ${await count(page)}`);
+        }
+        const hombre = Number(out[0].split(': ')[1]), crono = Number(out[1].split(': ')[1]);
+        return { ok: hombre > 0 && hombre < total && crono > 0 && crono < total && Number(out[2].split(': ')[1]) === total, detail: out.join('; ') };
+      });
+      await check('search q=long finds Longines by name/brand; a SKU finds its watch', async () => {
+        await page.goto(`${WP}/relojes/?q=long`);
+        const a = await page.$$eval('.vl-shop__grid .vl-product-card__brand', (els) => els.map((e) => e.textContent.trim()));
+        await page.goto(`${WP}/relojes/?q=FS5380`);
+        const b = await page.$$eval('.vl-shop__grid .vl-product-card__ref', (els) => els.map((e) => e.textContent.trim()));
+        return { ok: a.length === 1 && a[0] === 'Longines' && b.length === 1 && b[0] === 'Ref. FS5380', detail: `${a} / ${b}` };
+      });
+      await check('search suggestions appear while typing and Escape closes them', async () => {
+        await page.goto(`${WP}/relojes/`);
+        await page.fill('#q', 'skag');
+        await page.waitForSelector('.vl-search__suggest:not([hidden]) .vl-search__item');
+        const items = await page.$$eval('.vl-search__suggest .vl-search__item', (els) => els.map((e) => e.textContent.replace(/\s+/g, ' ').trim()));
+        await page.keyboard.press('Escape');
+        const hidden = await page.locator('.vl-search__suggest').isHidden();
+        return { ok: items.length >= 2 && /Skagen/.test(items[0]) && /Ref\. SKW6851/.test(items[0]) && /Q 2,250\.00/.test(items[0]) && /Ver todos/.test(items.at(-1)) && hidden, detail: items.join(' | ') };
+      });
+      await check('no results: the empty state with "Limpiar filtros"', async () => {
+        await page.goto(`${WP}/relojes/?q=zzzz`);
+        const t = await text(page, '.vl-state');
+        return { ok: /No encontramos relojes/.test(t) && (await page.locator('.vl-state a[href]').count()) === 1, detail: t.replace(/\s+/g, ' ') };
+      });
+      await page.close();
+      // Drawer (390): opens as a dialog, focus inside and trapped, Escape closes and returns focus; a mirrored brand applies.
+      const mctx = await ctx.browser().newContext({ ...CONTEXT, viewport: { width: 390, height: 844 } });
+      try {
+        page = await open(mctx, `${WP}/relojes/`);
+        await check('390: drawer opens, traps focus, Escape returns to the button', async () => {
+          await page.click('.vl-shop__filterbtn');
+          const open1 = await page.locator('#vl-filter-drawer').isVisible();
+          const inside = await page.evaluate(() => document.getElementById('vl-filter-drawer').contains(document.activeElement));
+          let escaped = 0;
+          for (let i = 0; i < 40; i++) {
+            await page.keyboard.press('Tab');
+            if (!(await page.evaluate(() => document.getElementById('vl-filter-drawer').contains(document.activeElement)))) escaped++;
+          }
+          await page.keyboard.press('Escape');
+          const closed = await page.locator('#vl-filter-drawer').isHidden();
+          const back = await page.evaluate(() => document.activeElement?.classList.contains('vl-shop__filterbtn'));
+          return { ok: open1 && inside && escaped === 0 && closed && back, detail: `open ${open1}, focus inside ${inside}, escapes ${escaped}, closed ${closed}, focus back ${back}` };
+        });
+        await check('390: a brand chosen in the drawer applies with "Ver n relojes"', async () => {
+          await page.click('.vl-shop__filterbtn');
+          await page.locator('#vl-filter-drawer input[name="marca[]"]').first().check();
+          await Promise.all([page.waitForURL(/marca/), page.click('#vl-filter-drawer [data-vl-apply]')]);
+          return { ok: (await count(page)) >= 1 && /marca/.test(page.url()) && !/[?&](q|precio|pmin|pmax|orden)=/.test(page.url()), detail: page.url().replace(WP, '') };
+        });
+      } finally {
+        await mctx.close();
+      }
+    },
+  },
+};
+
+// ---- Runner ---------------------------------------------------------------------------------------------------------
+export async function runPages(browser, names) {
+  const results = [];
+  const check = async (name, fn) => {
+    let r;
+    try { r = await fn(); } catch (e) { r = { ok: false, detail: String(e.message || e).split('\n')[0] }; }
+    results.push({ name, ...r });
+    console.log(`${r.ok ? 'PASS' : 'FAIL'} ${name}${r.detail ? ` (${r.detail})` : ''}`);
+  };
+  buildBoards([...new Set(names.map((n) => PAGES[n].board))]);
+  for (const name of names) {
+    const def = PAGES[name];
+    const out = path.join(HERE, 'out', 'pages', name);
+    fs.mkdirSync(out, { recursive: true });
+    for (const width of WIDTHS) {
+      const ctx = await browser.newContext({ ...CONTEXT, viewport: { width, height: 1000 } });
+      try {
+        const errors = [];
+        const wp = await open(ctx, WP + def.url, errors);
+        await wp.screenshot({ path: path.join(out, `${width}-wp.png`), fullPage: true });
+        const overflow = await wp.evaluate(() => ({ s: document.documentElement.scrollWidth, w: window.innerWidth }));
+        const violations = await axe(wp);
+        const ref = await open(ctx, pathToFileURL(path.join(HERE, 'out', 'ref', `${def.board.toLowerCase()}.html`)).href);
+        await ref.screenshot({ path: path.join(out, `${width}-ref.png`), fullPage: true });
+        await check(`${name} ${width}: no overflow, no console errors, axe clean`, async () => ({
+          ok: overflow.s <= overflow.w && errors.length === 0 && violations.length === 0,
+          detail: `scrollWidth ${overflow.s}/${overflow.w}; errors ${errors.length ? errors.join(' | ') : 0}; axe ${violations.length ? violations.join(' | ') : 0}`,
+        }));
+      } finally {
+        await ctx.close();
+      }
+    }
+    const ctx = await browser.newContext({ ...CONTEXT, viewport: { width: 1440, height: 1000 } });
+    try { await def.behaviour(ctx, check); } finally { await ctx.close(); }
+  }
+  return results;
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const names = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(PAGES);
+  const t0 = Date.now();
+  const browser = await chromium.launch({ headless: true });
+  let failures = 0;
+  try {
+    const r = await runPages(browser, names);
+    failures = r.filter((x) => !x.ok).length;
+    console.log(`${failures ? 'FAIL' : 'PASS'} pages (${names.join(', ')}): ${r.length - failures}/${r.length} assertions, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+  } finally {
+    await browser.close();
+  }
+  process.exit(failures ? 1 : 0);
+}

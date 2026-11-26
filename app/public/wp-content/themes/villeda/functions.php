@@ -16,6 +16,9 @@ add_action(
 // The theme styles the shop itself: don't print WooCommerce's general/layout/smallscreen CSS.
 add_filter( 'woocommerce_enqueue_styles', '__return_empty_array' );
 
+require_once __DIR__ . '/inc/product-card.php';
+require_once __DIR__ . '/inc/catalog.php';
+
 add_action( 'init', 'villeda_register_styles', 9 );
 
 /**
@@ -27,6 +30,8 @@ function villeda_register_styles() {
 	wp_register_style( 'villeda-base', get_theme_file_uri( 'assets/css/base.css' ), array(), $ver );
 	// Hand-written accessibility additions (not from the design CSS); see the file header.
 	wp_register_style( 'villeda-a11y', get_theme_file_uri( 'assets/css/a11y.css' ), array( 'villeda-base' ), $ver );
+	// Product cards' behaviour (wishlist hearts, quick view), shared by the carousel and the catalog view scripts.
+	wp_register_script( 'villeda-product-cards', get_theme_file_uri( 'assets/js/product-cards.js' ), array(), $ver, array( 'in_footer' => true ) );
 }
 
 add_action( 'wp_enqueue_scripts', 'villeda_enqueue_assets' );
@@ -76,6 +81,7 @@ function villeda_enqueue_block_styles() {
 		'villeda/visto-en-redes' => array( 'visto-en-redes' ),
 		'villeda/newsletter' => array( 'newsletter' ),
 		'villeda/dock-movil' => array( 'dock-movil', 'chatbot' ),
+		'villeda/catalogo' => array( 'hero-pagina', 'buscador', 'catalogo', 'tarjeta-producto', 'estados' ),
 	);
 	foreach ( $styles as $block_name => $slugs ) {
 		foreach ( $slugs as $slug ) {
@@ -115,6 +121,7 @@ function villeda_register_blocks() {
 	register_block_type( __DIR__ . '/blocks/visto-en-redes' );
 	register_block_type( __DIR__ . '/blocks/newsletter' );
 	register_block_type( __DIR__ . '/blocks/dock-movil' );
+	register_block_type( __DIR__ . '/blocks/catalogo' );
 }
 
 /**
