@@ -47,7 +47,7 @@ if ( is_wc_endpoint_url( 'order-received' ) ) :
 	<?php if ( $villeda_order ) : ?>
     <div class="vl-checkout woocommerce-order">
       <div>
-        <div class="woocommerce-message" role="status"><span><?php echo esc_html( 'Pedido n.º ' . $villeda_order->get_order_number() . ' · ' . wc_format_datetime( $villeda_order->get_date_created(), 'j \d\e F, Y' ) ); ?></span><a class="vl-link" href="<?php echo esc_url( wc_get_page_permalink( 'shop' ) ); ?>">Seguir comprando</a></div>
+        <div class="woocommerce-message" role="status"><span><?php echo esc_html( 'Pedido n.º ' . $villeda_order->get_order_number() . ' · ' . wc_format_datetime( $villeda_order->get_date_created() ) ); ?></span><a class="vl-link" href="<?php echo esc_url( wc_get_page_permalink( 'shop' ) ); ?>">Seguir comprando</a></div>
         <fieldset class="vl-fieldset"><legend>Siguientes pasos</legend>
           <p class="vl-lead"><?php echo esc_html( $villeda_a['thanksText'] ); ?></p>
           <p><b><?php echo esc_html( $villeda_order->get_payment_method_title() ); ?>.</b> <?php echo esc_html( $villeda_gateway ? wp_strip_all_tags( $villeda_gateway->get_description() ) : '' ); ?></p>

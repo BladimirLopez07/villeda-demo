@@ -87,7 +87,7 @@ add_action(
  * Give WooCommerce's own account forms and tables (view-order, addresses, account details, lost password; their
  * templates are not on a board) the design's classes, so base.css / mi-cuenta.css style them without copying rules:
  * inputs and textareas → vl-input, selects → vl-select, labels → vl-label (not checkbox labels), form rows → vl-field,
- * buttons → vl-btn, tables → vl-table, fieldsets → vl-fieldset. Spacing: assets/css/wc-account.css.
+ * buttons → vl-btn, "Editar" links → vl-link, tables → vl-table, fieldsets → vl-fieldset. Spacing: assets/css/wc-account.css.
  *
  * @param string $html WooCommerce's account content.
  * @return string
@@ -106,6 +106,8 @@ function villeda_designify_account_html( $html ) {
 			$p->add_class( 'vl-label' );
 		} elseif ( 'P' === $tag && false !== strpos( $class, 'form-row' ) ) {
 			$p->add_class( 'vl-field' );
+		} elseif ( 'A' === $tag && preg_match( '/(^|\s)edit(\s|$)/', $class ) ) {
+			$p->add_class( 'vl-link' ); // "Editar" on the addresses overview
 		} elseif ( 'BUTTON' === $tag || ( 'A' === $tag && preg_match( '/(^|\s)button(\s|$)/', $class ) ) ) {
 			$p->add_class( 'vl-btn' );
 		} elseif ( 'TABLE' === $tag ) {

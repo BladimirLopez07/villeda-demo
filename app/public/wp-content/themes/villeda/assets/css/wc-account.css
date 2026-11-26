@@ -11,6 +11,11 @@
 /* WooCommerce's view-order highlights the number, date and status with <mark> (browser default: yellow). */
 .woocommerce-MyAccount-content mark { background: none; color: inherit; font-weight: 600; }
 .woocommerce-MyAccount-content address { font-style: normal; line-height: 1.6; }
+/* Addresses overview (/mi-cuenta/edit-address/): intro, then the address with its title row ("Editar" on the right). */
+/* With billing-only addresses WooCommerce prints no .woocommerce-Addresses wrapper, only .woocommerce-Address after the intro. */
+.woocommerce-MyAccount-content :is(.woocommerce-Addresses, p + .woocommerce-Address) { margin-top: 1.5rem; }
+.woocommerce-MyAccount-content .woocommerce-Address-title { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: 1rem; }
+.woocommerce-MyAccount-content .woocommerce-Address-title :is(h2, h3) { margin: 0; }
 .vl-account-page .vl-field em { display: block; margin-top: .4rem; font-style: normal; font-size: .8125rem; color: var(--wp--preset--color--stone); }
 .woocommerce-MyAccount-content .vl-fieldset { margin: .5rem 0 1.5rem; }
 .woocommerce-MyAccount-content .vl-table { margin-bottom: 1.5rem; }

@@ -302,7 +302,8 @@ export const PAGES = {
           if (num) made.push(num);
           const wa = decodeURIComponent((await page.locator('.vl-btn--whatsapp').getAttribute('href')).split('text=')[1]);
           const flex = await page.$eval('.woocommerce-message', (e) => getComputedStyle(e).display);
-          return { ok: flex === 'flex' && /order-received/.test(page.url()) && h1.trim() === '¡Gracias por tu pedido!' && !!num && wa === `Hola, acabo de hacer el pedido n.º ${num} en el sitio web.`, detail: `${h1.trim()} | ${msg.replace(/\s+/g, ' ').trim()} | ${wa}` };
+          const siteDate = /\d{1,2} de [a-z]+ de \d{4}/.test(await text(page, '.woocommerce-message')); // the site's date format
+          return { ok: flex === 'flex' && siteDate && /order-received/.test(page.url()) && h1.trim() === '¡Gracias por tu pedido!' && !!num && wa === `Hola, acabo de hacer el pedido n.º ${num} en el sitio web.`, detail: `${h1.trim()} | ${msg.replace(/\s+/g, ' ').trim()} | ${wa}` };
         });
         await check('the order: on hold, Visa link, NIT saved, home delivery, total Q 3,940.00', async () => {
           const o = JSON.parse(wp(['eval', `$o = wc_get_order(${Number(made[0])}); echo json_encode(array('status' => $o->get_status(), 'pm' => $o->get_payment_method(), 'nit' => $o->get_meta('_billing_nit'), 'ship' => $o->get_shipping_method(), 'total' => $o->get_total(), 'addr' => $o->get_billing_address_1()));`]));
@@ -403,7 +404,17 @@ export const PAGES = {
           await page.selectOption('#billing_state', 'GT-GU');
           await Promise.all([page.waitForNavigation(), page.click('.woocommerce-MyAccount-content button[type="submit"]')]);
           const msg = (await text(page, '.woocommerce-message')).replace(/\s+/g, ' ').trim();
-          return { ok: gap >= 12 && msg.length > 0 && !/seguir comprando/i.test(msg), detail: `gap ${gap}px; ${msg}` };
+          // Lands on the Direcciones overview: intro spaced from the address heading, "Editar" styled as a design link,
+          // the focused message without the browser's default focus ring.
+          const ov = await page.evaluate(() => {
+            const c = document.querySelector('.woocommerce-MyAccount-content');
+            const p = [...c.querySelectorAll('p')].find((x) => x.closest('.woocommerce-Addresses') === null && !x.closest('.woocommerce-message'));
+            const h = c.querySelector('.woocommerce-Address-title h2, .woocommerce-Address-title h3, .woocommerce-Addresses h2, .woocommerce-Addresses h3');
+            const edit = c.querySelector('.woocommerce-Address-title a, a.edit');
+            const m = document.querySelector('.woocommerce-message');
+            return { gap: p && h ? Math.round(h.getBoundingClientRect().top - p.getBoundingClientRect().bottom) : null, editLink: edit ? edit.classList.contains('vl-link') : null, msgOutline: getComputedStyle(m).outlineStyle };
+          });
+          return { ok: gap >= 12 && msg.length > 0 && !/seguir comprando/i.test(msg) && ov.gap >= 12 && ov.editLink === true && ov.msgOutline === 'none', detail: `form gap ${gap}px; ${msg}; overview ${JSON.stringify(ov)}` };
         });
         await check('no select2 on the cart and checkout pages', async () => {
           await addToCart(ctx, 'FS5380');

@@ -137,3 +137,7 @@ a.vl-sr:focus-visible {
 /* My Account nav: the active item is gold-deep on the gold tint, 4.48:1 (just under AA). A touch of ink brings it over
    4.5:1. Same family as flag 31 (accepted 2026-11-25). TODO: design tokens. */
 .woocommerce-MyAccount-navigation .is-active a { color: color-mix(in srgb, var(--wp--preset--color--gold-deep) 88%, var(--wp--preset--color--ink)); }
+
+/* WooCommerce focuses its notices programmatically (so screen readers announce them); they are not interactive, so the
+   browser's default focus ring on them is dropped. */
+:is(.woocommerce-message, .woocommerce-info, .woocommerce-error):focus { outline: none; }
