@@ -35,3 +35,80 @@ a.vl-sr:focus-visible {
  */
 .vl-on-dark .vl-mega .vl-mega__title { color: var(--wp--preset--color--gold-deep); }
 .vl-on-dark .vl-mega :where(a, button, input, select, summary):focus-visible { outline-color: var(--wp--preset--color--gold-deep); }
+
+/* Overlay header on the front page (flag 6, Task 4) — layout, not a11y; kept here as the only hand-written CSS file.
+ * header.css gives .vl-header margin-bottom:-88px so the hero starts under the transparent bar. WordPress' flow layout
+ * on .vl-site prints `:root :where(.is-layout-flow) > * { margin-block-end: 0 }` (specificity 0,1,0, printed after the
+ * block CSS), which cancels it. Two classes win. The static variant keeps its normal flow.
+ * TODO: move into the design CSS source (css/vl.css) with the rules above.
+ */
+.vl-site > .vl-header:not(.vl-header--static) { margin-bottom: -88px; }
+@container site (max-width: 1080px) {
+  .vl-site > .vl-header:not(.vl-header--static) { margin-bottom: -72px; }
+}
+
+/* Sand-background contrast (Task 6, banner-cta-visita; same pattern as the mega-menu rule above).
+ * The visit banner sits on sand (#E4D2C2): base.css gives its eyebrow and the title's <em> gold-deep #8A6544, 3.55:1
+ * on sand (axe color-contrast, WCAG 1.4.3); its lead is stone #6B655C, 3.93:1. 70 % gold-deep + 30 % ink is #6B5038
+ * (5.04:1), 70 % stone + 30 % ink is #555049 (5.42:1). Only this block.
+ * TODO: move into the design CSS source (css/vl.css) with the rules above.
+ */
+.vl-cta-visit__body .vl-eyebrow,
+.vl-cta-visit__body .vl-h2 em { color: color-mix(in srgb, var(--wp--preset--color--gold-deep) 70%, var(--wp--preset--color--ink)); }
+.vl-cta-visit__body .vl-lead { color: color-mix(in srgb, var(--wp--preset--color--stone) 70%, var(--wp--preset--color--ink)); }
+
+/* Sand-background contrast (Task 7, historia-breve; same pattern and colors as the visit banner above).
+ * The history block sits on sand (#E4D2C2): its eyebrow is gold-deep #8A6544 (3.55:1, axe color-contrast), its lead and the
+ * three milestone captions (.vl-meta) are stone #6B655C (3.92:1). The same 70 % mixes with ink give 5.04:1 / 5.42:1.
+ * The big "80" and the milestone years are large text (3:1 needed, 3.55:1 met) and keep the design colors.
+ * Only this block.
+ * TODO: move into the design CSS source (css/vl.css) with the rules above.
+ */
+.vl-history__body .vl-eyebrow { color: color-mix(in srgb, var(--wp--preset--color--gold-deep) 70%, var(--wp--preset--color--ink)); }
+.vl-history__body .vl-lead,
+.vl-history__body .vl-meta { color: color-mix(in srgb, var(--wp--preset--color--stone) 70%, var(--wp--preset--color--ink)); }
+
+/* Store cards at tablet width (Task 9, tarjetas-tiendas) — layout, not a11y; kept here as the only hand-written CSS file.
+ * The board's .vl-store-card is a grid with an implicit `auto` column, so the name + status row (flex, no wrap in a ~243 px
+ * card) widens it to 299 px: at 834 px the cards spill out of their columns and the third one past the viewport (document
+ * scrollWidth 858 > 834). Letting the content wrap (grid-template-columns: minmax(0, 1fr)) is the real fix, but it changes
+ * the card layout at 1440 and 834 (1.8 % / 17 % of the block's pixels vs the board), so the board's look is kept and only
+ * the horizontal page scroll is removed: the block clips what sticks out past the viewport, as the board's own capture does.
+ * FLAGGED: design bug (the board shows cut-off buttons at 834 px). TODO: fix in the design CSS source and the board.
+ */
+[data-vl-block="tarjetas-tiendas"] { overflow-x: clip; }
+
+/* Sand-background contrast (Task 9, tarjetas-tiendas; same pattern and colors as the visit banner above).
+ * The stores section sits on sand (#E4D2C2): its eyebrow is gold-deep #8A6544 (3.55:1, axe color-contrast); the 70 % mix with
+ * ink is #6B5038 (5.04:1). Only this block's eyebrow.
+ * TODO: move into the design CSS source (css/vl.css) with the rules above.
+ */
+.vl-stores__head .vl-eyebrow { color: color-mix(in srgb, var(--wp--preset--color--gold-deep) 70%, var(--wp--preset--color--ink)); }
+
+/* Focus indicator on the product-card image link (Step 2 final verification, F.2; carrusel-productos).
+ * The board's card link wraps two absolutely positioned <img>s, so as an inline box it is 0x0 and its focus outline paints nothing
+ * (keyboard users saw no indicator on 4 stops per tab panel, WCAG 2.4.7). As a block that fills the media box (an aspect-ratio box,
+ * so height: 100% resolves) the link gets a real box and its outline; the images stay positioned against it, so no pixel of the
+ * card changes. Two details make the ring actually visible: .vl-product-card__media has overflow: hidden, which would clip an
+ * outline drawn outside the box, so the ring sits inside the image (negative offset); and an element's own outline is painted
+ * under its positioned descendants (the images), so the same ring is repeated on a ::after that is painted over them.
+ * position + z-index 1 keep the link below the badges, heart and quick view (z-index 2).
+ * TODO: move into the design CSS source (css/vl-pages.css) with the board's card rules.
+ */
+.vl-product-card .woocommerce-LoopProduct-link { display: block; height: 100%; position: relative; z-index: 1; }
+.vl-product-card .woocommerce-LoopProduct-link:focus-visible { outline-offset: -5px; }
+.vl-product-card .woocommerce-LoopProduct-link:focus-visible::after { content: ""; position: absolute; inset: 0; outline: inherit; outline-offset: -5px; pointer-events: none; }
+
+/* Flag 44 (WCAG 2.4.11 Focus Not Obscured): at <= 640px the fixed dock bar (.vl-dock__bar, ~71px) covers the bottom of the
+   viewport, and the browser scrolls a newly focused element only until its bottom edge reaches the viewport's edge, behind the
+   bar. Scroll padding keeps focused elements above it; 84px is the room the board gives the footer for the dock.
+   TODO: move into the design CSS (dock rules) when it is updated. */
+@media (max-width: 640px) {
+  html:has(.vl-dock__bar) { scroll-padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+}
+
+/* Flag 29: in the block editor canvas (.editor-styles-wrapper) the server-rendered preview re-renders on every edit, which
+   replayed the entrance animations (title lines caught mid-rise) and left scroll-driven reveals half faded. Entrance and
+   reveal animations are off there; ambient motion (watch hands, halo, orbit) keeps running. Front end unchanged.
+   TODO: move into an editor stylesheet when the design CSS gets one. */
+.editor-styles-wrapper :is(.vl-split > span, .vl-fade-in, .vl-reveal, .vl-stagger > *, .vl-hero__watch) { animation: none; }

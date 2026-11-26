@@ -1,0 +1,75 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "villeda/hero-editorial",
+	"title": "Héroe editorial",
+	"category": "villeda",
+	"description": "Portada de Inicio: titular en tres líneas, texto, dos botones y reloj animado.",
+	"textdomain": "villeda",
+	"attributes": {
+		"eyebrow": {
+			"type": "string",
+			"default": "Joyería y relojería en Guatemala desde hace 80 años",
+			"vlLabel": "Sobretítulo"
+		},
+		"title1": {
+			"type": "string",
+			"default": "Ochenta años",
+			"vlLabel": "Título, línea 1"
+		},
+		"title2": {
+			"type": "string",
+			"default": "contando <em>historias</em>",
+			"vlLabel": "Título, línea 2 (se permite <em>)"
+		},
+		"title3": {
+			"type": "string",
+			"default": "que se heredan",
+			"vlLabel": "Título, línea 3"
+		},
+		"lead": {
+			"type": "string",
+			"default": "Relojería suiza, oro y diamantes elegidos con el mismo cuidado de siempre. Descubre las piezas en línea y pruébatelas con calma en tu tienda Villeda.",
+			"vlLabel": "Texto de apoyo",
+			"vlField": "textarea"
+		},
+		"cta1Label": {
+			"type": "string",
+			"default": "Explorar relojes",
+			"vlLabel": "Botón 1, texto"
+		},
+		"cta1Url": {
+			"type": "string",
+			"default": "/relojes/",
+			"vlLabel": "Botón 1, enlace",
+			"vlField": "url"
+		},
+		"cta2Label": {
+			"type": "string",
+			"default": "Agenda tu visita",
+			"vlLabel": "Botón 2, texto"
+		},
+		"cta2Url": {
+			"type": "string",
+			"default": "/agendar-cita/",
+			"vlLabel": "Botón 2, enlace",
+			"vlField": "url"
+		},
+		"meta": {
+			"type": "string",
+			"default": "Relojería · Oro · Diamantes · Boda",
+			"vlLabel": "Línea inferior"
+		},
+		"cue": {
+			"type": "string",
+			"default": "Desliza",
+			"vlLabel": "Indicador de desplazamiento"
+		}
+	},
+	"supports": {
+		"html": false,
+		"multiple": false,
+		"autoRegister": true
+	},
+	"render": "file:./render.php"
+}

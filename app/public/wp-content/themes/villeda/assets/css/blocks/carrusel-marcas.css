@@ -1,0 +1,15 @@
+/* carrusel-marcas — ported from design/Main.dc.html <helmet><style> by tests/lib/css_split.py */
+
+/* —— Franja de marcas —— */
+.vl-brands{border-block:1px solid var(--vl-line-light);overflow:hidden;padding-block:2.25rem;background:var(--wp--preset--color--ivory)}
+.vl-brands__track{display:flex;width:max-content;animation:vl-marquee 48s linear infinite}
+.vl-brands:hover .vl-brands__track{animation-play-state:paused}
+.vl-brands__item{display:flex;align-items:center;gap:3.5rem;padding-right:3.5rem;font-family:var(--wp--preset--font-family--cormorant);font-size:1.875rem;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:#302E29;white-space:nowrap}
+.vl-brands__item a{display:inline-block;min-height:44px;line-height:44px;transition:transform var(--wp--custom--duration--base) var(--wp--custom--ease--out),color var(--wp--custom--duration--fast)}
+.vl-brands__item a:hover{color:#8A6544;transform:perspective(500px) rotateX(10deg) rotateY(-8deg) translateY(-2px)}
+.vl-brands__item span{width:7px;height:7px;transform:rotate(45deg);border:1px solid #C99A6E}
+
+/* —— Newsletter —— */
+@container site (max-width:640px) {
+  .vl-brands__item{font-size:1.375rem;gap:2rem;padding-right:2rem}
+}

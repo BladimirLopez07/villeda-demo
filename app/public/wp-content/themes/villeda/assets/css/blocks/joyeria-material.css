@@ -1,4 +1,18 @@
-/* joyeria-material — ported from css/vl.css + css/vl-pages.css by tests/lib/css_split.py */
+/* joyeria-material — ported from css/vl.css + css/vl-pages.css + design/Main.dc.html <helmet><style> by tests/lib/css_split.py */
 
 /* ---------- Utilidades de layout ---------- */
 .vl-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+
+/* —— Joyería por material —— */
+.vl-materials__grid{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:1.25rem}
+.vl-material-card{position:relative;display:grid;grid-template-rows:auto auto;gap:1.25rem}
+.vl-material-card__media{overflow:hidden;aspect-ratio:4/5;background:#E4D2C2}
+.vl-material-card__media img{width:100%;height:100%;object-fit:cover;transition:transform var(--wp--custom--duration--lux) var(--wp--custom--ease--out)}
+.vl-material-card:hover img{transform:scale(1.05)}
+.vl-material-card__row{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;border-bottom:1px solid var(--vl-line-light);padding-bottom:1rem}
+
+/* —— Newsletter —— */
+@container site (max-width:640px) {
+  .vl-materials__grid{grid-template-columns:1fr;gap:2rem}
+  .vl-material-card__media{aspect-ratio:16/12}
+}

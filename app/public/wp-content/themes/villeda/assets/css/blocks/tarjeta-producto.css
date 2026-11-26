@@ -1,4 +1,4 @@
-/* tarjeta-producto — ported from css/vl.css + css/vl-pages.css by tests/lib/css_split.py */
+/* tarjeta-producto — ported from css/vl.css + css/vl-pages.css + design/Main.dc.html <helmet><style> by tests/lib/css_split.py */
 
 /* ---------- 7. TARJETA DE PRODUCTO (estructura WooCommerce) ---------- */
 .vl-product-card { container: card / inline-size; position: relative; display: flex; flex-direction: column; }
@@ -33,3 +33,14 @@
 .vl-product-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .vl-product-grid > li { animation: vl-fade-up 900ms var(--wp--custom--ease--out) both; }
 .vl-product-card__ctas { display: flex; gap: .5rem; margin-top: .75rem; flex-wrap: wrap; }
+
+/* —— Carrusel de productos con tabs —— */
+.vl-product-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2.5rem 1.5rem}
+
+/* —— Newsletter —— */
+@container site (max-width:1080px) {
+  .vl-product-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container site (max-width:640px) {
+  .vl-product-grid{gap:2rem .75rem}
+}

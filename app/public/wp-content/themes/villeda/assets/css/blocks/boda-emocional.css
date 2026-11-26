@@ -1,4 +1,4 @@
-/* boda-emocional — ported from css/vl.css + css/vl-pages.css by tests/lib/css_split.py */
+/* boda-emocional — ported from css/vl.css + css/vl-pages.css + design/Main.dc.html <helmet><style> by tests/lib/css_split.py */
 
 /* ---------- 10. MOVIMIENTO ---------- */
 @keyframes vl-unclip { from { clip-path: inset(18% 18% 18% 18%); transform: scale(1.12); } to { clip-path: inset(0 0 0 0); transform: none; } }
@@ -6,4 +6,23 @@
 /* Revelado al hacer scroll — rango "entry": termina cuando el elemento acaba de entrar (no depende de la altura del viewport). CSS scroll-driven; GSAP ScrollTrigger como respaldo en producción */
 @supports (animation-timeline: view()) {
   .vl-reveal-mask { animation: vl-unclip linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
+}
+
+/* —— Boda y compromiso —— */
+.vl-wedding__grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(2rem,6vw,7rem);align-items:center}
+.vl-wedding__media{position:relative;overflow:hidden;aspect-ratio:4/5}
+.vl-wedding__media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vl-wedding__frame{position:absolute;inset:18px;border:1px solid var(--vl-line-dark);pointer-events:none}
+.vl-wedding__body{display:grid;gap:2rem;justify-items:start}
+.vl-journey{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;width:100%;border-top:1px solid var(--vl-line-dark)}
+.vl-journey li{padding:1.25rem 1rem 0 0;display:grid;gap:.35rem}
+.vl-journey li + li{padding-left:1rem;border-left:1px solid var(--vl-line-dark)}
+.vl-journey small{font-family:var(--wp--preset--font-family--jost);font-size:.6875rem;letter-spacing:.24em;color:#E9BF98}
+.vl-journey span{font-family:var(--wp--preset--font-family--cormorant);font-size:1.375rem;line-height:1.15}
+
+/* —— Newsletter —— */
+@container site (max-width:640px) {
+  .vl-wedding__grid{grid-template-columns:1fr}
+  .vl-journey{grid-template-columns:1fr}
+  .vl-journey li + li{border-left:0;padding-left:0;border-top:1px solid var(--vl-line-dark);margin-top:1rem}
 }

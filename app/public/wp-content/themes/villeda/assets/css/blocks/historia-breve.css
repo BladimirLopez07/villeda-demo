@@ -1,0 +1,14 @@
+/* historia-breve — ported from design/Main.dc.html <helmet><style> by tests/lib/css_split.py */
+
+/* —— Historia en breve —— */
+.vl-history__grid{display:grid;grid-template-columns:auto 1fr;gap:clamp(2rem,6vw,6rem);align-items:center}
+.vl-history__num{font-family:var(--wp--preset--font-family--cormorant);font-size:clamp(9rem,5rem + 14vw,19rem);line-height:.8;font-weight:400;letter-spacing:-.04em;background:linear-gradient(160deg,#E9BF98 10%,#8A6544 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.vl-history__body{display:grid;gap:1.75rem;justify-items:start}
+.vl-history__marks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.5rem;width:100%;padding-top:1.5rem;border-top:1px solid var(--vl-line-light)}
+.vl-history__marks b{display:block;font-family:var(--wp--preset--font-family--cormorant);font-size:1.75rem;font-weight:500;color:#8A6544}
+
+/* —— Newsletter —— */
+@container site (max-width:640px) {
+  .vl-history__grid{grid-template-columns:1fr;gap:1rem}
+  .vl-history__marks{grid-template-columns:1fr;gap:1rem}
+}

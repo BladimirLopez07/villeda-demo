@@ -1,0 +1,18 @@
+/* categorias-visuales — ported from design/Main.dc.html <helmet><style> by tests/lib/css_split.py */
+
+/* —— Categorías visuales —— */
+.vl-category-card{position:relative;display:block;overflow:hidden;aspect-ratio:4/5;background:#302E29;color:#FAF6F1}
+.vl-category-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform var(--wp--custom--duration--lux) var(--wp--custom--ease--out)}
+.vl-category-card:hover img{transform:scale(1.06)}
+.vl-category-card__body{position:absolute;inset:auto 0 0 0;padding:2rem;display:grid;gap:.5rem;background:linear-gradient(transparent,rgb(31 29 26 / .78))}
+.vl-category-card__title{font-family:var(--wp--preset--font-family--cormorant);font-size:2.25rem;font-weight:500;line-height:1}
+.vl-category-card__more{display:inline-flex;align-items:center;gap:.6rem;font-family:var(--wp--preset--font-family--jost);font-size:.75rem;letter-spacing:.22em;text-transform:uppercase;color:#E9BF98;transition:gap var(--wp--custom--duration--base) var(--wp--custom--ease--out)}
+.vl-category-card:hover .vl-category-card__more{gap:1rem}
+.vl-category-card--light{color:#22201C}
+.vl-category-card--light .vl-category-card__body{background:linear-gradient(transparent,rgb(250 246 241 / .9))}
+.vl-category-card--light .vl-category-card__more{color:#8A6544}
+
+/* —— Newsletter —— */
+@container site (max-width:640px) {
+  .vl-category-card{aspect-ratio:16/11}
+}

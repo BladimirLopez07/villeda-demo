@@ -1,0 +1,16 @@
+{
+  "default": 0.0075,
+  "blocks": {},
+  "pages": {
+    "parts": {},
+    "home": {
+      "pending": [],
+      "blocks": {
+        "footer": {
+          "skip": true,
+          "reason": "Home board footer is an older variant; the footer template part is judged against the Footer board in --page parts (flag #19)"
+        }
+      }
+    }
+  }
+}

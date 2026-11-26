@@ -1,4 +1,4 @@
-/* banner-cta-visita — ported from css/vl.css + css/vl-pages.css by tests/lib/css_split.py */
+/* banner-cta-visita — ported from css/vl.css + css/vl-pages.css + design/Main.dc.html <helmet><style> by tests/lib/css_split.py */
 
 /* Revelado al hacer scroll — rango "entry": termina cuando el elemento acaba de entrar (no depende de la altura del viewport). CSS scroll-driven; GSAP ScrollTrigger como respaldo en producción */
 @supports (animation-timeline: view()) {
@@ -14,4 +14,21 @@
 /* ---------- Responsive (container queries) ---------- */
 @container site (max-width: 640px) {
   .vl-cta-band { grid-template-columns: 1fr; }
+}
+
+/* —— Banner CTA visita —— */
+.vl-cta-visit{display:grid;grid-template-columns:1fr 1fr;background:var(--wp--preset--color--sand);overflow:hidden}
+.vl-cta-visit__media{position:relative;overflow:hidden;aspect-ratio:4/5;max-height:720px;width:100%}
+.vl-cta-visit__media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vl-cta-visit__body{display:grid;align-content:center;gap:1.75rem;padding:var(--wp--preset--spacing--60) clamp(1.5rem,6vw,6rem)}
+.vl-steps{display:grid;gap:0;border-top:1px solid var(--vl-line-light)}
+.vl-steps li{display:grid;grid-template-columns:3rem 1fr;gap:1rem;align-items:baseline;padding-block:1.1rem;border-bottom:1px solid var(--vl-line-light)}
+.vl-steps b{font-family:var(--wp--preset--font-family--cormorant);font-size:1.5rem;font-weight:500;color:#8A6544;font-style:italic}
+.vl-steps span{font-size:.9375rem}
+.vl-steps strong{display:block;font-weight:600}
+
+/* —— Newsletter —— */
+@container site (max-width:640px) {
+  .vl-cta-visit{grid-template-columns:1fr}
+  .vl-cta-visit__media{aspect-ratio:16/11}
 }

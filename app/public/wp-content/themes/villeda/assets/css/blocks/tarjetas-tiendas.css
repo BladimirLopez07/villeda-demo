@@ -1,4 +1,4 @@
-/* tarjetas-tiendas — ported from css/vl.css + css/vl-pages.css by tests/lib/css_split.py */
+/* tarjetas-tiendas — ported from css/vl.css + css/vl-pages.css + design/Main.dc.html <helmet><style> by tests/lib/css_split.py */
 
 /* ---------- Tiendas ---------- */
 .vl-stores-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; align-items: start; }
@@ -22,4 +22,22 @@
 }
 @container site (max-width: 640px) {
   .vl-store-row { grid-template-columns: 1fr; padding: 1.25rem; }
+}
+
+/* —— Tarjetas de tiendas —— */
+.vl-stores__head{display:flex;justify-content:space-between;align-items:end;gap:2rem;margin-bottom:var(--wp--preset--spacing--50)}
+.vl-stores__grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.25rem}
+.vl-store-card{display:grid;background:#FAF6F1;border:1px solid var(--vl-line-light);transition:box-shadow var(--wp--custom--duration--base),transform var(--wp--custom--duration--base) var(--wp--custom--ease--out)}
+.vl-store-card:hover{box-shadow:var(--wp--custom--shadow--lift);transform:translateY(-4px)}
+.vl-store-card__map{position:relative;aspect-ratio:16/9;background:#E4D2C2;background-image:linear-gradient(115deg,transparent 46%,#CFBFB0 46.5%,#CFBFB0 48%,transparent 48.5%),linear-gradient(20deg,transparent 58%,#FAF6F1 58.5%,#FAF6F1 61%,transparent 61.5%),repeating-linear-gradient(0deg,transparent 0 38px,rgb(48 46 41 / .06) 38px 39px),repeating-linear-gradient(90deg,transparent 0 38px,rgb(48 46 41 / .06) 38px 39px)}
+.vl-store-card__pin{position:absolute;left:50%;top:50%;translate:-50% -90%;color:#302E29}
+.vl-store-card__pin svg{width:36px;height:36px;fill:#E9BF98}
+.vl-store-card__body{display:grid;gap:.9rem;padding:1.75rem}
+.vl-store-card__row{display:flex;gap:.6rem;font-size:.9375rem;color:var(--wp--preset--color--stone)}
+.vl-store-card__actions{display:flex;flex-wrap:wrap;gap:.5rem 1.25rem;align-items:center;padding-top:.5rem}
+
+/* —— Newsletter —— */
+@container site (max-width:640px) {
+  .vl-stores__head {display:grid;justify-items:start;align-items:start}
+  .vl-stores__grid{grid-template-columns:1fr}
 }

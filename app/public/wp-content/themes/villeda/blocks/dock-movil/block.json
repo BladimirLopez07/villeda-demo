@@ -1,0 +1,55 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "villeda/dock-movil",
+	"title": "Barra móvil",
+	"category": "villeda",
+	"description": "Barra fija inferior en móvil (Agendar visita y WhatsApp) y burbuja del asistente. Va en la plantilla de la portada, no en el contenido de «Inicio». Hasta el chatbot (paso 7) la burbuja abre WhatsApp con el mismo mensaje.",
+	"textdomain": "villeda",
+	"attributes": {
+		"bubbleLabel": {
+			"type": "string",
+			"default": "Abrir asistente virtual Villeda",
+			"vlLabel": "Burbuja, etiqueta accesible"
+		},
+		"hint": {
+			"type": "string",
+			"default": "¿Buscas un reloj? Te ayudo a encontrarlo.",
+			"vlLabel": "Globo de ayuda"
+		},
+		"navLabel": {
+			"type": "string",
+			"default": "Acciones rápidas",
+			"vlLabel": "Etiqueta accesible de la barra"
+		},
+		"bookLabel": {
+			"type": "string",
+			"default": "Agendar visita",
+			"vlLabel": "Botón de cita, texto"
+		},
+		"bookUrl": {
+			"type": "string",
+			"default": "/agendar-cita/",
+			"vlLabel": "Botón de cita, enlace",
+			"vlField": "url"
+		},
+		"waLabel": {
+			"type": "string",
+			"default": "WhatsApp",
+			"vlLabel": "Botón de WhatsApp, texto"
+		},
+		"waUrl": {
+			"type": "string",
+			"default": "https://wa.me/50253444405?text=Hola%2C%20vengo%20del%20sitio%20web%20de%20Villeda%20y%20me%20gustar%C3%ADa%20recibir%20asesor%C3%ADa.",
+			"vlLabel": "WhatsApp, enlace con mensaje prellenado",
+			"vlField": "url"
+		}
+	},
+	"supports": {
+		"html": false,
+		"multiple": false,
+		"autoRegister": true
+	},
+	"render": "file:./render.php",
+	"viewScript": "file:./view.js"
+}

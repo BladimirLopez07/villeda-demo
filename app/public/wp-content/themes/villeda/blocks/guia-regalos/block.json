@@ -1,0 +1,150 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "villeda/guia-regalos",
+	"title": "Guía de regalos",
+	"category": "villeda",
+	"description": "Inicio: guía de regalos por temporada, con filtros (botones de alternar) y cuatro tarjetas.",
+	"textdomain": "villeda",
+	"attributes": {
+		"eyebrow": {
+			"type": "string",
+			"default": "Temporada · Navidad",
+			"vlLabel": "Temporada (sobretítulo)"
+		},
+		"title": {
+			"type": "string",
+			"default": "Regalos que se <em>recuerdan</em>",
+			"vlLabel": "Título (se permite <em>)"
+		},
+		"linkLabel": {
+			"type": "string",
+			"default": "Ver la guía completa",
+			"vlLabel": "Enlace superior, texto"
+		},
+		"linkUrl": {
+			"type": "string",
+			"default": "/regalos/",
+			"vlLabel": "Enlace superior, enlace",
+			"vlField": "url"
+		},
+		"chipsLabel": {
+			"type": "string",
+			"default": "Filtrar regalos",
+			"vlLabel": "Etiqueta accesible de los filtros"
+		},
+		"chips": {
+			"type": "array",
+			"vlItemLabel": "Filtro",
+			"vlFields": {
+				"label": {
+					"type": "string",
+					"vlLabel": "Texto"
+				}
+			},
+			"default": [
+				{
+					"label": "Para ella"
+				},
+				{
+					"label": "Para él"
+				},
+				{
+					"label": "Menos de Q5,000"
+				},
+				{
+					"label": "Q5,000 – Q15,000"
+				},
+				{
+					"label": "Piezas especiales"
+				}
+			]
+		},
+		"cards": {
+			"type": "array",
+			"vlItemLabel": "Tarjeta",
+			"vlFields": {
+				"image": {
+					"type": "object",
+					"vlField": "image",
+					"vlLabel": "Imagen"
+				},
+				"tag": {
+					"type": "string",
+					"vlLabel": "Etiqueta"
+				},
+				"tagStyle": {
+					"type": "string",
+					"enum": [
+						"base",
+						"online",
+						"new"
+					],
+					"vlLabel": "Estilo de la etiqueta"
+				},
+				"title": {
+					"type": "string",
+					"vlLabel": "Título"
+				},
+				"url": {
+					"type": "string",
+					"vlLabel": "Enlace",
+					"vlField": "url"
+				}
+			},
+			"default": [
+				{
+					"image": {
+						"id": 0,
+						"url": "assets/img/watch-rose-gold-dark.svg",
+						"alt": "Reloj de caja rosada con esfera negra"
+					},
+					"tag": "Para ella",
+					"tagStyle": "base",
+					"title": "Relojes que la acompañan",
+					"url": "/regalos/?para=ella"
+				},
+				{
+					"image": {
+						"id": 0,
+						"url": "assets/img/watch-black-chrono.svg",
+						"alt": "Reloj cronógrafo negro con correa de cuero"
+					},
+					"tag": "Para él",
+					"tagStyle": "base",
+					"title": "Cronógrafos y automáticos",
+					"url": "/regalos/?para=el"
+				},
+				{
+					"image": {
+						"id": 0,
+						"url": "assets/img/earrings-silver-drop.svg",
+						"alt": "Aretes de plata"
+					},
+					"tag": "Menos de Q5,000",
+					"tagStyle": "online",
+					"title": "Detalles en plata",
+					"url": "/regalos/?precio=menos-5000"
+				},
+				{
+					"image": {
+						"id": 0,
+						"url": "assets/img/pendant-diamond-necklace.svg",
+						"alt": "Dije de diamante"
+					},
+					"tag": "Pieza especial",
+					"tagStyle": "new",
+					"title": "Diamantes para siempre",
+					"url": "/regalos/?pieza=especial"
+				}
+			]
+		}
+	},
+	"supports": {
+		"html": false,
+		"multiple": false,
+		"autoRegister": true
+	},
+	"render": "file:./render.php",
+	"viewScript": "file:./view.js"
+}

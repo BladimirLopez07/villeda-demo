@@ -156,47 +156,32 @@
         {
           "slug": "md",
           "name": "M",
-          "size": "1.25rem",
-          "fluid": {
-            "min": "1.0625rem",
-            "max": "1.25rem"
-          }
+          "size": "clamp(1.0625rem, 1rem + 0.25vw, 1.25rem)",
+          "fluid": false
         },
         {
           "slug": "lg",
           "name": "L",
-          "size": "2rem",
-          "fluid": {
-            "min": "1.5rem",
-            "max": "2rem"
-          }
+          "size": "clamp(1.5rem, 1.25rem + 0.9vw, 2rem)",
+          "fluid": false
         },
         {
           "slug": "xl",
           "name": "XL",
-          "size": "3.25rem",
-          "fluid": {
-            "min": "2rem",
-            "max": "3.25rem"
-          }
+          "size": "clamp(2rem, 1.45rem + 2vw, 3.25rem)",
+          "fluid": false
         },
         {
           "slug": "xxl",
           "name": "XXL",
-          "size": "4.75rem",
-          "fluid": {
-            "min": "2.6rem",
-            "max": "4.75rem"
-          }
+          "size": "clamp(2.6rem, 1.6rem + 3.6vw, 4.75rem)",
+          "fluid": false
         },
         {
           "slug": "display",
           "name": "Display",
-          "size": "7.25rem",
-          "fluid": {
-            "min": "3.1rem",
-            "max": "7.25rem"
-          }
+          "size": "clamp(3.1rem, 1.4rem + 5.8vw, 7.25rem)",
+          "fluid": false
         }
       ]
     },

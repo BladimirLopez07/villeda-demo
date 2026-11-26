@@ -1,0 +1,101 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "villeda/categorias-visuales",
+	"title": "Categorías visuales",
+	"category": "villeda",
+	"description": "Inicio: tres tarjetas de categoría (relojes, joyería, boda y compromiso).",
+	"textdomain": "villeda",
+	"attributes": {
+		"eyebrow": {
+			"type": "string",
+			"default": "Colecciones",
+			"vlLabel": "Sobretítulo"
+		},
+		"title": {
+			"type": "string",
+			"default": "Encuentra la pieza <em>para cada momento</em>",
+			"vlLabel": "Título (se permite <em>)"
+		},
+		"lead": {
+			"type": "string",
+			"default": "Del primer reloj al anillo que cambia una vida: tres caminos para empezar.",
+			"vlLabel": "Texto de apoyo",
+			"vlField": "textarea"
+		},
+		"moreLabel": {
+			"type": "string",
+			"default": "Explorar",
+			"vlLabel": "Texto del enlace de cada tarjeta"
+		},
+		"cards": {
+			"type": "array",
+			"vlItemLabel": "Tarjeta",
+			"vlFields": {
+				"image": {
+					"type": "object",
+					"vlField": "image",
+					"vlLabel": "Imagen"
+				},
+				"eyebrow": {
+					"type": "string",
+					"vlLabel": "Sobretítulo"
+				},
+				"title": {
+					"type": "string",
+					"vlLabel": "Título"
+				},
+				"url": {
+					"type": "string",
+					"vlLabel": "Enlace",
+					"vlField": "url"
+				},
+				"light": {
+					"type": "boolean",
+					"vlLabel": "Variante clara"
+				}
+			},
+			"default": [
+				{
+					"image": {
+						"id": 0,
+						"url": "assets/img/watch-gold-dark-bg.svg",
+						"alt": "Reloj con caja dorada y correa de cuero negro"
+					},
+					"eyebrow": "800 piezas · 9 marcas",
+					"title": "Relojes",
+					"url": "/relojes/",
+					"light": false
+				},
+				{
+					"image": {
+						"id": 0,
+						"url": "assets/img/chain-ring-gold-set.svg",
+						"alt": "Cadena de oro y anillo con diamante sobre fondo arena"
+					},
+					"eyebrow": "Oro · Plata · Diamantes",
+					"title": "Joyería",
+					"url": "/joyeria/",
+					"light": true
+				},
+				{
+					"image": {
+						"id": 0,
+						"url": "assets/img/ring-diamond-with-band-dark.svg",
+						"alt": "Anillo de compromiso con diamante junto a una argolla de oro"
+					},
+					"eyebrow": "Anillos · Argollas",
+					"title": "Boda y compromiso",
+					"url": "/boda-y-compromiso/",
+					"light": false
+				}
+			]
+		}
+	},
+	"supports": {
+		"html": false,
+		"multiple": false,
+		"autoRegister": true
+	},
+	"render": "file:./render.php"
+}

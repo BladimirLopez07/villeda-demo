@@ -1,0 +1,37 @@
+/* hero-editorial — ported from design/Main.dc.html <helmet><style> by tests/lib/css_split.py */
+
+/* —— Hero editorial —— */
+.vl-hero{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 72% 40%,#4A453C 0%,#302E29 45%,#1F1D1A 100%);color:var(--wp--preset--color--ivory);min-height:880px;display:flex;align-items:center}
+.vl-hero::before{content:"";position:absolute;inset:112px var(--wp--custom--layout--gutter) 40px;border:1px solid var(--vl-line-dark);pointer-events:none}
+.vl-hero__inner{position:relative;display:grid;grid-template-columns:1.05fr .95fr;align-items:center;gap:2rem;padding-block:150px 90px}
+.vl-hero__copy{display:grid;gap:2rem;justify-items:start}
+.vl-hero__title{max-width:11ch}
+.vl-hero__ctas{display:flex;flex-wrap:wrap;gap:1rem}
+.vl-hero__media{position:relative;display:grid;place-items:center}
+.vl-hero__halo{position:absolute;width:86%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,#E9BF98 22%,transparent) 0%,transparent 65%);animation:vl-breathe 7s var(--wp--custom--ease--in-out) infinite}
+.vl-hero__orbit{position:absolute;width:100%;aspect-ratio:1;border-radius:50%;border:1px solid var(--vl-line-dark);animation:vl-spin 120s linear infinite}
+.vl-hero__orbit::after{content:"";position:absolute;top:-4px;left:50%;width:7px;height:7px;border-radius:50%;background:#E9BF98}
+.vl-hero__watch{position:relative;width:min(100%,560px);animation:vl-slow-zoom 2.6s var(--wp--custom--ease--out) both}
+.vl-hero__watch svg{display:block;width:100%;height:auto;filter:drop-shadow(0 50px 60px rgb(0 0 0 / .55))}
+.vl-hero__bezel{transform-origin:300px 300px;animation:vl-spin 90s linear infinite reverse}
+.vl-hero__hour{transform-origin:300px 300px;animation:vl-tick 43200s linear infinite;animation-delay:-36600s}
+.vl-hero__min{transform-origin:300px 300px;animation:vl-tick 3600s linear infinite;animation-delay:-600s}
+.vl-hero__sec{transform-origin:300px 300px;animation:vl-tick 60s linear infinite;animation-delay:-22s}
+.vl-hero__meta{position:absolute;left:var(--wp--custom--layout--gutter);right:var(--wp--custom--layout--gutter);bottom:40px;display:flex;justify-content:space-between;align-items:end;padding:0 2rem 1.5rem;font-family:var(--wp--preset--font-family--jost);font-size:.6875rem;letter-spacing:.26em;text-transform:uppercase;color:color-mix(in srgb,#FAF6F1 70%,transparent)}
+.vl-hero__cue{display:flex;align-items:center;gap:1rem}
+.vl-hero__cue i{display:block;width:1px;height:48px;background:#E9BF98;animation:vl-scroll-cue 2.4s var(--wp--custom--ease--in-out) infinite}
+
+/* —— Newsletter —— */
+@container site (max-width:1080px) {
+  .vl-hero__inner{grid-template-columns:1fr;padding-block:120px 110px;text-align:left}
+  .vl-hero__media{order:-1;max-width:420px;justify-self:center}
+  .vl-hero{min-height:0}
+}
+@container site (max-width:640px) {
+  .vl-hero::before{inset:84px 14px 20px}
+  .vl-hero__inner{padding-block:96px 120px;gap:1rem}
+  .vl-hero__media{max-width:300px}
+  .vl-hero__ctas{display:grid;width:100%}
+  .vl-hero__meta{padding:0 1rem 1rem;bottom:20px}
+  .vl-hero__meta > span:first-child{display:none}
+}

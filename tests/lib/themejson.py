@@ -22,6 +22,31 @@ ALLOWED_ADDITIONS = {
     "settings.custom.layout.wide": "1360px",
 }
 
+# Documented delta from §09 (Task 4, flag 4): §09's fluid {min,max} makes WordPress compute its own middle term, which
+# differs from css/vl.css (display 116 px vs 106 px at 1440; the hero then diffs 11-12 % against the board). Sizes md..xxl,
+# display therefore carry css/vl.css's own clamp() as `size` with `fluid: false`; checked against the vl.css :root value.
+FLUID_OVERRIDES = ("md", "lg", "xl", "xxl", "display")
+
+
+def take_font_sizes(theme, design, out):
+    """Check the FLUID_OVERRIDES entries of theme against vl.css :root and put §09's entry back for the deep compare."""
+    root = vl_root_vars()
+    try:
+        tsizes = theme["settings"]["typography"]["fontSizes"]
+        dsizes = design["settings"]["typography"]["fontSizes"]
+    except KeyError:
+        return
+    for i, (t, d) in enumerate(zip(tsizes, dsizes)):
+        if t.get("slug") in FLUID_OVERRIDES and t.get("slug") == d.get("slug"):
+            want = root.get("--wp--preset--font-size--" + t["slug"])
+            if t.get("fluid") is not False or t.get("size") != want:
+                out.append(f"fontSizes[{i}] {t['slug']}: want size {want!r} and fluid false (css/vl.css :root), got size {t.get('size')!r} fluid {t.get('fluid')!r}")
+            # every other key (name, slug, no extras) must equal §09
+            for k in sorted((set(t) | set(d)) - {"size", "fluid"}):
+                if t.get(k, "<missing>") != d.get(k, "<missing>"):
+                    out.append(f"fontSizes[{i}] {t['slug']}.{k}: design={d.get(k, '<missing>')!r} theme={t.get(k, '<missing>')!r}")
+            tsizes[i] = d
+
 
 def extract():
     src = open(DESIGN, encoding="utf-8").read()
@@ -94,6 +119,7 @@ def main():
         sys.exit(f"FAIL: cannot load {THEME}: {e}")
     out = []
     take_allowed(theme, design, out)
+    take_font_sizes(theme, design, out)
     for key in ("settings", "styles"):
         if key not in design:
             out.append(f"{key}: missing in design")

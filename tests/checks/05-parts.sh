@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Check 05: header/footer blocks render in the template parts (markup, URLs, a11y, active nav),
+# Check 05: header/footer blocks render (template parts; on `/` the overlay header block in front-page.html) (markup, URLs, a11y, active nav),
 # .vl-site wraps them, only their CSS + the header's view.js load.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -11,22 +11,32 @@ base=http://localhost:10003
 year=$(bin/wp eval 'echo wp_date("Y");' 2>/dev/null) || year=""
 [ -n "$year" ] || { err "could not read wp_date('Y')"; year=$(date +%Y); }
 
-# path|expected HTTP status|active nav slug (- = none)
-pages='/|200|-
-/?p=1|200|-
-/tiendas/|404|tiendas
-/marca/longines/|404|relojes'
+# path|expected HTTP status|active nav slug (- = none)|header variant|block CSS expected
+# `/` is the front page (Task 4): overlay header block used directly in templates/front-page.html, plus the CSS of the Home blocks
+# (each step-2 task adds its slugs, in alphabetical order).
+pages='/|200|-|overlay|banner-cta-visita boda-emocional carrusel-marcas carrusel-productos categorias-visuales chatbot dock-movil footer guia-regalos header hero-editorial historia-breve joyeria-material mega-menu newsletter sellos-confianza tarjeta-producto tarjetas-tiendas visto-en-redes
+/?p=1|200|-|static|footer header mega-menu
+/tiendas/|404|tiendas|static|footer header mega-menu
+/marca/longines/|404|relojes|static|footer header mega-menu'
 
-while IFS='|' read -r path want_code active; do
+while IFS='|' read -r path want_code active variant want_css; do
   tmp=$(mktemp)
   code=$(curl -sL -o "$tmp" -w '%{http_code}' "$base$path") || code=""
   html=$(cat "$tmp"); rm -f "$tmp"
   [ "$code" = "$want_code" ] || err "$path returned HTTP '$code', expected $want_code"
 
-  out=$(echo "$html" | python3 -I tests/lib/parts.py "$base" "$active" "$year" 2>&1) || {
+  # Document title (flag 24): "Inicio — Joyerías Villeda" on the front page (the board's), "<page> — Joyerías Villeda" elsewhere.
+  title=$(python3 -I -c 'import html, re, sys; m = re.search(r"<title[^>]*>(.*?)</title>", sys.stdin.read(), re.S); print(html.unescape(m.group(1)).strip() if m else "")' <<<"$html")
+  if [ "$path" = "/" ]; then
+    [ "$title" = "Inicio — Joyerías Villeda" ] || err "$path: <title> is '$title', expected 'Inicio — Joyerías Villeda'"
+  else
+    case "$title" in ?*" — Joyerías Villeda") ;; *) err "$path: <title> is '$title', expected '<page> — Joyerías Villeda'" ;; esac
+  fi
+
+  out=$(echo "$html" | python3 -I tests/lib/parts.py "$base" "$active" "$year" "$variant" 2>&1) || {
     echo "$out" | sed "s|^FAIL: |FAIL: $path: |"; fail=1; }
 
-  # Block CSS: exactly header, mega-menu and footer (linked or inlined), nothing else from assets/css/blocks/.
+  # Block CSS: header, mega-menu, footer (+ the blocks of the page's own content on `/`), linked or inlined, nothing else.
   linked=$(echo "$html" | grep -oE "<link[^>]+href=['\"][^'\"]*/assets/css/blocks/[a-z0-9_-]+\.css" \
     | sed -E 's|.*/assets/css/blocks/([a-z0-9_-]+)\.css|\1|' || true)
   inlined=$(echo "$html" | grep -oE "<style[^>]+id=['\"]villeda-block-[a-z0-9_-]+-inline-css['\"]" \
@@ -34,14 +44,29 @@ while IFS='|' read -r path want_code active; do
   anyref=$(echo "$html" | grep -oE "/assets/css/blocks/[a-z0-9_-]+\.css" \
     | sed -E 's|/assets/css/blocks/([a-z0-9_-]+)\.css|\1|' || true)
   got=$(printf '%s\n%s\n' "$linked" "$inlined" | grep . | sort -u | tr '\n' ' ' || true)
-  [ "$got" = "footer header mega-menu " ] || err "$path: block CSS loaded = '$got', expected 'footer header mega-menu'"
-  extra=$(printf '%s\n' "$anyref" | grep . | grep -vxE 'header|mega-menu|footer' | sort -u | tr '\n' ' ' || true)
+  [ "$got" = "$want_css " ] || err "$path: block CSS loaded = '$got', expected '$want_css'"
+  extra=$(printf '%s\n' "$anyref" | grep . | grep -vxE "$(echo "$want_css" | tr ' ' '|')" | sort -u | tr '\n' ' ' || true)
   [ -z "$extra" ] || err "$path: other assets/css/blocks/ files referenced: $extra"
 
   # Scripts: header view.js exactly once, no footer script.
   n=$(echo "$html" | grep -oE "<script[^>]+src=['\"][^'\"]*/blocks/header/view\.js" | wc -l | tr -d ' ' || true)
   [ "$n" = "1" ] || err "$path: blocks/header/view.js loaded $n times (want 1)"
-  echo "$html" | grep -qE "<script[^>]+src=['\"][^'\"]*/blocks/footer/" && err "$path: a footer block script loads"
+  grep -qE "<script[^>]+src=['\"][^'\"]*/blocks/footer/" <<<"$html" && err "$path: a footer block script loads"
+  # Task 7: guia-regalos/view.js (the chips) exactly once on `/`, nowhere else.
+  want_n=0; [ "$path" = "/" ] && want_n=1
+  n=$(echo "$html" | grep -oE "<script[^>]+src=['\"][^'\"]*/blocks/guia-regalos/view\.js" | wc -l | tr -d ' ' || true)
+  [ "$n" = "$want_n" ] || err "$path: blocks/guia-regalos/view.js loaded $n times (want $want_n)"
+  # Task 8: carrusel-productos/view.js (tabs + wishlist) exactly once on `/`, nowhere else.
+  n=$(echo "$html" | grep -oE "<script[^>]+src=['\"][^'\"]*/blocks/carrusel-productos/view\.js" | wc -l | tr -d ' ' || true)
+  [ "$n" = "$want_n" ] || err "$path: blocks/carrusel-productos/view.js loaded $n times (want $want_n)"
+  # Task 9: tarjetas-tiendas/view.js (open-now badge) exactly once on `/`, nowhere else.
+  n=$(echo "$html" | grep -oE "<script[^>]+src=['\"][^'\"]*/blocks/tarjetas-tiendas/view\.js" | wc -l | tr -d ' ' || true)
+  [ "$n" = "$want_n" ] || err "$path: blocks/tarjetas-tiendas/view.js loaded $n times (want $want_n)"
+  # Task 10: newsletter/view.js and dock-movil/view.js exactly once on `/`, nowhere else.
+  for blk in newsletter dock-movil; do
+    n=$(echo "$html" | grep -oE "<script[^>]+src=['\"][^'\"]*/blocks/$blk/view\.js" | wc -l | tr -d ' ' || true)
+    [ "$n" = "$want_n" ] || err "$path: blocks/$blk/view.js loaded $n times (want $want_n)"
+  done
   true
 done <<< "$pages"
 
@@ -52,7 +77,7 @@ echo "$home" | python3 -I tests/lib/style_order.py "front end" villeda-a11y || f
 if [ -f "$css/a11y.css" ]; then
   grep -qE '\.vl-sr:focus-visible' "$css/a11y.css" || err "a11y.css lacks a .vl-sr:focus-visible rule"
   for v in $(grep -oE 'var\(--[a-z0-9-]+' "$css/a11y.css" | sed 's/var(//' | sort -u); do
-    echo "$home" | grep -qE -e "$v:" || err "a11y.css uses var($v), not defined on the front end"
+    grep -qE -e "$v:" <<< "$home" || err "a11y.css uses var($v), not defined on the front end"
   done
 else
   err "missing $css/a11y.css"
