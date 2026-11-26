@@ -19,7 +19,7 @@ Assignment of a rule (selector list) to a file:
     list kept in base.css would lose to a block's own rule (step 3: .vl-shop__grid at 640px);
   * @keyframes X goes to the only file whose rules use X in animation / animation-name,
     else base. Rules inside @media/@container/@supports keep their wrapper.
-  * Third source (BOARD): the Home board's <helmet><style>, read after vl-pages.css in source
+  * Board sources (STYLE_BOARDS): each board's <helmet><style> (Home, then Producto), read after vl-pages.css in source
     order, minus BOARD_EXCLUDE. Its rules use the same assignment, except BOARD_OVERRIDES /
     BOARD_SELECTOR_OVERRIDES, which apply to its rules only (step-1 assignments never move).
     Its animation references do not count for @keyframes ownership, for the same reason.
@@ -34,8 +34,12 @@ import urllib.request
 from html.parser import HTMLParser
 
 SOURCES = ["css/vl.css", "css/vl-pages.css"]
-BOARD = "design/Main.dc.html"  # third source: the <style> inside its <helmet>, after SOURCES
-BOARD_LABEL = BOARD + " <helmet><style>"
+# Board sources: the <style> inside each board's <helmet>, read after SOURCES in this order (Home first, then the
+# step-3 pages whose boards add page-level rules). Each is its own source in --check.
+STYLE_BOARDS = ["design/Main.dc.html", "design/Producto.dc.html"]
+BOARD = STYLE_BOARDS[0]
+BOARD_LABELS = [b + " <helmet><style>" for b in STYLE_BOARDS]
+BOARD_LABEL = BOARD_LABELS[0]
 # Prototype resets in the board's <style>, not ported: canvas frame resets; base.css already
 # styles links. (normalised selector, normalised declarations)
 BOARD_EXCLUDE = (
@@ -43,6 +47,11 @@ BOARD_EXCLUDE = (
     ("a", ("color:inherit",)),
     ("a:hover", ("color:inherit",)),
 )
+# Per board: the canvas body background differs (the Home board's canvas is carbon, the page boards' ivory).
+BOARD_EXCLUDES = {
+    "design/Main.dc.html": BOARD_EXCLUDE,
+    "design/Producto.dc.html": (("body", ("margin:0", "background:#FAF6F1")),) + BOARD_EXCLUDE[1:],
+}
 THEME = "app/public/wp-content/themes/villeda"
 CSS_DIR = THEME + "/assets/css"
 BASE = CSS_DIR + "/base.css"
@@ -77,6 +86,7 @@ BOARD_OVERRIDES = {
     "vl-trust": "sellos-confianza",         # trust band of the Home board
     "vl-stores": "tarjetas-tiendas",        # Home store cards section (head + grid)
     "vl-store-card": "tarjetas-tiendas",    # Home store card
+    "vl-view-detail": "ficha-producto",     # Producto board: the gallery's zoomed detail view
 }
 # (at-rule path or None for any, selector prefix, owner, why) -- BOARD rules only.
 BOARD_SELECTOR_OVERRIDES = (
@@ -372,11 +382,11 @@ def filtered_root(n):
     return dict(n, body=body, raw=raw), dropped
 
 
-def board_css():
-    h = open(BOARD, encoding="utf-8").read()
+def board_css(board=BOARD):
+    h = open(board, encoding="utf-8").read()
     m = re.search(r"<helmet>.*?<style>(.*?)</style>.*?</helmet>", h, re.S)
     if not m:
-        raise SystemExit("FAIL: no <helmet><style> in " + BOARD)
+        raise SystemExit("FAIL: no <helmet><style> in " + board)
     return m.group(1)
 
 
@@ -388,26 +398,26 @@ def mark_board(nodes):
 
 
 def load_sources():
-    """[vl.css tree, vl-pages.css tree, board tree]; board nodes carry board=True and the
-    BOARD_EXCLUDE rules are removed (each must be found exactly once)."""
+    """[vl.css tree, vl-pages.css tree, one tree per board in STYLE_BOARDS]; board nodes carry board=True and
+    the BOARD_EXCLUDE rules are removed (each must be found exactly once per board)."""
     trees = []
     for f in SOURCES:
         s = open(f, encoding="utf-8").read()
         trees.append(parse(s))
-    board = parse(board_css())
-    found = collections.Counter()
-    kept = []
-    for n in board:
-        k = (norm_selector(n["prelude"]), norm_decls(n["body"])) if n["kind"] == "rule" else None
-        if k in BOARD_EXCLUDE:
-            found[k] += 1
-        else:
-            kept.append(n)
-    for k in BOARD_EXCLUDE:
-        if found[k] != 1:
-            raise SystemExit("FAIL: BOARD_EXCLUDE rule {} found {} times in {}".format(k, found[k], BOARD_LABEL))
-    mark_board(kept)
-    trees.append(kept)
+    for b, label in zip(STYLE_BOARDS, BOARD_LABELS):
+        found = collections.Counter()
+        kept = []
+        for n in parse(board_css(b)):
+            k = (norm_selector(n["prelude"]), norm_decls(n["body"])) if n["kind"] == "rule" else None
+            if k in BOARD_EXCLUDES[b]:
+                found[k] += 1
+            else:
+                kept.append(n)
+        for k in BOARD_EXCLUDES[b]:
+            if found[k] != 1:
+                raise SystemExit("FAIL: BOARD_EXCLUDE rule {} found {} times in {}".format(k, found[k], label))
+        mark_board(kept)
+        trees.append(kept)
     return trees
 
 
@@ -579,13 +589,16 @@ def build():
     A = Assigner(class_owners())
     A.prepare_keyframes(all_source_rules(trees))
     out = collections.defaultdict(list)
-    step1_files, from_board = set(), set()
+    step1_files, from_board = set(), collections.defaultdict(list)  # file -> labels of the boards it gets rules from
     for i, t in enumerate(trees):
         before = {f: len(c) for f, c in out.items()}
         emit(t, (), A, out)
-        if i == len(SOURCES):  # the board tree
+        if i == len(SOURCES):  # the first board tree
             step1_files = set(before)
-            from_board = {f for f in out if len(out[f]) > before.get(f, 0)}
+        if i >= len(SOURCES):
+            for f in out:
+                if len(out[f]) > before.get(f, 0):
+                    from_board[f].append(BOARD_LABELS[i - len(SOURCES)])
     files = {}
     for f, chunks in out.items():
         slug = "base" if f == "base" else f
@@ -593,7 +606,7 @@ def build():
         # The header names the sources the file's rules come from.
         label = STEP1_LABEL
         if f in from_board:
-            label = (STEP1_LABEL + " + " if f in step1_files else "") + BOARD_LABEL
+            label = (STEP1_LABEL + " + " if f in step1_files else "") + " + ".join(from_board[f])
         files[path] = HEADER.format(slug, label) + "\n" + "\n".join(chunks).strip("\n") + "\n"
     return files, A
 
@@ -634,7 +647,7 @@ def check():
     # Empty blocks carry no owner (file None). Placement (every rule in the file the rules say)
     # is proved by comparing (file, rule) pairs, so a rule moved to another file is both
     # missing from its file and extra in the other.
-    names = SOURCES + [BOARD_LABEL]
+    names = SOURCES + BOARD_LABELS
     expected, dropped, exp_src = collections.Counter(), [], []
     for i, t in enumerate(trees):
         c = collections.Counter()
