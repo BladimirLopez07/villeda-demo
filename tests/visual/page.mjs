@@ -254,6 +254,64 @@ export const PAGES = {
       await page.close();
     },
   },
+  checkout: {
+    url: '/finalizar-compra/',
+    board: 'Checkout',
+    async setup(ctx) {
+      await addToCart(ctx, 'SKW6851');
+      await addToCart(ctx, 'FS5380');
+    },
+    async behaviour(ctx, check) {
+      const wp = (args) => execFileSync(path.join(HERE, '..', '..', 'bin', 'wp'), args, { encoding: 'utf8' }).trim();
+      const made = [];
+      await addToCart(ctx, 'SKW6851');
+      await addToCart(ctx, 'FS5380');
+      const page = await ctx.newPage();
+      const fill = async (o) => {
+        for (const [sel, v] of Object.entries(o)) await page.fill(sel, v);
+      };
+      const place = () => Promise.all([page.waitForNavigation(), page.click('#place_order')]);
+      try {
+        await page.goto(`${WP}/finalizar-compra/`);
+        await check('submitting empty: WooCommerce errors in the board\'s markup (name, phone, email, address, terms)', async () => {
+          await place();
+          const errs = await page.$$eval('.woocommerce-error', (els) => els.map((e) => e.textContent.trim()));
+          const all = errs.join(' | ');
+          return { ok: errs.length >= 4 && /^Nombre es obligatorio\./.test(errs[0]) && /dirección de entrega/.test(all) && /términos/.test(all), detail: all };
+        });
+        await check('"Recoger en tienda" needs no address', async () => {
+          await page.goto(`${WP}/finalizar-compra/`);
+          await fill({ '#bfn': 'Prueba', '#bln': 'Pedido', '#bph': '5555-0000', '#bem': 'prueba@example.com' });
+          await page.locator('label.vl-radio-card:has(input[name="shipping_method[0]"][value^="local_pickup"])').click();
+          await place();
+          const errs = await page.$$eval('.woocommerce-error', (els) => els.map((e) => e.textContent.trim())).catch(() => []);
+          return { ok: !errs.some((e) => /dirección/.test(e)) && errs.some((e) => /términos/.test(e)), detail: errs.join(' | ') };
+        });
+        await check('a full order: Visa link, home delivery, NIT → thank-you page with order number and WhatsApp', async () => {
+          await page.goto(`${WP}/finalizar-compra/`);
+          await fill({ '#bfn': 'Prueba', '#bln': 'Pedido', '#bph': '5555-0000', '#bem': 'prueba@example.com', '#bnit': '1234567-8', '#sad': '6a avenida 1-23, zona 10' });
+          await page.locator('label.vl-radio-card:has(input[name="shipping_method[0]"][value^="free_shipping"])').click();
+          await page.locator('label.vl-radio-card:has(input[value="villeda_visa_link"])').click();
+          await page.locator('input[name="terms"]').check();
+          await place();
+          const h1 = await text(page, 'h1');
+          const msg = await text(page, '.woocommerce-message');
+          const num = (msg.match(/n\.º (\d+)/) || [])[1];
+          if (num) made.push(num);
+          const wa = decodeURIComponent((await page.locator('.vl-btn--whatsapp').getAttribute('href')).split('text=')[1]);
+          return { ok: /order-received/.test(page.url()) && h1.trim() === '¡Gracias por tu pedido!' && !!num && wa === `Hola, acabo de hacer el pedido n.º ${num} en el sitio web.`, detail: `${h1.trim()} | ${msg.replace(/\s+/g, ' ').trim()} | ${wa}` };
+        });
+        await check('the order: on hold, Visa link, NIT saved, home delivery, total Q 3,940.00', async () => {
+          const o = JSON.parse(wp(['eval', `$o = wc_get_order(${Number(made[0])}); echo json_encode(array('status' => $o->get_status(), 'pm' => $o->get_payment_method(), 'nit' => $o->get_meta('_billing_nit'), 'ship' => $o->get_shipping_method(), 'total' => $o->get_total(), 'addr' => $o->get_billing_address_1()));`]));
+          return { ok: o.status === 'on-hold' && o.pm === 'villeda_visa_link' && o.nit === '1234567-8' && /Ciudad de Guatemala/.test(o.ship) && Number(o.total) === 3940 && /zona 10/.test(o.addr), detail: JSON.stringify(o) };
+        });
+      } finally {
+        await page.close();
+        // Remove every order this check placed (also ones it could not read back), matched by the test email.
+        wp(['eval', `foreach (wc_get_orders(array('limit' => -1, 'billing_email' => 'prueba@example.com')) as $o) { $o->delete(true); }`]);
+      }
+    },
+  },
 };
 
 // ---- Runner (helpers for shop pages first)

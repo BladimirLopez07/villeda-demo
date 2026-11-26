@@ -19,6 +19,8 @@ add_filter( 'woocommerce_enqueue_styles', '__return_empty_array' );
 require_once __DIR__ . '/inc/product-card.php';
 require_once __DIR__ . '/inc/catalog.php';
 require_once __DIR__ . '/inc/shop-ui.php';
+require_once __DIR__ . '/inc/checkout.php';
+require_once __DIR__ . '/inc/gateway-visa-link.php';
 
 add_action( 'init', 'villeda_register_styles', 9 );
 
@@ -85,6 +87,7 @@ function villeda_enqueue_block_styles() {
 		'villeda/catalogo' => array( 'hero-pagina', 'buscador', 'catalogo', 'tarjeta-producto', 'estados' ),
 		'villeda/ficha-producto' => array( 'ficha-producto', 'especificaciones', 'tarjeta-producto' ),
 		'villeda/carrito' => array( 'carrito', 'tarjeta-producto', 'estados' ),
+		'villeda/checkout' => array( 'checkout', 'agendar-cita', 'tarjeta-producto', 'estados' ),
 	);
 	foreach ( $styles as $block_name => $slugs ) {
 		foreach ( $slugs as $slug ) {
@@ -127,6 +130,7 @@ function villeda_register_blocks() {
 	register_block_type( __DIR__ . '/blocks/catalogo' );
 	register_block_type( __DIR__ . '/blocks/ficha-producto' );
 	register_block_type( __DIR__ . '/blocks/carrito' );
+	register_block_type( __DIR__ . '/blocks/checkout' );
 }
 
 /**
@@ -288,6 +292,10 @@ function villeda_drop_woocommerce_assets() {
 		// The theme's cart (blocks/carrito) posts plain forms to WooCommerce's handlers; WooCommerce's cart.js would take
 		// over those submits and the remove links with AJAX meant for its own cart markup (and lose update_cart).
 		wp_dequeue_script( 'wc-cart' );
+	}
+	if ( is_checkout() ) {
+		// Same for the checkout: a plain POST to WooCommerce's checkout handler (blocks/checkout), not checkout.js's AJAX.
+		wp_dequeue_script( 'wc-checkout' );
 	}
 	if ( villeda_is_shop_page() ) {
 		return; // shop pages keep WooCommerce's scripts (add to cart, variations, order attribution)

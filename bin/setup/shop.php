@@ -36,6 +36,46 @@ foreach ( $pages as $option => $page ) {
 // ---- After "Agregar al carrito" go to the cart (the product template has no notices area) ----------------------
 update_option( 'woocommerce_cart_redirect_after_add', 'yes' );
 
+// ---- Shipping (HANDOFF §2): one zone, Guatemala; delivery in the city (free, 24–48 h), to the departments (the
+// carrier's rate, Q40–Q60, is paid on delivery: Q0 on the order) and store pickup ---------------------------------
+update_option( 'woocommerce_ship_to_destination', 'billing_only' );
+update_option( 'woocommerce_ship_to_countries', 'specific' );
+update_option( 'woocommerce_specific_ship_to_countries', array( 'GT' ) );
+$zone = null;
+foreach ( WC_Shipping_Zones::get_zones() as $z ) {
+	if ( 'Guatemala' === $z['zone_name'] ) {
+		$zone = new WC_Shipping_Zone( $z['id'] );
+	}
+}
+if ( ! $zone ) {
+	$zone = new WC_Shipping_Zone();
+	$zone->set_zone_name( 'Guatemala' );
+	$zone->add_location( 'GT', 'country' );
+	$zone->save();
+}
+$want = array(
+	'free_shipping' => array( 'title' => 'Envío a domicilio · Ciudad de Guatemala' ),
+	'flat_rate'     => array( 'title' => 'Envío a departamentos', 'cost' => '0', 'tax_status' => 'none' ),
+	'local_pickup'  => array( 'title' => 'Recoger en tienda', 'cost' => '0' ),
+);
+$have = array();
+foreach ( $zone->get_shipping_methods() as $m ) {
+	$have[ $m->id ] = $m;
+}
+foreach ( $want as $type => $settings ) {
+	$iid = isset( $have[ $type ] ) ? $have[ $type ]->instance_id : $zone->add_shipping_method( $type );
+	$opt = 'woocommerce_' . $type . '_' . $iid . '_settings';
+	update_option( $opt, array_merge( (array) get_option( $opt, array() ), $settings ) );
+}
+WC_Cache_Helper::get_transient_version( 'shipping', true );
+
+// ---- Payments (HANDOFF §2): Visa link (theme gateway), bank transfer, cash deposit; no cash on delivery -----------
+update_option( 'woocommerce_bacs_settings', array_merge( (array) get_option( 'woocommerce_bacs_settings', array() ), array( 'enabled' => 'yes', 'title' => 'Transferencia bancaria', 'description' => 'Te compartimos los datos de la cuenta al confirmar' ) ) );
+update_option( 'woocommerce_cheque_settings', array_merge( (array) get_option( 'woocommerce_cheque_settings', array() ), array( 'enabled' => 'yes', 'title' => 'Depósito en efectivo', 'description' => 'En agencia bancaria; envía la boleta por WhatsApp' ) ) );
+update_option( 'woocommerce_cod_settings', array_merge( (array) get_option( 'woocommerce_cod_settings', array() ), array( 'enabled' => 'no' ) ) );
+update_option( 'woocommerce_villeda_visa_link_settings', array_merge( (array) get_option( 'woocommerce_villeda_visa_link_settings', array() ), array( 'enabled' => 'yes' ) ) );
+update_option( 'woocommerce_gateway_order', array( 'villeda_visa_link' => 0, 'bacs' => 1, 'cheque' => 2, 'cod' => 3 ) );
+
 // ---- Product URLs ---------------------------------------------------------------------------------
 $permalinks                 = (array) get_option( 'woocommerce_permalinks', array() );
 $permalinks['product_base'] = '/producto';
