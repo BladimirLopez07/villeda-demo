@@ -151,3 +151,24 @@ a.vl-sr:focus-visible {
 .vl-pdp .vl-pdp__ctas { grid-template-columns: 1fr; }
 /* The catalog search has the board's own clear button; hide the browser's built-in one (a blue "×" in Chrome/Safari). */
 .vl-search input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+
+/* Agendar visita (blocks/agendar-cita) — HAND-WRITTEN additions the Agendar board does not draw: the error message, the
+ * chosen-watch card, the month label on day 1, the manage-link summary, and [hidden] for the grid the script reveals.
+ *
+ * TODO: move into the design CSS source (css/vl-pages.css) and delete this block.
+ */
+[data-vl-app][hidden] { display: none; }
+.vl-booking__alert { margin: 1.5rem 0 0; padding: .9rem 1.25rem; border-left: 3px solid #A3432F; background: var(--wp--preset--color--white); color: #A3432F; font-size: .9375rem; }
+.vl-booking__nav { margin-top: 2rem; }
+.vl-booking__optional { font-family: var(--wp--preset--font-family--manrope); font-size: 1rem; }
+.vl-booking__product { display: flex; align-items: center; gap: 1rem; padding: .75rem 1rem; border: 1px solid var(--vl-line-light); background: var(--wp--preset--color--white); }
+.vl-booking__product img { width: 56px; height: 56px; object-fit: cover; flex: none; }
+.vl-booking__product .vl-link { margin-left: auto; }
+.vl-booking__card { padding: 1.75rem; background: var(--wp--preset--color--white); border: 1px solid var(--vl-line-light); margin-bottom: 2rem; }
+.vl-booking__facts { display: grid; gap: .9rem; margin: 0; }
+.vl-booking__facts div { display: grid; gap: .15rem; }
+.vl-booking__facts dt { font-family: var(--wp--preset--font-family--jost); font-size: .6875rem; letter-spacing: .2em; text-transform: uppercase; color: var(--wp--preset--color--stone); }
+.vl-booking__facts dd { margin: 0; }
+.vl-calendar button small { display: block; font-size: .625rem; letter-spacing: .08em; text-transform: uppercase; line-height: 1; }
+.vl-slots p { grid-column: 1 / -1; }
+.vl-booking__summary [hidden] { display: none; }

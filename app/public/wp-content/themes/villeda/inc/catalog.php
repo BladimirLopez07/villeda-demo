@@ -291,6 +291,7 @@ function villeda_catalog_rest() {
 				foreach ( $products as $p ) {
 					$img   = $p->get_image_id();
 					$out[] = array(
+						'id'    => $p->get_id(),
 						'brand' => villeda_product_brand( $p->get_id() ),
 						'title' => $p->get_name(),
 						'ref'   => $p->get_sku(),

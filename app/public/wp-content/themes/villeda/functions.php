@@ -88,6 +88,7 @@ function villeda_enqueue_block_styles() {
 		'villeda/ficha-producto' => array( 'ficha-producto', 'especificaciones', 'tarjeta-producto' ),
 		'villeda/carrito' => array( 'carrito', 'tarjeta-producto', 'estados' ),
 		'villeda/checkout' => array( 'checkout', 'carrito', 'agendar-cita', 'tarjeta-producto', 'estados' ),
+		'villeda/agendar-cita' => array( 'hero-pagina', 'agendar-cita', 'buscador', 'tarjeta-producto', 'estados' ),
 		'villeda/mi-cuenta' => array( 'hero-pagina', 'mi-cuenta', 'carrito', 'tarjeta-producto', 'checkout', 'estados' ),
 	);
 	// Hand-written (not ported from the design CSS): spacing for WooCommerce's own account forms (blocks/mi-cuenta).
@@ -144,6 +145,7 @@ function villeda_register_blocks() {
 	register_block_type( __DIR__ . '/blocks/carrito' );
 	register_block_type( __DIR__ . '/blocks/checkout' );
 	register_block_type( __DIR__ . '/blocks/mi-cuenta' );
+	register_block_type( __DIR__ . '/blocks/agendar-cita' );
 }
 
 /**
