@@ -2,6 +2,7 @@
 /**
  * Idempotent setup of the theme's own pages (not WooCommerce's, those are in bin/setup/shop.php):
  * - "Agendar visita" at /agendar-cita/ (Agendar board, template page-agendar-cita, block villeda/agendar-cita).
+ * - "Tiendas" at /tiendas/ (Tiendas board, template page-tiendas, block villeda/tiendas; needs villeda-core's stores).
  *
  *   bin/wp eval-file bin/setup/pages.php
  *
@@ -12,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$pages = array( array( 'Agendar visita', 'agendar-cita' ) );
+$pages = array( array( 'Agendar visita', 'agendar-cita' ), array( 'Tiendas', 'tiendas' ) );
 foreach ( $pages as $page ) {
 	$existing = get_page_by_path( $page[1], OBJECT, 'page' );
 	if ( $existing ) {

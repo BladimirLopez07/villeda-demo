@@ -831,6 +831,165 @@ export const PAGES = {
       }
     },
   },
+  tiendas: {
+    url: '/tiendas/',
+    board: 'Tiendas',
+    async behaviour(ctx, check) {
+      const bin = path.join(HERE, '..', '..', 'bin', 'wp');
+      const wp = (args, input) => execFileSync(bin, args, { encoding: 'utf8', input }).trim();
+      // The board's `const S` (design/Tiendas.dc.html), parsed, is the expected data.
+      const src = fs.readFileSync(path.join(HERE, '..', '..', 'design', 'Tiendas.dc.html'), 'utf8');
+      const S = JSON.parse(/const S = (\[.*?\]);\n/s.exec(src)[1]);
+      const slugOf = (n) => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      const rows = (page) => page.locator('.vl-store-row');
+            let page = await open(ctx, `${WP}/tiendas/`);
+      await check('exactly the board\'s 7 stores, with name, zone and address', async () => {
+        const got = await page.$$eval('.vl-store-row', (els) => els.map((e) => ({ name: e.querySelector('h2').textContent.trim(), zone: e.querySelector('.vl-eyebrow').textContent.trim(), address: e.querySelector('[data-vl-address]').textContent.trim() })));
+        const want = S.map((s) => ({ name: s.name, zone: s.zone, address: s.address }));
+        const key = (a) => JSON.stringify(a.sort((x, y) => x.name.localeCompare(y.name)));
+        return { ok: got.length === 7 && key(got) === key(want), detail: `${got.length} rows: ${got.map((g) => g.name).join(', ')}` };
+      });
+      await check('phones are tel:+502 links; the first matches the board', async () => {
+        const bad = [];
+        for (const s of S) {
+          const hrefs = await rows(page).filter({ hasText: s.name }).first().locator('a[href^="tel:"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+          const texts = s.phone.split(' · ').map((p) => `tel:+502${p.replace(/\D/g, '')}`);
+          if (hrefs[0] !== `tel:+502${s.tel}` || JSON.stringify(hrefs) !== JSON.stringify(texts)) bad.push(`${s.name}: ${hrefs}`);
+        }
+        return { ok: bad.length === 0, detail: bad.join('; ') || 'all 7' };
+      });
+      await check('Waze links are encoded, new tab, noopener', async () => {
+        const bad = [];
+        for (const s of S) {
+          const a = rows(page).filter({ hasText: s.name }).first().locator('a', { hasText: 'Cómo llegar con Waze' });
+          const href = await a.getAttribute('href');
+          const want = `https://waze.com/ul?q=${encodeURIComponent(s.waze)}&navigate=yes`;
+          if (href !== want || (await a.getAttribute('target')) !== '_blank' || !/noopener/.test(await a.getAttribute('rel'))) bad.push(`${s.name}: ${href}`);
+        }
+        return { ok: bad.length === 0, detail: bad.join('; ') || 'all 7' };
+      });
+      await check('"Agendar en esta tienda" goes to /agendar-cita/?tienda=<slug>', async () => {
+        const hrefs = await page.$$eval('.vl-store-row a.vl-btn', (as) => as.map((a) => new URL(a.href).pathname + new URL(a.href).search));
+        const want = S.map((s) => `/agendar-cita/?tienda=${slugOf(s.name)}`).sort();
+        const slugs = wp(['eval', `foreach (get_posts(array('post_type'=>'vl_store','numberposts'=>-1,'orderby'=>'menu_order','order'=>'ASC')) as $p) echo "/agendar-cita/?tienda=", $p->post_name, "\\n";`]).split('\n').sort();
+        return { ok: JSON.stringify([...hrefs].sort()) === JSON.stringify(slugs) && hrefs.length === 7, detail: `${hrefs.length} links; board-name slugs ${JSON.stringify(want) === JSON.stringify(slugs) ? 'match' : 'differ (ok, post slugs rule)'}` };
+      });
+      await check('the booking page preselects the store from ?tienda=', async () => {
+        try {
+          await Promise.all([page.waitForURL(/agendar-cita/), page.locator('.vl-store-row', { hasText: 'C.C. Miraflores' }).locator('a.vl-btn').click()]);
+          const url = page.url();
+          await page.locator('.vl-radio-card[data-store]').first().waitFor();
+          const checked = await page.$$eval('.vl-radio-card[data-store]', (els) => els.filter((e) => e.getAttribute('aria-pressed') === 'true').map((e) => e.querySelector('b').textContent));
+          return { ok: /tienda=cc-miraflores/.test(url) && checked.length === 1 && checked[0] === 'C.C. Miraflores', detail: `${url}: ${checked}` };
+        } finally { await page.goto(`${WP}/tiendas/`); }
+      });
+      await page.close();
+      // Open now: client side, Playwright clock at 15:00 and 21:00 GT.
+      for (const [time, badge, cls, label] of [['15:00', 'Abierto ahora', 'vl-badge--open', 'Abiertas ahora'], ['21:00', 'Cerrado · abre 10:00', 'vl-badge--soldout', 'Cerradas ahora · abren a las 10:00']]) {
+        const c = await ctx.browser().newContext({ ...CONTEXT, viewport: { width: 1440, height: 1000 } });
+        try {
+          const p = await c.newPage();
+          await p.clock.setFixedTime(new Date(`2026-11-24T${time}:00-06:00`));
+          await p.goto(`${WP}/tiendas/`, { waitUntil: 'load' });
+          await check(`client side ${time} GT: every store "${badge}"`, async () => {
+            const t = await p.$$eval('.vl-store-row [data-vl-store-status]', (els) => els.map((e) => [e.textContent.trim(), e.className]));
+            const meta = (await p.locator('.vl-stores-list .vl-meta').innerText()).replace(/\s+/g, ' ');
+            return { ok: t.length === 7 && t.every(([x, k]) => x === badge && k.includes(cls)) && meta.includes(label), detail: `${t.length} badges; ${meta}` };
+          });
+        } finally { await c.close(); }
+      }
+      // Server side, through the real render.php and the `villeda_now` filter (as check 10 does for the Home cards).
+      await check('server side (villeda_now): open 10:00-19:59, closed 20:00 and 09:59, texts', async () => {
+        const out = wp(['eval', `foreach (array("09:59","10:00","15:00","19:59","20:00","21:00") as $t) { $f = function () use ($t) { return new DateTimeImmutable("2026-11-24 $t", new DateTimeZone("America/Guatemala")); }; add_filter("villeda_now", $f); $h = render_block(array("blockName"=>"villeda/tiendas","attrs"=>array(),"innerBlocks"=>array(),"innerHTML"=>"","innerContent"=>array())); remove_filter("villeda_now", $f); echo $t, " ", substr_count($h, "vl-badge--open"), " ", substr_count($h, "vl-badge--soldout"), " ", substr_count($h, "Cerrado · abre 10:00"), "\\n"; }`]);
+        const want = '09:59 0 7 7\n10:00 7 0 0\n15:00 7 0 0\n19:59 7 0 0\n20:00 0 7 7\n21:00 0 7 7';
+        return { ok: out === want, detail: out.replace(/\n/g, ' | ') };
+      });
+      // Closed dates: today in a store's closed dates shows closed, even at 15:00 (set through WP-CLI, restored in finally).
+      const slug = 'cc-portales';
+      const sid = wp(['eval', `$p = get_posts(array('post_type'=>'vl_store','name'=>'${slug}','numberposts'=>1,'fields'=>'ids')); echo $p[0];`]);
+      const before = wp(['eval', `echo wp_json_encode(get_post_meta(${sid}, 'vl_closed_dates', true));`]);
+      try {
+        wp(['eval', `update_post_meta(${sid}, 'vl_closed_dates', array('2026-11-24'));`]);
+        const c = await ctx.browser().newContext({ ...CONTEXT, viewport: { width: 1440, height: 1000 } });
+        try {
+          const p = await c.newPage();
+          await p.clock.setFixedTime(new Date('2026-11-24T15:00:00-06:00'));
+          await p.goto(`${WP}/tiendas/`, { waitUntil: 'load' });
+          await check('closed date: that store shows closed at 15:00 (client side), the others stay open', async () => {
+            const t = await p.$$eval('.vl-store-row', (els) => els.map((e) => [e.querySelector('h2').textContent.trim(), e.querySelector('[data-vl-store-status]').textContent.trim()]));
+            const mine = t.find(([n]) => n === 'C.C. Portales')[1];
+            return { ok: /^Cerrado/.test(mine) && t.filter(([n, s]) => n !== 'C.C. Portales' && s === 'Abierto ahora').length === 6, detail: `${mine}; ${t.length} rows` };
+          });
+        } finally { await c.close(); }
+        await check('closed date: the server renders it closed too (villeda_now 2026-11-24 15:00)', async () => {
+          const out = wp(['eval', `$f = function () { return new DateTimeImmutable("2026-11-24 15:00", new DateTimeZone("America/Guatemala")); }; add_filter("villeda_now", $f); $h = render_block(array("blockName"=>"villeda/tiendas","attrs"=>array(),"innerBlocks"=>array(),"innerHTML"=>"","innerContent"=>array())); echo substr_count($h, "vl-badge--open"), " ", substr_count($h, "vl-badge--soldout");`]);
+          return { ok: out === '6 1', detail: `open/closed ${out}` };
+        });
+      } finally {
+        wp(['eval', `update_post_meta(${sid}, 'vl_closed_dates', json_decode('${before.replace(/'/g, "\\'")}', true) ?: array());`]);
+      }
+      await check('closed dates restored', async () => {
+        const now = wp(['eval', `echo wp_json_encode(get_post_meta(${sid}, 'vl_closed_dates', true));`]);
+        return { ok: now === before || (now === '[]' && before === '[]'), detail: `${before} -> ${now}` };
+      });
+      // Interactions: zone filter (tabs) and the active store (row <-> map pin), by pointer and by keyboard.
+      page = await open(ctx, `${WP}/tiendas/`);
+      await check('zone tabs: "Zona 10" shows 3 stores, count updates, aria-selected moves', async () => {
+        await page.getByRole('tab', { name: 'Zona 10', exact: true }).click();
+        const vis = await page.locator('.vl-store-row:visible').count();
+        const meta = await page.locator('.vl-stores-list .vl-meta').innerText();
+        const sel = await page.$$eval('[role="tab"]', (els) => els.filter((e) => e.getAttribute('aria-selected') === 'true').map((e) => e.textContent.trim()));
+        await page.getByRole('tab', { name: 'Todas' }).click();
+        return { ok: vis === 3 && /^3 tiendas/.test(meta) && sel.length === 1 && sel[0] === 'Zona 10' && (await page.locator('.vl-store-row:visible').count()) === 7, detail: `${vis} rows; "${meta.replace(/\s+/g, ' ')}"; selected ${sel}` };
+      });
+      await check('zone tabs by keyboard: arrows move and select, Home/End, roving tabindex', async () => {
+        await page.getByRole('tab', { name: 'Todas' }).focus();
+        await page.keyboard.press('ArrowRight');
+        const a = await page.evaluate(() => [document.activeElement.textContent.trim(), document.activeElement.getAttribute('aria-selected')]);
+        const n = await page.locator('.vl-store-row:visible').count();
+        await page.keyboard.press('End');
+        const b = await page.evaluate(() => document.activeElement.textContent.trim());
+        const m = await page.locator('.vl-store-row:visible').count();
+        await page.keyboard.press('Home');
+        const c = await page.evaluate(() => document.activeElement.textContent.trim());
+        const tabs = await page.$$eval('[role="tab"]', (els) => els.map((e) => e.tabIndex));
+        return { ok: a[0] === 'Zona 10' && a[1] === 'true' && n === 3 && /El Salvador/.test(b) && m === 1 && c === 'Todas' && tabs.filter((x) => x === 0).length === 1, detail: `${a}; ${n}; ${b}; ${m}; ${c}; tabindex ${tabs}` };
+      });
+      await check('hover/focus on a row highlights it and its map pin', async () => {
+        await rows(page).nth(3).hover();
+        const act = await page.$$eval('.vl-store-row.is-active h2', (els) => els.map((e) => e.textContent.trim()));
+        const pin = await page.$$eval('.vl-map__pin.is-active', (els) => els.map((e) => e.textContent.trim()));
+        await rows(page).nth(5).locator('a').first().focus();
+        const act2 = await page.$$eval('.vl-store-row.is-active h2', (els) => els.map((e) => e.textContent.trim()));
+        return { ok: act.length === 1 && act[0] === 'C.C. Miraflores' && pin[0] === 'C.C. Miraflores' && act2.length === 1 && act2[0] === 'C.C. Portales', detail: `${act}/${pin}; focus -> ${act2}` };
+      });
+      await check('map pin: click and keyboard (Enter) select the store, aria-pressed follows', async () => {
+        await page.locator('.vl-map__pin', { hasText: 'C.C. Peri Roosevelt' }).click();
+        const a = await page.$$eval('.vl-store-row.is-active h2', (els) => els.map((e) => e.textContent.trim()));
+        await page.locator('.vl-map__pin', { hasText: 'Oakland Place' }).focus();
+        await page.keyboard.press('Enter');
+        const b = await page.$$eval('.vl-store-row.is-active h2', (els) => els.map((e) => e.textContent.trim()));
+        const pressed = await page.$$eval('.vl-map__pin[aria-pressed="true"]', (els) => els.map((e) => e.textContent.trim()));
+        return { ok: a[0] === 'C.C. Peri Roosevelt' && a.length === 1 && b[0] === 'Oakland Place' && pressed.length === 1 && pressed[0] === 'Oakland Place', detail: `${a} -> ${b}; pressed ${pressed}` };
+      });
+      await check('a pin whose store is filtered out resets the filter to "Todas"', async () => {
+        await page.getByRole('tab', { name: 'Zona 11' }).click();
+        await page.locator('.vl-map__pin', { hasText: 'C.C. Portales' }).click();
+        const n = await page.locator('.vl-store-row:visible').count();
+        const active = await page.locator('.vl-store-row.is-active h2').innerText();
+        return { ok: n === 7 && active === 'C.C. Portales', detail: `${n} rows; ${active}` };
+      });
+      await page.close();
+      // The header: "Tiendas" is the current nav item.
+      page = await open(ctx, `${WP}/tiendas/`);
+      await check('header: "Tiendas" is the only aria-current nav item', async () => {
+        const cur = await page.$$eval('.vl-header__navlink[aria-current="page"]', (els) => els.map((e) => e.textContent.trim()));
+        const hero = await page.locator('.vl-breadcrumb [aria-current="page"]').innerText();
+        return { ok: cur.length === 1 && cur[0] === 'Tiendas' && hero === 'Tiendas', detail: `${cur}; breadcrumb ${hero}` };
+      });
+      await page.close();
+    },
+  },
 };
 
 // ---- Runner (helpers for shop pages first)

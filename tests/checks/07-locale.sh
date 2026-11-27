@@ -12,12 +12,12 @@ lang=$(bin/wp option get WPLANG 2>/dev/null) || lang=""
 tz=$(bin/wp option get timezone_string 2>/dev/null) || tz=""
 [ "$tz" = "America/Guatemala" ] || err "timezone_string is '$tz', expected America/Guatemala"
 
-for p in / /tiendas/; do
+for p in / /servicios/; do
   h=$(curl -s "$base$p") || h=""
   # the es_GT translation sets html_lang_attribute to "es" (WP core: get_bloginfo('language'))
   grep -Eq '<html lang="es(-GT)?"' <<< "$h" || err "$p: <html lang> is not es / es-GT"
 done
-t=$(curl -s "$base/tiendas/" | grep -o '<title>[^<]*</title>') || t=""
+t=$(curl -s "$base/servicios/" | grep -o '<title>[^<]*</title>') || t=""
 # Flag 30: WooCommerce has no es_GT pack; the es_MX pack (wp-content/languages/plugins, not in git) is loaded for it through
 # the theme's plugin_locale filter. Admin menu strings must come out in Spanish.
 wc=$(bin/wp eval 'echo __( "Products", "woocommerce" ), "|", __( "Payments", "woocommerce" ), "|", __( "Orders", "woocommerce" );' 2>/dev/null) || wc=""

@@ -172,3 +172,13 @@ a.vl-sr:focus-visible {
 .vl-calendar button small { display: block; font-size: .625rem; letter-spacing: .08em; text-transform: uppercase; line-height: 1; }
 .vl-slots p { grid-column: 1 / -1; }
 .vl-booking__summary [hidden] { display: none; }
+
+/* Tiendas (blocks/tiendas) — HAND-WRITTEN: the board's map pins are <span>s; here they are <button>s (keyboard and
+ * pointer selection), so the browser's button chrome is reset, and [hidden] must win over the row's display:grid.
+ *
+ * TODO: move into the design CSS source (css/vl-pages.css) and delete this block.
+ */
+button.vl-map__pin { padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+.vl-store-row[hidden] { display: none; }
+.vl-store-row { cursor: default; }
+[data-vl-zones][hidden] { display: none; }
