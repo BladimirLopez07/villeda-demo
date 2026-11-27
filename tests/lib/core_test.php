@@ -1,0 +1,468 @@
+<?php
+/**
+ * Check 13 (PHP half): villeda-core, run in-process with `bin/wp eval-file tests/lib/core_test.php`.
+ * Every record the test creates (stores, appointments, leads, users, products) is deleted at the end; the end also
+ * asserts that nothing is left. Prints "ok ..." / "FAIL ..." lines and a final "13-core: N passed, M failed" line.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit( 1 );
+}
+
+$GLOBALS['t_pass']     = 0;
+$GLOBALS['t_fail']     = 0;
+$GLOBALS['t_posts']    = array();
+$GLOBALS['t_users']    = array();
+$GLOBALS['t_mail']     = array();
+$GLOBALS['t_fake_ips'] = array();
+
+function t( $name, $cond, $detail = '' ) {
+	if ( $cond ) {
+		++$GLOBALS['t_pass'];
+		echo "ok   $name\n";
+	} else {
+		++$GLOBALS['t_fail'];
+		echo "FAIL $name" . ( '' !== $detail ? " -- $detail" : '' ) . "\n";
+	}
+}
+
+function t_count( $type ) {
+	return count( get_posts( array( 'post_type' => $type, 'post_status' => 'any', 'posts_per_page' => -1, 'fields' => 'ids' ) ) );
+}
+
+function t_ip( $ip ) {
+	$_SERVER['REMOTE_ADDR'] = $ip;
+	foreach ( array( 'appointments', 'leads', 'manage' ) as $b ) {
+		delete_transient( villeda_core_rate_key( $ip, $b ) );
+	}
+	$GLOBALS['t_fake_ips'][] = $ip;
+}
+
+/** Call a route in-process. */
+function t_req( $method, $route, $params = array(), $nonce = true ) {
+	$r = new WP_REST_Request( $method, '/villeda/v1' . $route );
+	foreach ( $params as $k => $v ) {
+		$r->set_param( $k, $v );
+	}
+	if ( true === $nonce ) {
+		$r->set_header( 'X-WP-Nonce', wp_create_nonce( 'wp_rest' ) );
+	} elseif ( $nonce ) {
+		$r->set_header( 'X-WP-Nonce', $nonce );
+	}
+	$res = rest_do_request( $r );
+	return array( $res->get_status(), $res->get_data() );
+}
+
+function t_store( $name, $extra = array() ) {
+	$id = wp_insert_post( array( 'post_type' => 'vl_store', 'post_status' => 'publish', 'post_title' => $name, 'post_name' => sanitize_title( $name ) ) );
+	$hours = array();
+	foreach ( array( 'mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun' ) as $d ) {
+		$hours[ $d ] = array( 'open' => '10:00', 'close' => '20:00' );
+	}
+	$meta = array_merge(
+		array(
+			'vl_hours' => $hours, 'vl_slot_length' => 30, 'vl_capacity' => 2, 'vl_min_notice' => 2, 'vl_booking_window' => 30,
+			'vl_active' => true, 'vl_notify_email' => 'vl-core-test-store@example.com', 'vl_closed_dates' => array(),
+			'vl_address' => 'Calle 1', 'vl_waze' => 'Test, Guatemala',
+		),
+		$extra
+	);
+	foreach ( $meta as $k => $v ) {
+		update_post_meta( $id, $k, $v );
+	}
+	$GLOBALS['t_posts'][] = $id;
+	return $id;
+}
+
+function t_user( $role, $stores = array() ) {
+	$login = 'vl-core-test-' . wp_generate_password( 6, false, false );
+	$id    = wp_insert_user( array( 'user_login' => strtolower( $login ), 'user_email' => strtolower( $login ) . '@example.com', 'user_pass' => wp_generate_password( 24 ), 'role' => $role ) );
+	$GLOBALS['t_users'][] = $id;
+	if ( $stores ) {
+		update_user_meta( $id, 'vl_stores', $stores );
+	}
+	return $id;
+}
+
+function t_book( $store, $date, $time, $extra = array() ) {
+	list( $code, $data ) = t_req( 'POST', '/appointments', array_merge( array( 'store' => $store, 'date' => $date, 'time' => $time, 'name' => 'Cliente Prueba', 'whatsapp' => '5555-1234', 'email' => 'vl-core-test-client@example.com' ), $extra ) );
+	if ( 201 === $code ) {
+		$GLOBALS['t_posts'][] = $data['id'];
+	}
+	return array( $code, $data );
+}
+
+function t_cleanup() {
+	foreach ( array_unique( $GLOBALS['t_posts'] ) as $id ) {
+		wp_delete_post( $id, true );
+	}
+	require_once ABSPATH . 'wp-admin/includes/user.php';
+	foreach ( $GLOBALS['t_users'] as $id ) {
+		wp_delete_user( $id );
+	}
+	foreach ( $GLOBALS['t_fake_ips'] as $ip ) {
+		foreach ( array( 'appointments', 'leads', 'manage' ) as $b ) {
+			delete_transient( villeda_core_rate_key( $ip, $b ) );
+		}
+	}
+}
+
+$start = array(
+	'appointments' => t_count( 'vl_appointment' ),
+	'leads'        => t_count( 'vl_lead' ),
+	'stores'       => t_count( 'vl_store' ),
+	'users'        => count( get_users( array( 'search' => 'vl-core-test-*', 'search_columns' => array( 'user_login' ) ) ) ),
+);
+// Leftovers of a crashed earlier run.
+foreach ( get_users( array( 'search' => 'vl-core-test-*', 'search_columns' => array( 'user_login' ) ) ) as $u ) {
+	require_once ABSPATH . 'wp-admin/includes/user.php';
+	wp_delete_user( $u->ID );
+}
+foreach ( get_posts( array( 'post_type' => 'vl_store', 'post_status' => 'any', 'posts_per_page' => -1, 'post_name__in' => array( 'tienda-prueba-a', 'tienda-prueba-b', 'tienda-prueba' ) ) ) as $p ) {
+	wp_delete_post( $p->ID, true );
+}
+$start['stores'] = t_count( 'vl_store' );
+$start['users']  = 0;
+
+// Capture every email instead of sending it.
+add_filter(
+	'pre_wp_mail',
+	function ( $null, $atts ) {
+		$GLOBALS['t_mail'][] = $atts;
+		return true;
+	},
+	10,
+	2
+);
+// A fixed clock: Monday 2026-12-07 08:00 in Guatemala.
+$GLOBALS['t_now'] = ( new DateTimeImmutable( '2026-12-07 08:00', new DateTimeZone( 'America/Guatemala' ) ) )->getTimestamp();
+add_filter( 'villeda_core_now', function () { return $GLOBALS['t_now']; } );
+$set_now = function ( $s ) { $GLOBALS['t_now'] = ( new DateTimeImmutable( $s, new DateTimeZone( 'America/Guatemala' ) ) )->getTimestamp(); };
+
+try {
+	// ---- Plugin, post types -------------------------------------------------------------------------------------
+	t( 'plugin is active', is_plugin_active( 'villeda-core/villeda-core.php' ) );
+	foreach ( array( 'vl_store', 'vl_appointment', 'vl_lead' ) as $pt ) {
+		$o = get_post_type_object( $pt );
+		t( "$pt is registered and not public", $o && ! $o->public && ! $o->publicly_queryable && ! $o->show_in_rest && false === $o->rewrite );
+	}
+	t( 'cron: hourly reminders scheduled', (bool) wp_next_scheduled( 'villeda_core_send_reminders' ) && 'hourly' === wp_get_schedule( 'villeda_core_send_reminders' ) );
+	t( 'roles exist', get_role( 'vl_manager' ) && get_role( 'vl_advisor' ) && get_role( 'administrator' )->has_cap( 'vl_manage_all_stores' ) );
+
+	// ---- The 7 stores match the Tiendas board -------------------------------------------------------------------
+	$html = file_get_contents( ABSPATH . '../../design/Tiendas.dc.html' );
+	preg_match( '/const S = (\[.*?\]);\s*\n/s', $html, $mm );
+	$board = $mm ? json_decode( $mm[1], true ) : array();
+	t( 'board parsed: 7 stores', 7 === count( $board ) );
+	$slugs = array( 'oak' => 'oakland-place', 'gpr' => 'galerias-la-pradera', 'pro' => 'cc-proceres', 'mir' => 'cc-miraflores', 'per' => 'cc-peri-roosevelt', 'por' => 'cc-portales', 'prc' => 'cc-pradera-concepcion' );
+	$order = array();
+	foreach ( $board as $row ) {
+		$s = villeda_core_find_store( $slugs[ $row['id'] ] ?? 'x' );
+		t( "store {$row['name']} exists", (bool) $s );
+		if ( ! $s ) {
+			continue;
+		}
+		$order[] = $s['id'];
+		t( "store {$row['name']} fields match the board", $s['name'] === $row['name'] && $s['zone'] === $row['zone'] && $s['address'] === $row['address']
+			&& implode( ' · ', $s['phones'] ) === $row['phone'] && $s['tel'] === $row['tel'] && $s['waze'] === $row['waze'],
+			wp_json_encode( array( $s['name'], $s['zone'], $s['address'], $s['phones'], $s['tel'], $s['waze'] ) ) );
+		$ok = true;
+		foreach ( villeda_core_weekdays() as $d ) {
+			$ok = $ok && ( $s['hours'][ $d ] ?? null ) === array( 'open' => '10:00', 'close' => '20:00' );
+		}
+		t( "store {$row['name']} settings (Mon-Sun 10-20, 30 min, cap 2, 2 h, 30 d, email)", $ok && 30 === $s['slot_length'] && 2 === $s['capacity'] && 2 === $s['min_notice'] && 30 === $s['window'] && $s['active'] && 'info@joyeriasvilleda.com' === $s['notify_email'] );
+	}
+	t( 'seed is idempotent: still 7 stores after a second run', 7 === $start['stores'] );
+	list( $code, $list ) = t_req( 'GET', '/stores', array(), false );
+	t( 'GET /stores public: 7 stores, no notification email', 200 === $code && 7 === count( $list ) && false === strpos( wp_json_encode( $list ), 'info@joyeriasvilleda.com' ) && array_key_exists( 'today', $list[0] ) );
+	t( 'GET /stores follows the board order', wp_list_pluck( $list, 'id' ) === $order );
+
+	// ---- Slots --------------------------------------------------------------------------------------------------
+	t( 'build_slots 10-20 every 30 min = 20 slots, last 19:30', ( function () { $s = villeda_core_build_slots( '10:00', '20:00', 30 ); return 20 === count( $s ) && '10:00' === $s[0] && '19:30' === end( $s ); } )() );
+	$A = t_store( 'Tienda Prueba A', array( 'vl_closed_dates' => array( '2026-12-09' ), 'vl_hours' => array(
+		'mon' => array( 'open' => '10:00', 'close' => '20:00' ), 'tue' => array( 'open' => '11:00', 'close' => '13:00' ),
+		'wed' => array( 'open' => '10:00', 'close' => '20:00' ), 'thu' => array( 'open' => '10:00', 'close' => '20:00' ),
+		'fri' => array( 'open' => '10:00', 'close' => '20:00' ), 'sat' => array( 'open' => '10:00', 'close' => '20:00' ),
+	) ) );
+	$B = t_store( 'Tienda Prueba B' );
+	$sa = villeda_core_store_data( $A );
+	$slots = function ( $date ) use ( $A ) { return villeda_core_free_slots( villeda_core_store_data( $A ), $date ); };
+
+	$set_now( '2026-12-07 08:00' );
+	$s = $slots( '2026-12-07' );
+	t( 'now 08:00 (notice 2 h): first slot 10:00 is allowed exactly at the notice boundary, last is 19:30, 20 slots', 20 === count( $s ) && '10:00' === $s[0] && '19:30' === end( $s ) && ! in_array( '20:00', $s, true ), implode( ',', $s ) );
+	$set_now( '2026-12-07 08:01' );
+	$s = $slots( '2026-12-07' );
+	t( 'now 08:01: 10:00 is gone (under 2 h), first slot 10:30', '10:30' === $s[0] );
+	$set_now( '2026-12-07 17:45' );
+	$s = $slots( '2026-12-07' );
+	t( 'now 17:45: only 19:45 onwards would qualify, so none (last slot 19:30)', array() === $s, implode( ',', $s ) );
+	$set_now( '2026-12-07 17:30' );
+	t( 'now 17:30: only 19:30 left', array( '19:30' ) === $slots( '2026-12-07' ) );
+	$set_now( '2026-12-07 08:00' );
+	t( 'Tuesday hours 11-13: 4 slots', array( '11:00', '11:30', '12:00', '12:30' ) === $slots( '2026-12-08' ) );
+	t( 'closed date (holiday): no slots', array() === $slots( '2026-12-09' ) );
+	t( 'sunday (no hours): no slots', array() === $slots( '2026-12-13' ) );
+	t( 'yesterday: no slots', array() === $slots( '2026-12-06' ) );
+	t( 'window: 30 days ahead (2027-01-06) has slots', count( $slots( '2027-01-06' ) ) > 0 );
+	t( 'window: day 31 (2027-01-07) has none', array() === $slots( '2027-01-07' ) );
+	update_post_meta( $A, 'vl_active', false );
+	t( 'inactive store: no slots and not in GET /stores', array() === $slots( '2026-12-08' ) && ! in_array( $A, wp_list_pluck( t_req( 'GET', '/stores', array(), false )[1], 'id' ), true ) );
+	update_post_meta( $A, 'vl_active', true );
+	t( 'pure function: capacity counts', array( '11:30', '12:00', '12:30' ) === villeda_core_compute_free_slots( $sa, '2026-12-08', $GLOBALS['t_now'], array( '11:00' => 2 ) ) && in_array( '11:00', villeda_core_compute_free_slots( $sa, '2026-12-08', $GLOBALS['t_now'], array( '11:00' => 1 ) ), true ) );
+	list( $code, $d ) = t_req( 'GET', '/slots', array( 'store' => 'tienda-prueba-a', 'date' => '2026-12-08' ), false );
+	t( 'GET /slots public by slug', 200 === $code && array( '11:00', '11:30', '12:00', '12:30' ) === $d['slots'] );
+	list( $code, $d ) = t_req( 'GET', '/slots', array( 'store' => $A, 'date' => '2026-02-31' ), false );
+	t( 'GET /slots bad date: 400 in Spanish', 400 === $code && 'Elige una fecha válida.' === $d['message'] );
+
+	// ---- POST /appointments ------------------------------------------------------------------------------------
+	t_ip( '203.0.113.10' );
+	list( $code, $d ) = t_req( 'POST', '/appointments', array( 'store' => $A, 'date' => '2026-12-08', 'time' => '11:00', 'name' => 'X Y', 'whatsapp' => '55551234', 'email' => 'a@example.com' ), false );
+	t( 'POST without nonce: 403 in Spanish', 403 === $code && false !== strpos( $d['message'], 'Recarga la página' ) );
+	list( $code ) = t_req( 'POST', '/appointments', array( 'store' => $A, 'date' => '2026-12-08', 'time' => '11:00' ), 'badnonce' );
+	t( 'POST with a wrong nonce: 403', 403 === $code );
+	$GLOBALS['t_mail'] = array();
+	list( $code, $a1 ) = t_book( $A, '2026-12-08', '11:00', array( 'source' => 'chatbot', 'utm_source' => 'ig', 'utm_campaign' => 'navidad', 'interest' => 'wedding', 'product_ref' => 'Anillo solitario', 'notes' => 'Prefiero la tarde' ) );
+	t( 'POST with a nonce: 201', 201 === $code, wp_json_encode( $a1 ) );
+	$id1 = $a1['id'] ?? 0;
+	t( 'stored: pending, store, date, time, source, UTM, interest, product ref, token, created, log', 'pending' === get_post_meta( $id1, 'vl_status', true ) && (int) get_post_meta( $id1, 'vl_store_id', true ) === $A
+		&& '2026-12-08' === get_post_meta( $id1, 'vl_date', true ) && '11:00' === get_post_meta( $id1, 'vl_time', true ) && 'chatbot' === get_post_meta( $id1, 'vl_source', true )
+		&& 'ig' === get_post_meta( $id1, 'vl_utm_source', true ) && 'navidad' === get_post_meta( $id1, 'vl_utm_campaign', true ) && 'wedding' === get_post_meta( $id1, 'vl_interest', true )
+		&& 'Anillo solitario' === get_post_meta( $id1, 'vl_product_ref', true ) && 32 === strlen( (string) get_post_meta( $id1, 'vl_manage_token', true ) )
+		&& (int) get_post_meta( $id1, 'vl_created', true ) === $GLOBALS['t_now'] && 1 === count( get_post_meta( $id1, 'vl_status_log', true ) ) );
+	t( 'whatsapp normalised with country code', '50255551234' === get_post_meta( $id1, 'vl_client_whatsapp', true ) );
+	t( 'response: summary and manage links, no other client data', isset( $a1['manage']['cancel_url'], $a1['manage']['reschedule_url'], $a1['manage']['whatsapp_url'] ) && ! isset( $a1['client'] ) && ! isset( $a1['store']['notify_email'] ) && 'Tienda Prueba A' === $a1['store']['name'] );
+	$to = wp_list_pluck( $GLOBALS['t_mail'], 'to' );
+	t( 'emails: client confirmation + store notice', 2 === count( $GLOBALS['t_mail'] ) && in_array( 'vl-core-test-client@example.com', array_map( 'strval', array_map( function ( $x ) { return is_array( $x ) ? $x[0] : $x; }, $to ) ), true ) && in_array( 'vl-core-test-store@example.com', array_map( function ( $x ) { return is_array( $x ) ? $x[0] : $x; }, $to ), true ) );
+	$client_mail = $GLOBALS['t_mail'][0]['message'] ?? '';
+	t( 'client email: Spanish, store, date, time, address, Waze, manage links, WhatsApp +502 5344-4405 prefilled', false !== strpos( $client_mail, 'Tienda Prueba A' ) && false !== strpos( $client_mail, 'martes 8 de diciembre de 2026' ) && false !== strpos( $client_mail, '11:00' )
+		&& false !== strpos( $client_mail, 'Calle 1' ) && false !== strpos( $client_mail, 'waze.com/ul?q=' ) && false !== strpos( $client_mail, 'accion=cancelar' ) && false !== strpos( $client_mail, 'accion=reprogramar' )
+		&& false !== strpos( $client_mail, 'https://wa.me/50253444405?text=' ) && false !== strpos( $client_mail, 'Tu cita est' ) );
+	$store_mail = $GLOBALS['t_mail'][1]['message'] ?? '';
+	t( 'store email: client contact and notes', false !== strpos( $store_mail, 'Cliente Prueba' ) && false !== strpos( $store_mail, '50255551234' ) && false !== strpos( $store_mail, 'Prefiero la tarde' ) );
+
+	// Validation, in Spanish.
+	list( $code, $d ) = t_req( 'POST', '/appointments', array( 'store' => 'no-existe', 'date' => '2026-13-45', 'time' => '25:00', 'name' => '', 'whatsapp' => '12', 'email' => 'no-es-correo', 'interest' => 'x' ) );
+	t( 'validation: 400 with Spanish messages per field', 400 === $code && 'Elige una tienda válida.' === $d['data']['fields']['store'] && 'Escribe tu nombre.' === $d['data']['fields']['name']
+		&& 'Escribe un correo válido.' === $d['data']['fields']['email'] && isset( $d['data']['fields']['whatsapp'], $d['data']['fields']['date'], $d['data']['fields']['time'], $d['data']['fields']['interest'] ), wp_json_encode( $d ) );
+	list( $code, $d ) = t_req( 'POST', '/appointments', array( 'store' => $A, 'date' => '2026-12-08', 'time' => '09:00', 'name' => 'Ana', 'whatsapp' => '55551234', 'email' => 'a@example.com' ) );
+	t( 'a time outside the hours is rejected (409, Spanish)', 409 === $code && false !== strpos( $d['message'], 'ya no está disponible' ) );
+	list( $code, $d ) = t_req( 'POST', '/appointments', array( 'store' => $A, 'date' => '2026-12-09', 'time' => '11:00', 'name' => 'Ana', 'whatsapp' => '55551234', 'email' => 'a@example.com' ) );
+	t( 'a closed date is rejected', 409 === $code );
+	list( $code, $d ) = t_req( 'POST', '/appointments', array( 'store' => $A, 'date' => '2026-12-08', 'time' => '11:00', 'name' => 'Ana', 'whatsapp' => '55551234', 'email' => 'a@example.com', 'product_id' => $id1 ) );
+	t( 'a product id that is not a product is rejected', 400 === $code && isset( $d['data']['fields']['product_id'] ) );
+
+	// Capacity.
+	t_ip( '203.0.113.11' );
+	list( $code, $a2 ) = t_book( $A, '2026-12-08', '11:00', array( 'name' => 'Segunda Persona' ) );
+	t( 'second booking at the same slot works (capacity 2)', 201 === $code );
+	t( 'the slot is gone from GET /slots', ! in_array( '11:00', t_req( 'GET', '/slots', array( 'store' => $A, 'date' => '2026-12-08' ), false )[1]['slots'], true ) );
+	$n = count( $GLOBALS['t_mail'] );
+	list( $code, $d ) = t_book( $A, '2026-12-08', '11:00', array( 'name' => 'Tercera Persona' ) );
+	t( 'third booking at that slot: 409 in Spanish, nothing stored, no email', 409 === $code && false !== strpos( $d['message'], 'ya no está disponible' ) && count( $GLOBALS['t_mail'] ) === $n && 2 === array_sum( villeda_core_booked_counts( $A, '2026-12-08' ) ) );
+	list( $code ) = t_book( $B, '2026-12-08', '11:00' );
+	t( 'same time at another store is independent', 201 === $code );
+
+	// Honeypot and rate limit.
+	t_ip( '203.0.113.20' );
+	$before = t_count( 'vl_appointment' );
+	list( $code, $d ) = t_req( 'POST', '/appointments', array( 'store' => $A, 'date' => '2026-12-08', 'time' => '12:00', 'name' => 'Bot Bot', 'whatsapp' => '55551234', 'email' => 'a@example.com', 'website' => 'http://spam' ) );
+	t( 'honeypot filled: rejected, nothing stored', 400 === $code && 'villeda_spam' === $d['code'] && t_count( 'vl_appointment' ) === $before );
+	t_ip( '203.0.113.30' );
+	$codes = array();
+	for ( $i = 0; $i < 6; $i++ ) {
+		list( $c ) = t_req( 'POST', '/appointments', array( 'store' => $A, 'date' => '2026-12-10', 'time' => sprintf( '%02d:00', 10 + $i ), 'name' => 'Rate Limit', 'whatsapp' => '55551234', 'email' => 'rl@example.com' ) );
+		$codes[] = $c;
+	}
+	foreach ( get_posts( array( 'post_type' => 'vl_appointment', 'post_status' => 'any', 'posts_per_page' => -1, 'fields' => 'ids', 'meta_key' => 'vl_client_name', 'meta_value' => 'Rate Limit' ) ) as $rid ) {
+		$GLOBALS['t_posts'][] = $rid;
+	}
+	t( 'rate limit: 5 accepted, the 6th gets 429 in Spanish', array( 201, 201, 201, 201, 201, 429 ) === $codes, implode( ',', $codes ) );
+	t_ip( '203.0.113.31' );
+	list( $code ) = t_book( $A, '2026-12-11', '10:00' );
+	t( 'rate limit is per IP: another IP is accepted', 201 === $code );
+
+	// ---- Leads -------------------------------------------------------------------------------------------------
+	t_ip( '203.0.113.40' );
+	list( $code ) = t_req( 'POST', '/leads', array( 'topic' => 'wedding' ), false );
+	t( 'POST /leads without nonce: 403', 403 === $code );
+	list( $code, $d ) = t_req( 'POST', '/leads', array( 'topic' => 'wedding', 'answers' => array( 'pieza' => 'anillo', 'cuando' => 'en 3 meses' ), 'name' => 'Lead Prueba', 'whatsapp' => '55550000', 'source_page' => 'https://example.com/boda/', 'email' => 'lead@example.com' ) );
+	$lid = $d['id'] ?? 0;
+	$GLOBALS['t_posts'][] = $lid;
+	t( 'POST /leads: 201, stored with JSON answers, status new', 201 === $code && 'new' === get_post_meta( $lid, 'vl_status', true ) && array( 'pieza' => 'anillo', 'cuando' => 'en 3 meses' ) === json_decode( get_post_meta( $lid, 'vl_answers', true ), true ) && 'wedding' === get_post_meta( $lid, 'vl_topic', true ) );
+	list( $code, $d ) = t_req( 'POST', '/leads', array( 'topic' => 'nope', 'email' => 'mal' ) );
+	t( 'POST /leads validation in Spanish', 400 === $code && 'Elige un tema válido.' === $d['data']['fields']['topic'] && 'Escribe un correo válido.' === $d['data']['fields']['email'] );
+	list( $code ) = t_req( 'POST', '/leads', array( 'topic' => 'contact', 'website' => 'x' ) );
+	t( 'POST /leads honeypot rejects', 400 === $code );
+	t_ip( '203.0.113.41' );
+	$codes = array();
+	for ( $i = 0; $i < 6; $i++ ) {
+		list( $c, $d ) = t_req( 'POST', '/leads', array( 'topic' => 'contact', 'name' => 'Lead RL' ) );
+		$codes[] = $c;
+		if ( ! empty( $d['id'] ) ) {
+			$GLOBALS['t_posts'][] = $d['id'];
+		}
+	}
+	t( 'POST /leads rate limit: 6th gets 429', 429 === $codes[5] && 201 === $codes[4], implode( ',', $codes ) );
+
+	// ---- Roles and staff routes ----------------------------------------------------------------------------------
+	t_ip( '203.0.113.50' );
+	list( $code, $ap_b ) = t_book( $B, '2026-12-08', '15:00', array( 'name' => 'Cliente De B' ) );
+	list( $code, $ap_a ) = t_book( $A, '2026-12-08', '12:00', array( 'name' => 'Cliente De A' ) );
+	$advA = t_user( 'vl_advisor', array( $A ) );
+	$advB = t_user( 'vl_advisor', array( $B ) );
+	$mgr  = t_user( 'vl_manager' );
+	wp_set_current_user( 0 );
+	list( $code ) = t_req( 'GET', '/staff/appointments', array( 'date' => '2026-12-08' ), false );
+	t( 'anonymous GET staff: 401', 401 === $code );
+	list( $code ) = t_req( 'PATCH', '/staff/appointments/' . $ap_a['id'], array( 'status' => 'confirmed' ), false );
+	t( 'anonymous PATCH staff: 401', 401 === $code );
+	$cust = t_user( 'customer' );
+	wp_set_current_user( $cust );
+	list( $code ) = t_req( 'GET', '/staff/appointments', array(), false );
+	t( 'a customer GET staff: 403', 403 === $code );
+
+	wp_set_current_user( $advA );
+	list( $code, $d ) = t_req( 'GET', '/staff/appointments', array( 'date' => '2026-12-08', 'view' => 'day' ), false );
+	$stores_seen = array_unique( array_map( function ( $x ) { return $x['store']['id']; }, $d['appointments'] ?? array() ) );
+	t( 'advisor of A: staff GET returns only store A', 200 === $code && array( $A ) === array_values( $stores_seen ) && count( $d['appointments'] ) >= 3, wp_json_encode( $stores_seen ) );
+	list( $code ) = t_req( 'GET', '/staff/appointments', array( 'date' => '2026-12-08', 'store' => $B ), false );
+	t( 'advisor of A asking for store B: 403', 403 === $code );
+	list( $code, $d ) = t_req( 'GET', '/staff/appointments', array( 'date' => '2026-12-08', 'view' => 'week' ), false );
+	t( 'week view: Monday to Sunday range, still only store A', 200 === $code && '2026-12-07' === $d['from'] && '2026-12-13' === $d['to'] && ! in_array( $B, array_map( function ( $x ) { return $x['store']['id']; }, $d['appointments'] ), true ) );
+	list( $code ) = t_req( 'PATCH', '/staff/appointments/' . $ap_b['id'], array( 'status' => 'confirmed' ), false );
+	t( 'advisor of A PATCH on a store-B appointment: 403', 403 === $code && 'pending' === get_post_meta( $ap_b['id'], 'vl_status', true ) );
+	t( 'map_meta_cap: advisor A cannot edit/read the store-B appointment, can the store-A one', ! current_user_can( 'edit_post', $ap_b['id'] ) && ! current_user_can( 'read_post', $ap_b['id'] ) && current_user_can( 'edit_post', $ap_a['id'] ) && ! current_user_can( 'delete_post', $ap_a['id'] ) );
+	t( 'advisor has no store or lead caps', ! current_user_can( 'edit_vl_stores' ) && ! current_user_can( 'edit_vl_leads' ) );
+	list( $code, $d ) = t_req( 'PATCH', '/staff/appointments/' . $ap_a['id'], array( 'take' => true, 'status' => 'confirmed' ), false );
+	t( 'advisor takes + confirms an own-store appointment', 200 === $code && $advA === $d['assigned_advisor']['id'] && 'confirmed' === $d['status'] );
+	list( $code ) = t_req( 'PATCH', '/staff/appointments/' . $ap_a['id'], array( 'status' => 'cancelled' ), false );
+	t( 'advisor cannot cancel (not in the advisor list)', 400 === $code );
+	list( $code, $d ) = t_req( 'PATCH', '/staff/appointments/' . $ap_a['id'], array( 'status' => 'arrived' ), false );
+	t( 'advisor marks arrived', 200 === $code && 'arrived' === $d['status'] && count( $d['log'] ) >= 3 );
+	list( $code, $d ) = t_req( 'PATCH', '/staff/appointments/' . $ap_a['id'], array( 'date' => '2026-12-08', 'time' => '11:00' ), false );
+	t( 'advisor reschedule into a full-capacity slot (11:00 holds 2) is rejected: 409, unchanged', 409 === $code && '12:00' === get_post_meta( $ap_a['id'], 'vl_time', true ) );
+	list( $code, $d ) = t_req( 'PATCH', '/staff/appointments/' . $ap_a['id'], array( 'date' => '2026-12-08', 'time' => '12:30' ), false );
+	t( 'advisor reschedules to a free slot: status rescheduled, new time', 200 === $code && 'rescheduled' === $d['status'] && '12:30' === $d['time'] );
+	wp_set_current_user( $advB );
+	list( $code, $d ) = t_req( 'PATCH', '/staff/appointments/' . $ap_a['id'], array( 'take' => true ), false );
+	t( 'advisor of B cannot touch A\'s appointment', 403 === $code );
+	wp_set_current_user( $mgr );
+	list( $code, $d ) = t_req( 'GET', '/staff/appointments', array( 'date' => '2026-12-08' ), false );
+	$stores_seen = array_values( array_unique( array_map( function ( $x ) { return $x['store']['id']; }, $d['appointments'] ?? array() ) ) );
+	sort( $stores_seen );
+	$exp = array( $A, $B );
+	sort( $exp );
+	t( 'manager sees all stores', 200 === $code && $exp === $stores_seen );
+	list( $code, $d ) = t_req( 'GET', '/staff/appointments', array( 'date' => '2026-12-08', 'store' => 'tienda-prueba-b' ), false );
+	t( 'manager filters by store slug', 200 === $code && 1 <= count( $d['appointments'] ) && $B === $d['appointments'][0]['store']['id'] );
+	list( $code ) = t_req( 'PATCH', '/staff/appointments/' . $ap_b['id'], array( 'assigned_advisor' => $advA ), false );
+	t( 'manager cannot assign an advisor of another store (400)', 400 === $code );
+	list( $code, $d ) = t_req( 'PATCH', '/staff/appointments/' . $ap_b['id'], array( 'assigned_advisor' => $advB, 'status' => 'cancelled' ), false );
+	t( 'manager assigns an advisor of the store and cancels', 200 === $code && $advB === $d['assigned_advisor']['id'] && 'cancelled' === $d['status'] );
+	list( $code ) = t_req( 'PATCH', '/staff/appointments/' . $ap_b['id'], array( 'order_id' => 99999999 ), false );
+	t( 'order_id must be an existing order (400)', 400 === $code );
+	$ord = wc_create_order();
+	$GLOBALS['t_posts'][] = $ord->get_id();
+	list( $code, $d ) = t_req( 'PATCH', '/staff/appointments/' . $ap_b['id'], array( 'order_id' => $ord->get_id(), 'status' => 'purchased' ), false );
+	t( 'order_id recorded', 200 === $code && $ord->get_id() === $d['order_id'] );
+	t( 'manager can edit stores and leads', current_user_can( 'edit_vl_stores' ) && current_user_can( 'edit_vl_leads' ) && current_user_can( 'edit_post', $A ) );
+	wp_set_current_user( 0 );
+
+	// ---- Client self-service ---------------------------------------------------------------------------------
+	t_ip( '203.0.113.60' );
+	list( $code, $c1 ) = t_book( $A, '2026-12-10', '14:00' );
+	$tok = $c1['manage']['token'];
+	$GLOBALS['t_mail'] = array();
+	list( $code ) = t_req( 'POST', '/appointments/' . $c1['id'] . '/cancel', array( 'token' => 'x' . substr( $tok, 1 ) ), false );
+	t( 'client cancel with a wrong token: 403, still pending', 403 === $code && 'pending' === get_post_meta( $c1['id'], 'vl_status', true ) );
+	list( $code ) = t_req( 'POST', '/appointments/' . $c1['id'] . '/cancel', array(), false );
+	t( 'client cancel with no token: 403', 403 === $code );
+	list( $code, $d ) = t_req( 'POST', '/appointments/' . $c1['id'] . '/reschedule', array( 'token' => $tok, 'date' => '2026-12-10', 'time' => '15:00' ), false );
+	t( 'client reschedule with the token: status rescheduled, new time, 2 emails', 200 === $code && 'rescheduled' === $d['status'] && '15:00' === $d['time'] && 2 === count( $GLOBALS['t_mail'] ) );
+	$GLOBALS['t_mail'] = array();
+	list( $code, $d ) = t_req( 'POST', '/appointments/' . $c1['id'] . '/cancel', array( 'token' => $tok ), false );
+	t( 'client cancel with the token: cancelled, emails to client and store', 200 === $code && 'cancelled' === $d['status'] && 2 === count( $GLOBALS['t_mail'] ) && false !== strpos( $GLOBALS['t_mail'][0]['subject'], 'cancelada' ) );
+	t( 'the cancelled slot is free again', in_array( '15:00', villeda_core_free_slots( villeda_core_store_data( $A ), '2026-12-10' ), true ) );
+	list( $code ) = t_req( 'POST', '/appointments/' . $c1['id'] . '/cancel', array( 'token' => $tok ), false );
+	t( 'cancelling twice: 409', 409 === $code );
+	// Signed-in owner (no token).
+	t_ip( '203.0.113.61' );
+	$owner = t_user( 'customer' );
+	wp_set_current_user( $owner );
+	list( $code, $o1 ) = t_book( $A, '2026-12-10', '16:00' );
+	t( 'signed in: customer_user is linked', $owner === (int) get_post_meta( $o1['id'], 'vl_customer_user', true ) );
+	wp_set_current_user( $cust );
+	list( $code ) = t_req( 'POST', '/appointments/' . $o1['id'] . '/cancel', array(), false );
+	t( 'another signed-in user cannot cancel it', 403 === $code );
+	wp_set_current_user( $owner );
+	list( $code, $d ) = t_req( 'POST', '/appointments/' . $o1['id'] . '/cancel', array(), false );
+	t( 'the signed-in owner cancels without a token', 200 === $code && 'cancelled' === $d['status'] );
+	wp_set_current_user( 0 );
+
+	// ---- Reminders -------------------------------------------------------------------------------------------
+	$set_now( '2026-12-07 08:00' );
+	t_ip( '203.0.113.70' );
+	list( $code, $r1 ) = t_book( $A, '2026-12-08', '11:30', array( 'name' => 'Recordar Uno' ) );
+	$GLOBALS['t_mail'] = array();
+	$set_now( '2026-12-07 09:30' );
+	$sent = villeda_core_send_due_reminders();
+	t( 'reminder: an appointment 25 h ahead is not due yet', 0 === $sent );
+	$set_now( '2026-12-07 11:30' );
+	$sent = villeda_core_send_due_reminders();
+	$mails = array_filter( $GLOBALS['t_mail'], function ( $m ) { return false !== strpos( $m['subject'], 'Recordatorio' ) && false !== strpos( $m['message'], 'Recordar Uno' ); } );
+	t( 'reminder: due 24 h before (11:30 the day before) is sent once', $sent >= 1 && 1 === count( $mails ) && (int) get_post_meta( $r1['id'], 'vl_reminder_sent', true ) > 0, "sent=$sent" );
+	$set_now( '2026-12-07 13:00' );
+	list( $code, $r3 ) = t_book( $A, '2026-12-08', '12:30', array( 'name' => 'Recordar Tres' ) );
+	$GLOBALS['t_mail'] = array();
+	$sent = villeda_core_send_due_reminders();
+	t( 'reminder: booked less than 24 h ahead gets no reminder (it just got the confirmation) and is flagged', 201 === $code && 0 === count( array_filter( $GLOBALS['t_mail'], function ( $m ) { return false !== strpos( $m['message'], 'Recordar Tres' ) && false !== strpos( $m['subject'], 'Recordatorio' ); } ) ) && (int) get_post_meta( $r3['id'], 'vl_reminder_sent', true ) > 0 );
+	$GLOBALS['t_mail'] = array();
+	$set_now( '2026-12-07 11:45' );
+	villeda_core_send_due_reminders();
+	t( 'reminder: not sent twice', 0 === count( array_filter( $GLOBALS['t_mail'], function ( $m ) { return false !== strpos( $m['message'], 'Recordar Uno' ); } ) ) );
+
+	// ---- Product meta -------------------------------------------------------------------------------------
+	$cheap = new WC_Product_Simple();
+	$cheap->set_name( 'vl-core-test cheap' );
+	$cheap->set_regular_price( '5000' );
+	$cheap->save();
+	$dear = new WC_Product_Simple();
+	$dear->set_name( 'vl-core-test dear' );
+	$dear->set_regular_price( '10000' );
+	$dear->save();
+	$free = new WC_Product_Simple();
+	$free->set_name( 'vl-core-test noprice' );
+	$free->save();
+	foreach ( array( $cheap, $dear, $free ) as $p ) {
+		$GLOBALS['t_posts'][] = $p->get_id();
+	}
+	t( '_vl_buy_online defaults by price: Q5,000 yes, Q10,000 (at the threshold) no, no price no', true === (bool) get_post_meta( $cheap->get_id(), '_vl_buy_online', true ) && false === (bool) get_post_meta( $dear->get_id(), '_vl_buy_online', true ) && false === (bool) get_post_meta( $free->get_id(), '_vl_buy_online', true ) );
+	update_option( 'villeda_core_buy_online_threshold', 20000 );
+	t( '_vl_buy_online follows the threshold option', true === (bool) get_post_meta( $dear->get_id(), '_vl_buy_online', true ) );
+	delete_option( 'villeda_core_buy_online_threshold' );
+	update_post_meta( $cheap->get_id(), '_vl_buy_online', false );
+	t( '_vl_buy_online: a saved value wins over the default', false === (bool) get_post_meta( $cheap->get_id(), '_vl_buy_online', true ) );
+	update_post_meta( $cheap->get_id(), '_vl_store_availability', array( 'oakland-place' => 'stock', 'cc-miraflores' => 'ask', 'x' => 'bogus' ) );
+	t( '_vl_store_availability sanitises to stock|ask|order', array( 'oakland-place' => 'stock', 'cc-miraflores' => 'ask' ) === get_post_meta( $cheap->get_id(), '_vl_store_availability', true ) );
+	t( 'product meta registered', registered_meta_key_exists( 'post', '_vl_buy_online', 'product' ) && registered_meta_key_exists( 'post', '_vl_store_availability', 'product' ) );
+
+	// ---- Gateway ---------------------------------------------------------------------------------------------
+	t( 'Visa link gateway is available from the plugin', isset( WC()->payment_gateways()->payment_gateways()['villeda_visa_link'] ) && class_exists( 'Villeda_Gateway_Visa_Link' ) );
+	$rc = new ReflectionClass( 'Villeda_Gateway_Visa_Link' );
+	t( 'gateway class lives in the plugin file', false !== strpos( $rc->getFileName(), 'plugins/villeda-core/includes/gateway-visa-link.php' ) );
+	t( 'gateway is gone from the theme', ! file_exists( get_theme_root() . '/villeda/inc/gateway-visa-link.php' ) && false === strpos( file_get_contents( get_theme_root() . '/villeda/functions.php' ), 'gateway-visa-link' ) );
+} finally {
+	wp_set_current_user( 0 );
+	t_cleanup();
+}
+
+// ---- Cleanup ---------------------------------------------------------------------------------------------------------
+t( 'cleanup: no appointments left', t_count( 'vl_appointment' ) === $start['appointments'] );
+t( 'cleanup: no leads left', t_count( 'vl_lead' ) === $start['leads'] );
+t( 'cleanup: only the 7 stores left', 7 === t_count( 'vl_store' ) );
+t( 'cleanup: no test users left', 0 === count( get_users( array( 'search' => 'vl-core-test-*', 'search_columns' => array( 'user_login' ) ) ) ) );
+t( 'cleanup: no test products left', 0 === count( get_posts( array( 'post_type' => 'product', 'post_status' => 'any', 's' => 'vl-core-test', 'posts_per_page' => -1, 'fields' => 'ids' ) ) ) );
+
+echo "13-core php: {$GLOBALS['t_pass']} passed, {$GLOBALS['t_fail']} failed\n";
+exit( $GLOBALS['t_fail'] ? 1 : 0 );

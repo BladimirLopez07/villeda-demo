@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Check 13: the villeda-core plugin. tests/lib/core_test.php runs in-process through WP-CLI (stores vs the Tiendas board,
+# slots at fixed clocks, capacity, REST validation / nonce / honeypot / rate limit, emails captured with pre_wp_mail,
+# roles and the per-store restriction, client token cancel, reminders, product meta, the Visa link gateway, cleanup).
+# Then real HTTP: a call without a nonce is refused, anonymous staff routes answer 401, and one booking with a nonce
+# reaches Mailpit (http://localhost:10000) as two emails. Everything created is deleted.
+set -uo pipefail
+cd "$(dirname "$0")/../.."
+BASE=http://localhost:10003
+MAILPIT=http://localhost:10000
+fail=0
+
+out=$(bin/wp eval-file tests/lib/core_test.php 2>&1); rc=$?
+echo "$out" | grep -E '^(FAIL|13-core php)|PHP (Warning|Notice|Fatal|Deprecated)|Fatal error|Warning:' 
+[ $rc -eq 0 ] || fail=1
+php_summary=$(echo "$out" | grep '^13-core php')
+[ -n "$php_summary" ] || { echo "FAIL: the PHP half did not finish"; echo "$out" | tail -15; fail=1; }
+
+ok() { echo "ok   $1"; }
+bad() { echo "FAIL $1"; fail=1; }
+http_pass=0; http_fail=0
+chk() { if [ "$2" = "1" ]; then ok "$1"; http_pass=$((http_pass+1)); else bad "$1"; http_fail=$((http_fail+1)); fi; }
+
+code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$BASE/wp-json/villeda/v1/appointments" -H 'Content-Type: application/json' -d '{"store":"oakland-place","date":"2030-01-01","time":"10:00"}')
+chk "HTTP POST /appointments without a nonce: 403 (got $code)" "$([ "$code" = 403 ] && echo 1 || echo 0)"
+code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/wp-json/villeda/v1/staff/appointments")
+chk "HTTP GET /staff/appointments anonymous: 401 (got $code)" "$([ "$code" = 401 ] && echo 1 || echo 0)"
+code=$(curl -s -o /dev/null -w '%{http_code}' -X PATCH "$BASE/wp-json/villeda/v1/staff/appointments/1")
+chk "HTTP PATCH /staff/appointments/1 anonymous: 401 (got $code)" "$([ "$code" = 401 ] && echo 1 || echo 0)"
+code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/wp-json/villeda/v1/stores")
+chk "HTTP GET /stores public: 200 (got $code)" "$([ "$code" = 200 ] && echo 1 || echo 0)"
+n=$(curl -s "$BASE/wp-json/villeda/v1/stores" | jq 'length')
+chk "HTTP GET /stores returns 7 stores (got $n)" "$([ "$n" = 7 ] && echo 1 || echo 0)"
+sid=$(bin/wp post list --post_type=vl_store --name=oakland-place --field=ID)
+code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/?p=$sid")
+chk "a store has no front-end page: /?p=<store id> is 404 (got $code)" "$([ "$code" = 404 ] && echo 1 || echo 0)"
+
+# One real booking over HTTP with a nonce: two emails in Mailpit; then delete it and the mails.
+if curl -s -o /dev/null "$MAILPIT/api/v1/info"; then
+  before=$(curl -s "$MAILPIT/api/v1/messages?limit=500" | jq -r '[.messages[].ID] | join(",")')
+  nonce=$(bin/wp eval 'echo wp_create_nonce("wp_rest");' 2>/dev/null | tail -1)
+  date=$(bin/wp eval 'echo wp_date("Y-m-d", time() + 5*DAY_IN_SECONDS, new DateTimeZone("America/Guatemala"));' | tail -1)
+  resp=$(curl -s -X POST "$BASE/wp-json/villeda/v1/appointments" -H "X-WP-Nonce: $nonce" -H 'Content-Type: application/json' \
+    -d "{\"store\":\"oakland-place\",\"date\":\"$date\",\"time\":\"11:00\",\"name\":\"Prueba Correo\",\"whatsapp\":\"55550000\",\"email\":\"vl-core-e2e@example.com\"}")
+  id=$(echo "$resp" | jq -r '.id // empty')
+  chk "HTTP POST /appointments with a nonce: 201 and an id" "$([ -n "$id" ] && echo 1 || echo 0)"
+  sleep 2
+  new=$(curl -s "$MAILPIT/api/v1/messages?limit=500" | jq -r --arg b "$before" '[.messages[] | select(.ID as $i | ($b | split(",") | index($i)) | not)] | length')
+  chk "Mailpit received 2 new emails (client + store) (got $new)" "$([ "$new" = 2 ] && echo 1 || echo 0)"
+  ids=$(curl -s "$MAILPIT/api/v1/messages?limit=500" | jq -c --arg b "$before" '{IDs: [.messages[] | select(.ID as $i | ($b | split(",") | index($i)) | not) | .ID]}')
+  curl -s -X DELETE "$MAILPIT/api/v1/messages" -H 'Content-Type: application/json' -d "$ids" >/dev/null
+  [ -n "$id" ] && bin/wp post delete "$id" --force >/dev/null 2>&1
+  bin/wp eval 'foreach (array("127.0.0.1","::1") as $ip) { delete_transient(villeda_core_rate_key($ip, "appointments")); }' >/dev/null 2>&1
+else
+  bad "Mailpit is not reachable at $MAILPIT"; fail=1
+fi
+left=$(bin/wp post list --post_type=vl_appointment,vl_lead --post_status=any --format=count 2>/dev/null)
+chk "no appointments or leads left (got $left)" "$([ "$left" = 0 ] && echo 1 || echo 0)"
+
+echo "13-core: $(echo "$php_summary" | sed 's/13-core php: //'); http $http_pass passed, $http_fail failed"
+exit $fail

@@ -2,12 +2,18 @@
 /**
  * "Visa link" offline payment method (HANDOFF §2 payments: Visa link, bank transfer, cash deposit). Like WooCommerce's
  * cheque/bacs gateways: the order is placed on hold and Villeda sends a secure payment link by email and WhatsApp.
- * Belongs in the villeda-core plugin once it exists (step 4); it lives in the theme until then.
+ * Moved here from the theme (flag 50); same gateway ID, villeda_visa_link.
  *
- * @package villeda
+ * @package villeda-core
  */
 
-// The theme loads after plugins_loaded, when WooCommerce's classes already exist.
+defined( 'ABSPATH' ) || exit;
+
+// This plugin loads before WooCommerce (alphabetical order): define the class once WooCommerce's classes exist.
+add_action( 'plugins_loaded', 'villeda_core_define_visa_link_gateway', 20 );
+
+/** Define the gateway class and register it. */
+function villeda_core_define_visa_link_gateway() {
 if ( class_exists( 'WC_Payment_Gateway' ) && ! class_exists( 'Villeda_Gateway_Visa_Link' ) ) {
 
 		/**
@@ -57,4 +63,5 @@ if ( class_exists( 'WC_Payment_Gateway' ) && ! class_exists( 'Villeda_Gateway_Vi
 				return $gateways;
 			}
 		);
+}
 }

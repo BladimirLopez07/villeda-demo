@@ -20,7 +20,6 @@ require_once __DIR__ . '/inc/product-card.php';
 require_once __DIR__ . '/inc/catalog.php';
 require_once __DIR__ . '/inc/shop-ui.php';
 require_once __DIR__ . '/inc/checkout.php';
-require_once __DIR__ . '/inc/gateway-visa-link.php';
 require_once __DIR__ . '/inc/account.php';
 
 add_action( 'init', 'villeda_register_styles', 9 );
