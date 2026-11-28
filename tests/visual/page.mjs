@@ -356,7 +356,59 @@ export const PAGES = {
       const wp = (args, input) => execFileSync(path.join(HERE, '..', '..', 'bin', 'wp'), args, { encoding: 'utf8', input }).trim();
       try {
         await this.setup(ctx); // signed in, with an order and a wished watch
+        // Appointments: the customer's upcoming confirmed one (Oakland Place, 2239-PC5-00509) and a past one; a second user's one.
+        const seed = JSON.parse(wp(['eval', `
+          $mk = function ($uid, $email, $off, $time, $status, $ref, $pid) {
+            $store = get_posts(array('post_type' => 'vl_store', 'title' => 'Oakland Place', 'numberposts' => 1))[0]->ID;
+            $id = wp_insert_post(array('post_type' => 'vl_appointment', 'post_status' => 'publish', 'post_title' => 'vl test ' . $email));
+            foreach (array('vl_store_id' => $store, 'vl_date' => villeda_core_format(villeda_core_now() + $off * DAY_IN_SECONDS), 'vl_time' => $time, 'vl_status' => $status, 'vl_customer_user' => $uid, 'vl_client_email' => $email, 'vl_client_name' => 'Prueba', 'vl_product_id' => $pid, 'vl_product_ref' => $ref, 'vl_manage_token' => wp_generate_password(32, false, false), 'vl_interest' => 'reloj') as $k => $v) { update_post_meta($id, $k, $v); }
+            return $id;
+          };
+          $u = get_user_by('login', 'vl-account-test');
+          $o = get_user_by('email', 'vl-other-test@example.com');
+          if (!$o) { $o = get_user_by('id', wp_insert_user(array('user_login' => 'vl-other-test', 'user_email' => 'vl-other-test@example.com', 'role' => 'customer', 'user_pass' => wp_generate_password()))); }
+          $up = $mk($u->ID, 'vl-account-test@example.com', 9, '13:00', 'confirmed', '', wc_get_product_id_by_sku('2239-PC5-00509'));
+          $past = $mk($u->ID, 'vl-account-test@example.com', -12, '11:00', 'purchased', 'Referencia vieja', 0);
+          $oth = $mk($o->ID, 'vl-other-test@example.com', 5, '15:00', 'confirmed', 'OTRA-REF-999', 0);
+          echo wp_json_encode(array('up' => $up, 'past' => $past, 'oth' => $oth, 'date' => get_post_meta($up, 'vl_date', true), 'token' => get_post_meta($up, 'vl_manage_token', true), 'otherToken' => get_post_meta($oth, 'vl_manage_token', true)));`]));
+        const DAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+        const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+        const dt = new Date(seed.date + 'T12:00:00Z');
+        const long = `${DAYS[dt.getUTCDay()][0].toUpperCase()}${DAYS[dt.getUTCDay()].slice(1)} ${dt.getUTCDate()} de ${MONTHS[dt.getUTCMonth()]} · 13:00`;
+        const short = `${DAYS[dt.getUTCDay()].slice(0, 3)} ${dt.getUTCDate()} ${MONTHS[dt.getUTCMonth()].slice(0, 3)} · 13:00`;
         const page = await open(ctx, `${WP}/mi-cuenta/`);
+        await check('panel: "Próxima cita" card shows the upcoming appointment (day, time, store)', async () => {
+          const c = (await page.locator('.vl-account__card', { hasText: 'Próxima cita' }).innerText()).replace(/\s+/g, ' ');
+          return { ok: c.toLowerCase().includes(short.toLowerCase()) && /Oakland Place/.test(c) && !/Sin citas/.test(c), detail: `${c} (expected ${short})` };
+        });
+        await check('panel: "Mis citas" shows the board\'s article (date · time, store, "Para probar", Confirmada, three actions) and no other client\'s', async () => {
+          const art = page.locator('.woocommerce-MyAccount-content article.vl-store-row.is-active');
+          const n = await art.count();
+          const t = n ? (await art.first().textContent()).replace(/\s+/g, ' ') : '';
+          const acts = n ? await art.first().locator('.vl-store-row__actions a').evaluateAll((as) => as.map((a) => [a.textContent.trim(), a.getAttribute('href')])) : [];
+          const re = acts.find((a) => a[0] === 'Reprogramar');
+          const waze = acts.find((a) => a[0] === 'Cómo llegar con Waze');
+          const html = await page.content();
+          return { ok: n === 1 && t.toLowerCase().includes(long.toLowerCase()) && /Oakland Place/.test(t) && /Para probar: Raymond Weil 2239-PC5-00509/.test(t) && /Confirmada/.test(t)
+            && re && re[1].includes(`/agendar-cita/?cita=${seed.up}&token=${seed.token}&accion=reprogramar`) && waze && /waze\.com/.test(waze[1]) && acts.some((a) => a[0] === 'Cancelar') && !html.includes('OTRA-REF-999') && !html.includes(seed.otherToken),
+            detail: `${n} article(s): ${t} | ${JSON.stringify(acts)}` };
+        });
+        await check('Mis citas page: both appointments, upcoming first with badge colour; the past one has no actions; nobody else\'s', async () => {
+          await page.goto(`${WP}/mi-cuenta/mis-citas/`);
+          const rows = await page.locator('.woocommerce-MyAccount-content article.vl-store-row').evaluateAll((as) => as.map((a) => ({ t: a.textContent.replace(/\s+/g, ' '), acts: a.querySelectorAll('.vl-store-row__actions a, .vl-store-row__actions button').length, badge: a.querySelector('.vl-badge') ? a.querySelector('.vl-badge').className : '' })));
+          const html = await page.content();
+          return { ok: rows.length === 2 && /Confirmada/.test(rows[0].t) && /vl-badge--open/.test(rows[0].badge) && rows[0].acts === 3 && /Compró/.test(rows[1].t) && rows[1].acts === 0 && /Anteriores/.test(html) && !html.includes('OTRA-REF-999'), detail: JSON.stringify(rows) };
+        });
+        await check('Mis citas: "Cancelar" asks to confirm, cancels (status checked with WP-CLI), the list updates', async () => {
+          page.once('dialog', (d) => d.accept());
+          await page.locator('.woocommerce-MyAccount-content article.vl-store-row.is-active a', { hasText: 'Cancelar' }).click();
+          await page.waitForFunction(() => !document.querySelector('.woocommerce-MyAccount-content article.vl-store-row.is-active'), null, { timeout: 8000 }).catch(() => {});
+          const status = wp(['eval', `echo get_post_meta(${Number(seed.up)}, 'vl_status', true);`]);
+          const t = (await page.locator('.woocommerce-MyAccount-content').textContent()).replace(/\s+/g, ' ');
+          await page.goto(`${WP}/mi-cuenta/`);
+          const c = (await page.locator('.vl-account__card', { hasText: 'Próxima cita' }).innerText()).replace(/\s+/g, ' ');
+          return { ok: status === 'cancelled' && /Cancelada/.test(t) && /Sin citas/i.test(c), detail: `status ${status}; ${t.slice(0, 160)} | card: ${c}` };
+        });
         await check('panel: "Hola, María", the board\'s nav in order with aria-current on Panel', async () => {
           const h1 = (await text(page, 'h1')).trim();
           const nav = await page.$$eval('.woocommerce-MyAccount-navigation a', (as) => as.map((a) => a.textContent.trim() + (a.getAttribute('aria-current') ? '*' : '')));
@@ -445,12 +497,8 @@ export const PAGES = {
           while ((await page.locator('.cart_item').count()) > 0) await Promise.all([page.waitForNavigation(), page.locator('.cart_item .remove').first().click()]);
           return { ok: out.every((x) => x.endsWith('false')), detail: out.join('; ') };
         });
-        await check('Mis citas: empty state with "Agendar visita" (appointments come in step 4)', async () => {
-          await page.goto(`${WP}/mi-cuenta/mis-citas/`);
-          const t = (await text(page, '.woocommerce-MyAccount-content')).replace(/\s+/g, ' ');
-          return { ok: /Aún no tienes citas/.test(t) && (await page.locator('.woocommerce-MyAccount-content a[href$="/agendar-cita/"]').count()) === 1, detail: t };
-        });
         await check('"Cerrar sesión" signs out', async () => {
+          await page.goto(`${WP}/mi-cuenta/`);
           await Promise.all([page.waitForNavigation(), page.locator('.woocommerce-MyAccount-navigation a', { hasText: 'Cerrar sesión' }).click()]);
           await page.goto(`${WP}/mi-cuenta/`);
           return { ok: (await page.locator('form.woocommerce-form-login').count()) === 1, detail: page.url().replace(WP, '') };
@@ -481,7 +529,7 @@ export const PAGES = {
         });
         await page.close();
       } finally {
-        wp(['eval', `foreach (array('vl-account-test@example.com', 'vl-register-test@example.com') as $e) { foreach (wc_get_orders(array('limit' => -1, 'billing_email' => $e)) as $o) { $o->delete(true); } $u = get_user_by('email', $e); if ($u) { require_once ABSPATH . 'wp-admin/includes/user.php'; wp_delete_user($u->ID); } }`]);
+        wp(['eval', `foreach (array('vl-account-test@example.com', 'vl-register-test@example.com', 'vl-other-test@example.com') as $e) { foreach (get_posts(array('post_type' => 'vl_appointment', 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids', 'meta_key' => 'vl_client_email', 'meta_value' => $e)) as $i) { wp_delete_post($i, true); } foreach (wc_get_orders(array('limit' => -1, 'billing_email' => $e)) as $o) { $o->delete(true); } $u = get_user_by('email', $e); if ($u) { require_once ABSPATH . 'wp-admin/includes/user.php'; wp_delete_user($u->ID); } }`]);
       }
     },
   },
