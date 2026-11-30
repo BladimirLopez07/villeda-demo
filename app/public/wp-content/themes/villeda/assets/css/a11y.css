@@ -182,3 +182,8 @@ button.vl-map__pin { padding: 0; border: 0; background: none; font: inherit; col
 .vl-store-row[hidden] { display: none; }
 .vl-store-row { cursor: default; }
 [data-vl-zones][hidden] { display: none; }
+
+/* A .vl-link inside running text (empty states): its underline is drawn 10px above the bottom of a 44px target, which struck
+   through the text once the link was shorter. Keep it at the bottom of the link instead. */
+.vl-link--inline { min-height: 0; background-position: 0 100%; padding-bottom: 2px; }
+.vl-link--inline:hover { background-position: 100% 100%; }

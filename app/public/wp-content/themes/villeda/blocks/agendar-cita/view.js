@@ -7,7 +7,10 @@
  * live region and moves focus to the new heading; "Atrás" keeps the choices. Choices are buttons with aria-pressed.
  *   - Dates: today + the store's booking window; a day is enabled only when /slots returns a free time.
  *   - Times: all of the day's times from the store hours; the ones /slots does not return are disabled (struck).
- *   - Watch: search /sugerencias or a free-text reference. POST /appointments with the REST nonce and an empty honeypot.
+ *   - Producto (required for every interest): the interest cards sit in this same step, above the field. Relojes, Joyería and
+ *     Boda y compromiso: a combobox over /products/search (products of that type available at the chosen store; pick one or
+ *     keep the typed text as the reference). Servicio: a plain "Modelo de tu reloj o pieza" text field. Blank = inline error.
+ *     POST /appointments with the REST nonce and an empty honeypot.
  *   - Source: ?producto= product_page, ?motivo=boda boda_page, ?origen= overrides, else booking_form; utm_* pass through.
  * Manage links (?cita=&token=&accion=): the summary, cancel with a confirmation, or reschedule re-using the date and
  * time steps (POST /appointments/{id}/cancel|reschedule with the token).
@@ -103,6 +106,12 @@
 		return '—';
 	}
 
+	/** Text kept as the reference when a product is picked: brand and SKU for watches, the name for pieces without brand. */
+	function refText( p ) {
+		return p.brand ? p.brand + ' ' + p.ref : p.title + ' ' + p.ref;
+	}
+	var REF_REQUIRED = 'Dinos qué producto o referencia te interesa.';
+
 	function init( root ) {
 		var cfg;
 		try {
@@ -124,6 +133,8 @@
 			interest: 'watches',
 			product: pre.product || null,
 			ref: '',
+			refNote: '',
+			checked: '',
 			name: '',
 			wa: '',
 			email: '',
@@ -167,8 +178,8 @@
 				st.interest = 'wedding';
 			}
 			if ( st.product ) {
-				st.interest = 'watches';
-				st.ref = st.product.brand + ' ' + st.product.ref;
+				st.interest = st.product.interest || 'watches';
+				st.ref = refText( st.product );
 			}
 		}
 		function source() {
@@ -424,7 +435,7 @@
 			var p = st.product;
 			return h( 'div', { 'class': 'vl-booking__product', 'data-vl-product': '' }, [
 				p.img ? h( 'img', { src: p.img, alt: '', width: '56', height: '56' } ) : null,
-				h( 'span', {}, [ h( 'span', { 'class': 'vl-product-card__brand', style: 'display: block', text: p.brand } ), p.title + ' · ', h( 'span', { 'class': 'vl-meta', text: 'Ref. ' + p.ref } ) ] ),
+				h( 'span', {}, [ p.brand ? h( 'span', { 'class': 'vl-product-card__brand', style: 'display: block', text: p.brand } ) : null, p.title + ' · ', h( 'span', { 'class': 'vl-meta', text: 'Ref. ' + p.ref } ) ] ),
 				h( 'button', {
 					'class': 'vl-link', type: 'button', text: 'Quitar',
 					onclick: function () {
@@ -448,43 +459,165 @@
 				}
 			}
 		}
+		function setRefError( msg ) {
+			st.errors.ref = msg;
+			paintRefField();
+			var input = left.querySelector( '#ref' );
+			if ( input ) {
+				input.focus();
+			}
+		}
+		/** (Re)draws the reference field for the current interest: combobox, or plain text for Servicio. */
+		function paintRefField() {
+			var slot = left.querySelector( '[data-vl-ref-slot]' );
+			if ( ! slot ) {
+				return;
+			}
+			var service = st.interest === 'service';
+			var err = st.errors.ref;
+			var input = h( 'input', { id: 'ref', 'class': 'vl-input', type: 'text', value: st.ref, autocomplete: 'off', maxlength: '200', required: true, 'aria-required': 'true' } );
+			var help = service ? 'Te confirmaremos por WhatsApp si el servicio está disponible en esa tienda.' : 'Busca un producto disponible en ' + ( st.store ? st.store.name : 'la tienda' ) + ' o escribe la referencia. Viene precargado cuando reservas desde una ficha de producto.';
+			var describedBy = [ 'vl-ref-help' ];
+			if ( err ) {
+				input.setAttribute( 'aria-invalid', 'true' );
+				describedBy.push( 'vl-ref-err' );
+			}
+			input.setAttribute( 'aria-describedby', describedBy.join( ' ' ) );
+			var kids = [ input ];
+			if ( st.refNote && ! service ) {
+				describedBy.push( 'vl-ref-note' );
+				input.setAttribute( 'aria-describedby', describedBy.join( ' ' ) );
+			}
+			if ( ! service ) {
+				input.setAttribute( 'role', 'combobox' );
+				input.setAttribute( 'aria-expanded', 'false' );
+				input.setAttribute( 'aria-controls', 'vl-ref-suggest' );
+				input.setAttribute( 'aria-autocomplete', 'list' );
+				var box = h( 'div', { 'class': 'vl-search__suggest', id: 'vl-ref-suggest', role: 'listbox', 'aria-label': 'Productos disponibles', hidden: true } );
+				kids.push( box );
+				suggest( input, box );
+			} else {
+				input.addEventListener( 'input', onRefTyped( input ) );
+			}
+			slot.textContent = '';
+			slot.className = 'vl-field' + ( err ? ' is-error' : '' );
+			slot.appendChild( h( 'label', { 'class': 'vl-label', 'for': 'ref', text: service ? 'Modelo de tu reloj o pieza' : 'Referencia o producto específico' } ) );
+			slot.appendChild( service ? input : h( 'div', { 'class': 'vl-search' }, kids ) );
+			slot.appendChild( h( 'span', { 'class': 'vl-help', id: 'vl-ref-help', text: help } ) );
+			if ( st.refNote && ! service ) {
+				slot.appendChild( h( 'span', { 'class': 'vl-help', id: 'vl-ref-note', 'data-vl-ref-note': '', role: 'status', text: st.refNote } ) );
+			}
+			if ( err ) {
+				slot.appendChild( h( 'span', { 'class': 'vl-help', id: 'vl-ref-err', text: err } ) );
+			}
+			paintProduct();
+		}
+		function onRefTyped( input ) {
+			return function () {
+				st.ref = input.value;
+				if ( st.errors.ref ) {
+					st.errors.ref = '';
+					var err = left.querySelector( '#vl-ref-err' );
+					if ( err ) {
+						err.parentNode.removeChild( err );
+					}
+					input.removeAttribute( 'aria-invalid' );
+					input.setAttribute( 'aria-describedby', 'vl-ref-help' );
+					input.parentNode.closest( '.vl-field' ).classList.remove( 'is-error' );
+				}
+				if ( st.product && input.value !== refText( st.product ) ) {
+					st.product = null;
+					paintProduct();
+				}
+				paintSummary();
+			};
+		}
+		/** A picked product must be available at the chosen store: if not, drop it, keep the typed text and say so. */
+		function recheckProduct() {
+			var p = st.product;
+			var store = st.store;
+			if ( ! p || ! store || st.checked === p.id + '@' + store.slug ) {
+				return;
+			}
+			st.checked = p.id + '@' + store.slug;
+			var url = cfg.productsApi + '?store=' + encodeURIComponent( store.slug ) + '&interest=' + encodeURIComponent( st.interest ) + '&q=' + encodeURIComponent( p.ref );
+			window.fetch( url, { credentials: 'same-origin' } ).then( function ( r ) {
+				return r.ok ? r.json() : null;
+			} ).then( function ( items ) {
+				if ( ! Array.isArray( items ) || st.product !== p || st.store !== store ) {
+					return; // Offline or a stale answer: the server checks again on submit.
+				}
+				var there = items.some( function ( i ) {
+					return i.id === p.id;
+				} );
+				if ( ! there ) {
+					st.product = null;
+					st.refNote = 'Esa pieza no está en ' + store.name + '; elige otra o escribe la referencia.';
+					if ( st.step === 3 ) {
+						paintRefField();
+						paintSummary();
+					}
+				}
+			} ).catch( function () {} );
+		}
 		function panelWatch() {
 			var cards = INTERESTS.map( function ( i ) {
 				return h( 'button', {
 					'class': 'vl-radio-card', type: 'button', 'data-interest': i[ 0 ], 'aria-pressed': 'false',
 					onclick: function () {
+						if ( st.interest === i[ 0 ] ) {
+							return;
+						}
 						st.interest = i[ 0 ];
+						if ( st.product ) { // A picked product belongs to the other interest's catalog.
+							st.product = null;
+							st.ref = '';
+						}
+						st.errors.ref = '';
+						st.refNote = '';
+						paintRefField();
 						syncPressed();
 					}
 				}, [ h( 'b', { text: i[ 1 ] } ), h( 'small', { text: i[ 2 ] } ) ] );
 			} );
-			var input = h( 'input', { id: 'ref', 'class': 'vl-input', type: 'text', value: st.ref, autocomplete: 'off', role: 'combobox', 'aria-expanded': 'false', 'aria-controls': 'vl-ref-suggest', 'aria-autocomplete': 'list', 'aria-describedby': 'vl-ref-help' } );
-			var box = h( 'div', { 'class': 'vl-search__suggest', id: 'vl-ref-suggest', role: 'listbox', 'aria-label': 'Sugerencias', hidden: true } );
-			suggest( input, box );
-			return h( 'div', { 'class': 'vl-booking__panel' }, [
-				h( 'h2', { 'class': 'vl-h2', tabindex: '-1' }, [ '¿Qué te gustaría ver? ', h( 'span', { 'class': 'vl-meta vl-booking__optional', text: '(opcional)' } ) ] ),
+			var panel = h( 'div', { 'class': 'vl-booking__panel' }, [
+				h( 'h2', { 'class': 'vl-h2', tabindex: '-1', text: '¿Qué te gustaría ver?' } ),
 				h( 'div', { 'class': 'vl-radio-cards' }, cards ),
-				h( 'div', { 'class': 'vl-field' }, [
-					h( 'label', { 'class': 'vl-label', 'for': 'ref', text: 'Referencia o producto específico' } ),
-					h( 'div', { 'class': 'vl-search' }, [ input, box ] ),
-					h( 'span', { 'class': 'vl-help', id: 'vl-ref-help', text: 'Viene precargado cuando reservas desde una ficha de producto.' } )
-				] ),
-				h( 'div', { 'data-vl-product-slot': '' }, st.product ? [ productCard() ] : [] )
+				h( 'div', { 'data-vl-ref-slot': '' } ),
+				h( 'div', { 'data-vl-product-slot': '' } )
 			] );
+			return panel;
 		}
 		function suggest( input, box ) {
 			var timer = 0;
 			var seq = 0;
+			var typed = onRefTyped( input );
 			function hide() {
 				box.hidden = true;
 				box.textContent = '';
 				input.setAttribute( 'aria-expanded', 'false' );
 			}
 			function choose( p ) {
-				st.product = p;
-				st.ref = p.brand + ' ' + p.ref;
+				st.product = { id: p.id, brand: p.brand, title: p.name, ref: p.sku, img: p.image, interest: st.interest };
+				st.refNote = '';
+				st.checked = p.id + '@' + st.store.slug;
+				var note = left.querySelector( '#vl-ref-note' );
+				if ( note ) {
+					note.parentNode.removeChild( note );
+				}
+				st.ref = refText( st.product );
+				st.errors.ref = '';
 				input.value = st.ref;
 				hide();
+				var f = input.closest( '.vl-field' );
+				if ( f ) {
+					f.classList.remove( 'is-error' );
+					var e = f.querySelector( '#vl-ref-err' );
+					if ( e ) {
+						e.parentNode.removeChild( e );
+					}
+				}
+				input.removeAttribute( 'aria-invalid' );
 				paintProduct();
 				paintSummary();
 			}
@@ -494,42 +627,46 @@
 					box.appendChild( h( 'button', { 'class': 'vl-search__item', type: 'button', role: 'option', onclick: function () {
 						choose( p );
 					} }, [
-						p.img ? h( 'img', { alt: '', src: p.img } ) : null,
-						h( 'span', {}, [ h( 'span', { 'class': 'vl-product-card__brand', style: 'display: block', text: p.brand } ), p.title + ' · ', h( 'span', { 'class': 'vl-meta', text: 'Ref. ' + p.ref } ) ] ),
-						h( 'span', { 'class': 'vl-price', style: 'margin-left: auto', text: 'Q ' + p.price } )
+						p.image ? h( 'img', { alt: '', src: p.image } ) : null,
+						h( 'span', {}, [ p.brand ? h( 'span', { 'class': 'vl-product-card__brand', style: 'display: block', text: p.brand } ) : null, p.name + ' · ', h( 'span', { 'class': 'vl-meta', text: 'Ref. ' + p.sku } ) ] ),
+						h( 'span', { 'class': 'vl-meta', style: 'margin-left: auto', text: p.availability } )
 					] ) );
 				} );
 				box.hidden = false;
 				input.setAttribute( 'aria-expanded', 'true' );
 			}
-			input.addEventListener( 'input', function () {
-				st.ref = input.value;
-				if ( st.product && input.value !== st.product.brand + ' ' + st.product.ref ) {
-					st.product = null;
-					paintProduct();
-				}
-				paintSummary();
+			function search() {
 				var q = input.value.trim();
 				window.clearTimeout( timer );
-				if ( q.length < 2 ) {
+				if ( ! st.store ) {
 					hide();
 					return;
 				}
 				timer = window.setTimeout( function () {
 					var mine = ++seq;
-					window.fetch( cfg.suggestApi + '?q=' + encodeURIComponent( q ), { credentials: 'same-origin' } ).then( function ( r ) {
+					var url = cfg.productsApi + '?store=' + encodeURIComponent( st.store.slug ) + '&interest=' + encodeURIComponent( st.interest ) + '&q=' + encodeURIComponent( q );
+					window.fetch( url, { credentials: 'same-origin' } ).then( function ( r ) {
 						return r.ok ? r.json() : [];
 					} ).then( function ( items ) {
-						if ( mine !== seq ) {
+						if ( mine !== seq || document.activeElement !== input && box.hidden ) {
 							return;
 						}
 						if ( Array.isArray( items ) && items.length ) {
-							show( items.slice( 0, 4 ) );
+							show( items.slice( 0, 8 ) );
 						} else {
 							hide();
 						}
 					} ).catch( hide );
 				}, 200 );
+			}
+			input.addEventListener( 'input', function () {
+				typed();
+				search();
+			} );
+			input.addEventListener( 'focus', function () {
+				if ( ! st.product && ! input.value.trim() ) {
+					search();
+				}
 			} );
 			function items() {
 				return Array.prototype.slice.call( box.querySelectorAll( '.vl-search__item' ) );
@@ -723,6 +860,11 @@
 				setAlert( msg );
 				return;
 			}
+			if ( ( fields.product_ref || fields.product_id ) && ! manage ) {
+				go( 3 );
+				setRefError( fields.product_ref || fields.product_id );
+				return;
+			}
 			var stepOf = { store: 0, date: 1, time: 2 };
 			var keys = Object.keys( fields );
 			for ( var i = 0; i < keys.length; i++ ) {
@@ -838,7 +980,16 @@
 			}
 			return '';
 		}
+		/** Producto step: a picked product or a typed reference is required (inline error, focus in the field). */
+		function refMissing() {
+			return st.step === 3 && ! st.product && ! st.ref.trim();
+		}
 		function next() {
+			if ( refMissing() ) {
+				setRefError( REF_REQUIRED );
+				announce( REF_REQUIRED );
+				return;
+			}
 			var msg = validate( st.step );
 			if ( msg ) {
 				setAlert( msg );
@@ -914,6 +1065,10 @@
 					h( 'button', nextAttrs, [ label, h( 'span', { html: ICON.next, 'aria-hidden': 'true', style: 'display: contents' } ) ] )
 				] ) );
 			}
+			if ( panel && ! st.result && st.step === 3 ) {
+				paintRefField();
+				recheckProduct();
+			}
 			// Data for the step.
 			if ( panel && ! st.result ) {
 				if ( st.step === 1 ) {
@@ -943,7 +1098,7 @@
 			row( 'Hora', 'time' );
 			if ( ! manage ) {
 				row( 'Interés', 'interest' );
-				row( 'Reloj', 'watch' );
+				row( 'Producto', 'watch' );
 			}
 			aside.appendChild( h( 'p', { 'class': 'vl-eyebrow', text: manage ? 'Nuevo horario' : 'Tu cita' } ) );
 			aside.appendChild( dl );

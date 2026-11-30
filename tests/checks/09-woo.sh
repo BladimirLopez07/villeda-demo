@@ -22,7 +22,8 @@ chk woocommerce_price_thousand_sep ,
 chk woocommerce_price_decimal_sep .
 chk woocommerce_price_num_decimals 2
 
-# Live catalog, dumped as JSON by WP-CLI.
+# Live catalog, dumped as JSON by WP-CLI. The 6 board watches are the products in the `relojes` category; the 12 SAMPLE
+# showcase pieces (bin/setup/sample-showcase.php) are everything else.
 dump=$(bin/wp eval '
 $out = array();
 foreach ( get_posts( array( "post_type" => "product", "post_status" => "any", "numberposts" => -1 ) ) as $p ) {
@@ -37,11 +38,16 @@ foreach ( get_posts( array( "post_type" => "product", "post_status" => "any", "n
     "badge" => get_post_meta( $p->ID, "_villeda_badge", true ),
     "stock_status" => $pr->get_stock_status(), "manage" => $pr->get_manage_stock(),
     "qty" => $pr->get_stock_quantity(), "alt" => get_post_meta( get_post_thumbnail_id( $p->ID ), "_wp_attachment_image_alt", true ),
+    "vis" => $pr->get_catalog_visibility(), "purchasable" => $pr->is_purchasable(),
+    "buy" => (bool) get_post_meta( $p->ID, "_vl_buy_online", true ),
+    "avail" => get_post_meta( $p->ID, "_vl_store_availability", true ),
     "img" => $img ? $img : "", "seed" => (string) get_post_meta( get_post_thumbnail_id( $p->ID ), "_villeda_seed_file", true ),
   );
 }
-echo json_encode( $out );
-' 2>/dev/null) || dump="[]"
+$stores = array();
+foreach ( get_posts( array( "post_type" => "vl_store", "post_status" => "publish", "numberposts" => -1 ) ) as $s ) { $stores[] = $s->post_name; }
+echo json_encode( array( "products" => $out, "stores" => $stores ) );
+' 2>/dev/null) || dump='{"products":[],"stores":[]}'
 
 res=$(WOO_DUMP="$dump" WOO_LOW=$(bin/wp option get woocommerce_notify_low_stock_amount 2>/dev/null || echo 2) python3 -I - <<'PY'
 import json, os, re
@@ -67,7 +73,9 @@ STYLE_SLUG = {'Clásicos': 'clasicos', 'Automáticos': 'automaticos', 'Moda': 'm
 STYLE = {d['ref']: STYLE_SLUG[d['cat']] for d in D}
 
 errs = []
-live = {r['sku']: r for r in json.loads(os.environ['WOO_DUMP'])}
+dump = json.loads(os.environ['WOO_DUMP'])
+live = {r['sku']: r for r in dump['products'] if 'relojes' in r['cats']}
+pieces = [r for r in dump['products'] if 'relojes' not in r['cats']]
 if set(live) != {v['ref'] for v in P.values()}:
     errs.append(f"SKUs are {sorted(live)}, expected {sorted(v['ref'] for v in P.values())}")
 for k, p in P.items():
@@ -92,14 +100,45 @@ for k, p in P.items():
             errs.append(f"{p['ref']} should be in stock with managed quantity 1..{low}, got {r['qty']}/{r['stock_status']}")
     elif r['stock_status'] != 'instock' or (r['manage'] and (r['qty'] or 0) <= low):
         errs.append(f"{p['ref']} should be in stock (not low), got {r['qty']}/{r['stock_status']}")
+# The 12 SAMPLE showcase pieces (HANDOFF §2: no online inventory): 6 jewelry in joyeria > oro/plata/diamantes, 6 wedding;
+# published but hidden from the shop, no price, not purchasable, _vl_buy_online false, an availability map.
+jewelry = [r for r in pieces if set(r['cats']) & {'oro', 'plata', 'diamantes'}]
+wedding = [r for r in pieces if 'boda-y-compromiso' in r['cats']]
+if len(pieces) != 12 or len(jewelry) != 6 or len(wedding) != 6:
+    errs.append(f"expected 6 jewelry + 6 wedding sample pieces, found {len(jewelry)} + {len(wedding)} of {len(pieces)} non-watch products (run bin/wp eval-file bin/setup/sample-showcase.php)")
+for sub in ('oro', 'plata', 'diamantes'):
+    if not any(sub in r['cats'] for r in jewelry):
+        errs.append(f"no sample jewelry piece in category {sub}")
+for r in jewelry + wedding:
+    n = r['sku'] or r['title']
+    want = 'J-' if r in jewelry else 'B-'
+    if not (r['sku'] or '').startswith(want):
+        errs.append(f"{n}: SKU should start with {want}")
+    if r['status'] != 'publish' or r['vis'] != 'hidden':
+        errs.append(f"{n}: should be published with catalog visibility hidden, got {r['status']}/{r['vis']}")
+    if r['price'] not in ('', None) or r['purchasable'] or r['buy']:
+        errs.append(f"{n}: showcase piece must have no price, not be purchasable and have _vl_buy_online false (price {r['price']!r}, purchasable {r['purchasable']}, buy {r['buy']})")
+    if not r['img']:
+        errs.append(f"{n}: no featured image")
+# Sample availability (_vl_store_availability): every product (watches and pieces) at >= 2 stores, every store has >= 1 watch.
+for r in list(live.values()) + pieces:
+    a = r['avail'] if isinstance(r['avail'], dict) else {}
+    if len(a) < 2 or not set(a) <= set(dump['stores']) or not set(a.values()) <= {'stock', 'ask', 'order'}:
+        errs.append(f"{r['sku'] or r['title']}: availability map should name >= 2 real stores with stock|ask|order, got {r['avail']!r}")
+for st in dump['stores']:
+    if not any(isinstance(r['avail'], dict) and st in r['avail'] for r in live.values()):
+        errs.append(f"store {st} has no watch in its availability maps")
 for e in errs:
     print("FAIL: " + e)
+for r in list(live.values()) + pieces:
+    if r['img'] and r not in live.values():
+        print("PIECE_IMG " + r['img'])
 for r in live.values():
     if r['img']:
         print("IMG " + r['img'] + " " + (r.get('seed') or '-'))
     else:
         print(f"FAIL: {r['sku']} has no featured image")
-print(f"INFO: {len(live)} products, board has {len(P)}")
+print(f"INFO: {len(live)} watches, board has {len(P)}; {len(pieces)} sample pieces")
 PY
 ) || { err "board parser crashed"; res=""; }
 
@@ -111,9 +150,15 @@ while IFS= read -r line; do
       # The served featured image must be the committed seed file, byte for byte.
       if [ "$seed" = "-" ] || [ ! -f "bin/setup/img/$seed" ]; then err "image $u has no seed file (_villeda_seed_file '$seed')"
       else [ "$(curl -s "$u" | md5 -q)" = "$(md5 -q "bin/setup/img/$seed")" ] || err "image $u differs from bin/setup/img/$seed"; fi ;;
+    PIECE_IMG\ *) u=${line#PIECE_IMG }; c=$(curl -s -o /dev/null -w '%{http_code}' "$u"); [ "$c" = 200 ] || err "sample piece image $u answered $c" ;;
     INFO:*) echo "$line" ;;
   esac
 done <<< "$res"
+
+# The sample script is idempotent and seeded: running it again changes nothing (same products, same availability maps).
+snap() { bin/wp eval 'global $wpdb; $r = array(); foreach ( get_posts( array( "post_type" => "product", "post_status" => "any", "numberposts" => -1, "orderby" => "ID" ) ) as $p ) { $r[] = $p->ID . ":" . wp_json_encode( get_post_meta( $p->ID, "_vl_store_availability", true ) ); } echo md5( implode( "|", $r ) ) . " " . count( $r );' 2>/dev/null; }
+s1=$(snap); bin/wp eval-file bin/setup/sample-showcase.php >/dev/null 2>&1 || err "bin/setup/sample-showcase.php failed on a second run"; s2=$(snap)
+[ -n "$s1" ] && [ "$s1" = "$s2" ] || err "re-running sample-showcase.php changed the catalog ($s1 -> $s2)"
 
 # The committed seed images: six distinct 800x800 PNGs (step 2 found one broken image repeated six times).
 python3 -I tests/lib/seed_images.py >/dev/null || { python3 -I tests/lib/seed_images.py | grep '^FAIL'; fail=1; }

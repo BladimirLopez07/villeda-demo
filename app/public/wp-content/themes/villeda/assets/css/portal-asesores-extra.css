@@ -31,3 +31,7 @@
   .vl-detail__actions { grid-template-columns: 1fr 1fr; }
   .vl-panel__head .vl-row { display: none; }
 }
+
+/* A long unbroken note (or e-mail) wraps inside the detail panel instead of widening the page. */
+.vl-detail { min-width: 0; }
+.vl-detail dd, .vl-detail dt { min-width: 0; overflow-wrap: anywhere; }

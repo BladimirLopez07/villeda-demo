@@ -31,6 +31,11 @@ code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/wp-json/villeda/v1/stores")
 chk "HTTP GET /stores public: 200 (got $code)" "$([ "$code" = 200 ] && echo 1 || echo 0)"
 n=$(curl -s "$BASE/wp-json/villeda/v1/stores" | jq 'length')
 chk "HTTP GET /stores returns 7 stores (got $n)" "$([ "$n" = 7 ] && echo 1 || echo 0)"
+code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/wp-json/villeda/v1/products/search?store=oakland-place&interest=watches")
+n=$(curl -s "$BASE/wp-json/villeda/v1/products/search?store=oakland-place&interest=watches" | jq 'length')
+chk "HTTP GET /products/search public: 200 and watches at Oakland Place (got $code, $n)" "$([ "$code" = 200 ] && [ "${n:-0}" -ge 1 ] && echo 1 || echo 0)"
+code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/wp-json/villeda/v1/products/search?store=oakland-place&interest=service")
+chk "HTTP GET /products/search for Servicio: 400 (got $code)" "$([ "$code" = 400 ] && echo 1 || echo 0)"
 sid=$(bin/wp post list --post_type=vl_store --name=oakland-place --field=ID)
 code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/?p=$sid")
 chk "a store has no front-end page: /?p=<store id> is 404 (got $code)" "$([ "$code" = 404 ] && echo 1 || echo 0)"
@@ -41,7 +46,7 @@ if curl -s -o /dev/null "$MAILPIT/api/v1/info"; then
   nonce=$(bin/wp eval 'echo wp_create_nonce("wp_rest");' 2>/dev/null | tail -1)
   date=$(bin/wp eval 'echo wp_date("Y-m-d", time() + 5*DAY_IN_SECONDS, new DateTimeZone("America/Guatemala"));' | tail -1)
   resp=$(curl -s -X POST "$BASE/wp-json/villeda/v1/appointments" -H "X-WP-Nonce: $nonce" -H 'Content-Type: application/json' \
-    -d "{\"store\":\"oakland-place\",\"date\":\"$date\",\"time\":\"11:00\",\"name\":\"Prueba Correo\",\"whatsapp\":\"55550000\",\"email\":\"vl-core-e2e@example.com\"}")
+    -d "{\"store\":\"oakland-place\",\"date\":\"$date\",\"time\":\"11:00\",\"product_ref\":\"Referencia de prueba\",\"name\":\"Prueba Correo\",\"whatsapp\":\"55550000\",\"email\":\"vl-core-e2e@example.com\"}")
   id=$(echo "$resp" | jq -r '.id // empty')
   chk "HTTP POST /appointments with a nonce: 201 and an id" "$([ -n "$id" ] && echo 1 || echo 0)"
   sleep 2

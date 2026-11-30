@@ -81,3 +81,14 @@ function villeda_core_long_date( $date ) {
 	$ts = villeda_core_slot_ts( $date, '12:00' );
 	return $ts ? wp_date( 'l j \d\e F \d\e Y', $ts, villeda_core_tz() ) : $date;
 }
+
+/**
+ * Spanish date without the year, e.g. "sábado 12 de diciembre".
+ *
+ * @param string $date YYYY-MM-DD.
+ * @return string
+ */
+function villeda_core_short_date( $date ) {
+	$ts = villeda_core_slot_ts( $date, '12:00' );
+	return $ts ? wp_date( 'l j \d\e F', $ts, villeda_core_tz() ) : $date;
+}

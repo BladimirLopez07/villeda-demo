@@ -38,7 +38,7 @@ $villeda_wishlist = function ( $limit, $more ) use ( $villeda_a, $villeda_wish_u
 	?>
       <div class="vl-stack"><div class="vl-between"><h2 class="vl-h3">Lista de deseos</h2><?php if ( $more ) : ?><a class="vl-link" href="<?php echo esc_url( $villeda_wish_url ); ?>">Ver todo</a><?php endif; ?></div>
         <ul class="vl-product-grid vl-product-grid--3 products" data-vl-wishlist data-limit="<?php echo (int) $limit; ?>" aria-live="polite"></ul>
-        <p class="vl-meta" data-vl-wishlist-empty hidden><?php echo esc_html( $villeda_a['wishEmpty'] ); ?> <a class="vl-link" href="<?php echo esc_url( wc_get_page_permalink( 'shop' ) ); ?>" style="min-height: auto">Ver relojes</a></p>
+        <p class="vl-meta" data-vl-wishlist-empty hidden><?php echo esc_html( $villeda_a['wishEmpty'] ); ?> <a class="vl-link vl-link--inline" href="<?php echo esc_url( wc_get_page_permalink( 'shop' ) ); ?>">Ver relojes</a></p>
       </div>
 	<?php
 };
@@ -195,7 +195,7 @@ if ( '' === $villeda_ep ) :
 		<?php if ( $villeda_orders ) : ?>
 			<?php $villeda_orders_table( array_slice( $villeda_orders, 0, 3 ) ); ?>
 		<?php else : ?>
-        <p class="vl-meta">Aún no tienes pedidos. <a class="vl-link" href="<?php echo esc_url( wc_get_page_permalink( 'shop' ) ); ?>" style="min-height: auto">Ver relojes</a></p>
+        <p class="vl-meta">Aún no tienes pedidos. <a class="vl-link vl-link--inline" href="<?php echo esc_url( wc_get_page_permalink( 'shop' ) ); ?>">Ver relojes</a></p>
 		<?php endif; ?>
       </div>
 	<?php $villeda_appointments( false ); ?>

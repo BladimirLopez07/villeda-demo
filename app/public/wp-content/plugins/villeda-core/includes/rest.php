@@ -8,12 +8,32 @@
 defined( 'ABSPATH' ) || exit;
 
 add_action( 'rest_api_init', 'villeda_core_register_routes' );
+add_filter( 'rest_authentication_errors', 'villeda_core_spanish_nonce_error', 110 );
+
+/**
+ * A bad cookie nonce on this plugin's routes: WordPress answers "Cookie check failed" in English. Keep the code and the
+ * 403, give the client the same Spanish message as the plugin's own nonce check.
+ *
+ * @param mixed $result Authentication result.
+ * @return mixed
+ */
+function villeda_core_spanish_nonce_error( $result ) {
+	if ( ! is_wp_error( $result ) || 'rest_cookie_invalid_nonce' !== $result->get_error_code() ) {
+		return $result;
+	}
+	$route = isset( $GLOBALS['wp']->query_vars['rest_route'] ) ? (string) $GLOBALS['wp']->query_vars['rest_route'] : '';
+	if ( 0 !== strpos( $route, '/villeda/v1' ) ) {
+		return $result;
+	}
+	return villeda_core_error( 'rest_cookie_invalid_nonce', 'Tu sesión del formulario venció. Recarga la página e inténtalo de nuevo.', 403 );
+}
 
 /** Register the routes. */
 function villeda_core_register_routes() {
 	$ns = 'villeda/v1';
 
 	register_rest_route( $ns, '/stores', array( 'methods' => 'GET', 'callback' => 'villeda_core_rest_stores', 'permission_callback' => '__return_true' ) );
+	register_rest_route( $ns, '/products/search', array( 'methods' => 'GET', 'callback' => 'villeda_core_rest_product_search', 'permission_callback' => '__return_true' ) );
 	register_rest_route( $ns, '/slots', array( 'methods' => 'GET', 'callback' => 'villeda_core_rest_slots', 'permission_callback' => '__return_true' ) );
 	register_rest_route( $ns, '/appointments', array( 'methods' => 'POST', 'callback' => 'villeda_core_rest_create_appointment', 'permission_callback' => 'villeda_core_nonce_permission' ) );
 	register_rest_route( $ns, '/leads', array( 'methods' => 'POST', 'callback' => 'villeda_core_rest_create_lead', 'permission_callback' => 'villeda_core_nonce_permission' ) );
@@ -212,6 +232,71 @@ function villeda_core_rest_slots( $request ) {
 	);
 }
 
+/**
+ * GET /products/search?q=&store=&interest=: published products of the interest's type (watches, jewelry, wedding) that
+ * are available at the store, for the booking form's combobox. Hidden showcase pieces are included on purpose.
+ */
+function villeda_core_rest_product_search( $request ) {
+	if ( ! function_exists( 'wc_get_products' ) ) {
+		return rest_ensure_response( array() );
+	}
+	$store    = villeda_core_find_store( (string) $request->get_param( 'store' ) );
+	$interest = villeda_core_text_param( $request, 'interest', 20 );
+	$cats     = villeda_core_interest_categories();
+	if ( ! $store || ! $store['active'] ) {
+		return villeda_core_error( 'villeda_invalid', 'Elige una tienda válida.', 400, array( 'fields' => array( 'store' => 'Elige una tienda válida.' ) ) );
+	}
+	if ( ! isset( $cats[ $interest ] ) ) {
+		return villeda_core_error( 'villeda_invalid', 'Elige qué te interesa ver.', 400, array( 'fields' => array( 'interest' => 'Elige qué te interesa ver.' ) ) );
+	}
+	$q   = mb_substr( villeda_core_text_param( $request, 'q', 80 ), 0, 80 );
+	$ids = wc_get_products(
+		array(
+			'status'   => 'publish',
+			'limit'    => -1,
+			'return'   => 'ids',
+			'category' => array( $cats[ $interest ] ),
+			'orderby'  => 'menu_order title',
+			'order'    => 'ASC',
+		)
+	);
+	if ( '' !== $q ) {
+		$found = array_map( 'intval', (array) WC_Data_Store::load( 'product' )->search_products( $q, '', false, true ) );
+		$terms = get_terms( array( 'taxonomy' => 'pa_marca', 'name__like' => $q, 'fields' => 'ids', 'hide_empty' => true ) );
+		if ( ! is_wp_error( $terms ) && $terms ) {
+			$found = array_merge( $found, array_map( 'intval', get_objects_in_term( $terms, 'pa_marca' ) ) );
+		}
+		$ids = array_values( array_intersect( $ids, $found ) );
+	}
+	$labels = villeda_core_availability_labels();
+	$out    = array();
+	foreach ( $ids as $id ) {
+		$state = villeda_core_product_store_state( $id, $store['slug'] );
+		if ( ! isset( $labels[ $state ] ) ) {
+			continue;
+		}
+		$product = wc_get_product( $id );
+		if ( ! $product ) {
+			continue;
+		}
+		$brand = wp_get_object_terms( $id, 'pa_marca', array( 'fields' => 'names' ) );
+		$img   = $product->get_image_id();
+		$out[] = array(
+			'id'           => (int) $id,
+			'brand'        => is_array( $brand ) && $brand ? (string) $brand[0] : '',
+			'name'         => $product->get_name(),
+			'sku'          => $product->get_sku(),
+			'image'        => $img ? (string) wp_get_attachment_image_url( $img, 'thumbnail' ) : '',
+			'availability' => $labels[ $state ],
+			'url'          => get_permalink( $id ),
+		);
+		if ( count( $out ) >= 8 ) {
+			break;
+		}
+	}
+	return rest_ensure_response( $out );
+}
+
 /** POST /appointments. */
 function villeda_core_rest_create_appointment( $request ) {
 	$limit = villeda_core_rate_limit( 'appointments' );
@@ -246,7 +331,14 @@ function villeda_core_rest_create_appointment( $request ) {
 	if ( ! isset( villeda_core_sources()[ $source ] ) ) {
 		$source = 'other';
 	}
-	$product_id = villeda_core_product_param( $request, $errors );
+	$product_id  = villeda_core_product_param( $request, $errors );
+	$product_ref = villeda_core_text_param( $request, 'product_ref', 200 );
+	if ( ! $product_id && '' === $product_ref ) {
+		$errors['product_ref'] = 'Dinos qué producto o referencia te interesa.';
+	}
+	if ( $product_id && $store && '' === villeda_core_product_store_state( $product_id, $store['slug'] ) ) {
+		$errors['product_id'] = sprintf( 'Esa pieza no está en %s; elige otra o escribe la referencia.', $store['name'] );
+	}
 	if ( $errors ) {
 		return villeda_core_error( 'villeda_invalid', 'Revisa los datos marcados.', 400, array( 'fields' => $errors ) );
 	}
@@ -262,7 +354,7 @@ function villeda_core_rest_create_appointment( $request ) {
 			'time'          => $time,
 			'interest'      => $interest,
 			'product_id'    => $product_id,
-			'product_ref'   => villeda_core_text_param( $request, 'product_ref', 200 ),
+			'product_ref'   => $product_ref,
 			'name'          => $contact['values']['name'],
 			'whatsapp'      => $contact['values']['whatsapp'],
 			'email'         => $contact['values']['email'],

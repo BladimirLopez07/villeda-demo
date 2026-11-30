@@ -112,6 +112,17 @@ export const PAGES = {
         const b = await page.$$eval('.vl-shop__grid .vl-product-card__ref', (els) => els.map((e) => e.textContent.trim()));
         return { ok: a.length === 1 && a[0] === 'Longines' && b.length === 1 && b[0] === 'Ref. FS5380', detail: `${a} / ${b}` };
       });
+      await check('suggestions are watches only: the sample jewelry and wedding pieces (hidden showcase products) never show', async () => {
+        const out = [];
+        let ok = true;
+        for (const q of ['cadena', 'J-ORO', 'diamante', 'argollas', 'B-ARO', 'compromiso']) {
+          const items = await (await fetch(`${WP}/wp-json/villeda/v1/sugerencias?q=${encodeURIComponent(q)}`)).json();
+          out.push(`${q}:${items.length}`);
+          ok = ok && Array.isArray(items) && items.length === 0;
+        }
+        const watch = await (await fetch(`${WP}/wp-json/villeda/v1/sugerencias?q=skagen`)).json();
+        return { ok: ok && watch.length === 1, detail: `${out.join(' ')} skagen:${watch.length}` };
+      });
       await check('search suggestions appear while typing and Escape closes them', async () => {
         await page.goto(`${WP}/relojes/`);
         await page.fill('#q', 'skag');
@@ -393,6 +404,19 @@ export const PAGES = {
             && re && re[1].includes(`/agendar-cita/?cita=${seed.up}&token=${seed.token}&accion=reprogramar`) && waze && /waze\.com/.test(waze[1]) && acts.some((a) => a[0] === 'Cancelar') && !html.includes('OTRA-REF-999') && !html.includes(seed.otherToken),
             detail: `${n} article(s): ${t} | ${JSON.stringify(acts)}` };
         });
+        await check('Mis citas card has its styling: 1px border, badge top-right, actions spaced apart (screenshot saved for review)', async () => {
+          const art = page.locator('.woocommerce-MyAccount-content article.vl-store-row.is-active').first();
+          const m = await art.evaluate((a) => {
+            const r = a.getBoundingClientRect();
+            const cs = getComputedStyle(a);
+            const b = a.querySelector('.vl-badge').getBoundingClientRect();
+            const acts = [...a.querySelectorAll('.vl-store-row__actions a')].map((x) => x.getBoundingClientRect());
+            const gaps = acts.slice(1).map((x, i) => Math.round(Math.max(x.left - acts[i].right, x.top - acts[i].bottom)));
+            return { border: cs.borderTopWidth, style: cs.borderTopStyle, right: Math.round(r.right - b.right), top: Math.round(b.top - r.top), gaps };
+          });
+          await art.screenshot({ path: path.join(HERE, 'out', 'pages', 'cuenta', '1440-mis-citas-con-cita.png') });
+          return { ok: m.border === '1px' && m.style === 'solid' && m.right >= 0 && m.right <= 40 && m.top >= 0 && m.top <= 40 && m.gaps.length === 2 && m.gaps.every((g) => g >= 8), detail: JSON.stringify(m) };
+        });
         await check('Mis citas page: both appointments, upcoming first with badge colour; the past one has no actions; nobody else\'s', async () => {
           await page.goto(`${WP}/mi-cuenta/mis-citas/`);
           const rows = await page.locator('.woocommerce-MyAccount-content article.vl-store-row').evaluateAll((as) => as.map((a) => ({ t: a.textContent.replace(/\s+/g, ' '), acts: a.querySelectorAll('.vl-store-row__actions a, .vl-store-row__actions button').length, badge: a.querySelector('.vl-badge') ? a.querySelector('.vl-badge').className : '' })));
@@ -421,6 +445,20 @@ export const PAGES = {
           const wish = await page.locator('ul[data-vl-wishlist] .vl-product-card').count();
           const n = (await text(page, '[data-vl-wishlist-count]')).trim();
           return { ok: /Pedidos 1 1 en curso/i.test(card) && /pendiente de pago/i.test(badge) && wish === 1 && n === '1', detail: `${card} | ${badge} | ${wish} card, count ${n}` };
+        });
+        await check('empty-state "Ver relojes" link is not struck through: the underline sits at the bottom of the link, below the text', async () => {
+          const m = await page.evaluate(() => {
+            const a = document.querySelector('[data-vl-wishlist-empty] a.vl-link');
+            const p = a.closest('[data-vl-wishlist-empty]');
+            const was = p.hidden;
+            p.hidden = false; // the empty state is hidden while the wish list has a watch: measure it anyway
+            const cs = getComputedStyle(a);
+            const r = a.getBoundingClientRect();
+            const y = cs.backgroundPositionY;
+            p.hidden = was;
+            return { y, h: Math.round(r.height), minH: cs.minHeight };
+          });
+          return { ok: m.y === '100%' || m.y === 'bottom', detail: JSON.stringify(m) };
         });
         await check('"Ver" opens the order (WooCommerce view-order inside the account)', async () => {
           await Promise.all([page.waitForNavigation(), page.locator('.woocommerce-orders-table a.vl-link').first().click()]);
@@ -459,7 +497,7 @@ export const PAGES = {
           await page.goto(await page.locator('.woocommerce-orders-table a.vl-link').first().getAttribute('href'));
           const st = await page.evaluate(() => ({
             marks: [...document.querySelectorAll('.woocommerce-MyAccount-content mark')].map((m) => getComputedStyle(m).backgroundColor),
-            date: [...document.querySelectorAll('.woocommerce-MyAccount-content mark')].map((m) => m.textContent.trim()).find((t) => /\d{4}/.test(t)) || '',
+            date: (document.querySelector('.woocommerce-MyAccount-content mark.order-date') || {}).textContent?.trim() || '',
             addr: [...document.querySelectorAll('.woocommerce-MyAccount-content address')].map((a) => getComputedStyle(a).fontStyle),
           }));
           return { ok: st.marks.length > 0 && st.marks.every((c) => c === 'rgba(0, 0, 0, 0)') && /^\d{1,2} de [a-z]+ de \d{4}$/.test(st.date) && st.addr.every((f) => f === 'normal'), detail: JSON.stringify(st) };
@@ -548,19 +586,24 @@ export const PAGES = {
       const cleanup = () => wp(['eval', `foreach (get_posts(array('post_type' => 'vl_appointment', 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids', 'meta_key' => 'vl_client_email', 'meta_value' => '${EMAIL}')) as $i) { wp_delete_post($i, true); }`]);
       const sku = '2239-PC5-00509';
       const skuId = Number(wp(['eval', `echo wc_get_product_id_by_sku('${sku}');`]));
+      const skuG = 'L3.781.4.96.6'; // available at Galerías La Pradera (the keyboard booking's store)
+      const skuGId = Number(wp(['eval', `echo wc_get_product_id_by_sku('${skuG}');`]));
       const live = (page) => page.locator('[data-vl-live]').innerText();
       const stepNow = async (page) => (await page.locator('.vl-stepper [aria-current="step"]').innerText()).trim();
       const next = (page) => page.locator('[data-vl-next]').click();
       const enabledDates = (page) => page.locator('.vl-calendar button:not([disabled])');
       // Walk the steps with the pointer: store (by name), the n-th enabled day, the first free time, up to "Datos".
-      async function toDetails(page, { store = 'Oakland Place', day = 3 } = {}) {
+      async function toDetails(page, { store = 'Oakland Place', day = 3, ref = 'Referencia de prueba' } = {}) {
         await page.locator('.vl-radio-card[data-store]', { hasText: store }).click();
         await next(page);
         await enabledDates(page).nth(day).click();
         await next(page);
         await page.locator('.vl-slots button:not([disabled])').first().click();
         await next(page);
-        await next(page); // Producto (optional) -> Datos
+        // Producto is required: a prefilled product (?producto=) already satisfies it, otherwise type a reference.
+        if (!(await page.inputValue('#ref'))) await page.fill('#ref', ref);
+        await page.keyboard.press('Escape');
+        await next(page); // Producto -> Datos
         await page.locator('#fn').waitFor();
       }
       async function fillDetails(page, o = {}) {
@@ -610,16 +653,21 @@ export const PAGES = {
           out.push(await stepNow(page));
           await page.locator('.vl-slots button:not([disabled])').first().click();
           await next(page);
-          out.push(await stepNow(page));
+          out.push(await stepNow(page)); // Producto
+          await next(page); // nothing typed: the step is required, so it stays here with an inline error
+          const refBlock = await page.evaluate(() => ({ step: document.querySelector('.vl-stepper [aria-current="step"]').textContent, focus: document.activeElement.id, err: (document.querySelector('#vl-ref-err') || {}).textContent, invalid: document.querySelector('#ref').getAttribute('aria-invalid') }));
+          await page.fill('#ref', 'Casio vintage');
+          await page.keyboard.press('Escape');
           await next(page);
-          out.push(await stepNow(page));
+          out.push(await stepNow(page)); // Datos
           await page.locator('[data-vl-prev]').click();
           out.push(`back: ${await stepNow(page)}`);
           await page.locator('[data-vl-prev]').click();
           await page.locator('[data-vl-prev]').click();
           const pressed = await enabledDates(page).evaluateAll((els) => els.filter((e) => e.getAttribute('aria-pressed') === 'true').length);
           out.push(`back x2: ${await stepNow(page)}, pressed dates ${pressed}`);
-          const ok = out[0].includes('Tienda') && /Elige/i.test(alert) && out[1].includes('Tienda') && out[2].includes('Fecha') && focus === 'H2:Elige el día' && /Paso 2 de 6/.test(await live(page)) && out[5].includes('Hora') && out[6].includes('Producto') && out[7].includes('Datos') && out[8].includes('back: ') && out[8].includes('Producto') && out[9].includes('Fecha') && pressed === 1;
+          const ok = out[0].includes('Tienda') && /Elige/i.test(alert) && out[1].includes('Tienda') && out[2].includes('Fecha') && focus === 'H2:Elige el día' && /Paso 2 de 6/.test(await live(page)) && out[5].includes('Hora') && out[6].includes('Producto') && out[7].includes('Datos') && out[8].includes('back: ') && out[8].includes('Producto') && out[9].includes('Fecha') && pressed === 1
+            && refBlock.step.includes('Producto') && refBlock.focus === 'ref' && refBlock.err === 'Dinos qué producto o referencia te interesa.' && refBlock.invalid === 'true';
           return { ok, detail: out.join(' | ') };
         });
 
@@ -723,17 +771,19 @@ export const PAGES = {
           return { ok: ok && b.product_ref === 'Casio vintage dorado' && !b.product_id, detail: out.join('; ') };
         });
 
-        await check('the watch step searches the catalog (suggestions), picking one sets the product; Escape closes the list', async () => {
+        await check('Producto: the combobox searches products of the chosen interest available at the picked store (labels from /products/search), picking one sets the product; Escape closes the list', async () => {
           await page.goto(`${WP}/agendar-cita/`);
           const sent = await fakePost(page, 429, { code: 'villeda_rate_limited', message: 'x', data: { status: 429 } });
-          await toDetails(page);
+          await toDetails(page, { store: 'C.C. Portales' });
           await page.locator('[data-vl-prev]').click();
+          const roles = await page.locator('#ref').getAttribute('role');
           await page.fill('#ref', 'skag');
           await page.waitForSelector('.vl-search__suggest:not([hidden]) .vl-search__item');
           await page.keyboard.press('Escape');
           const closed = await page.locator('.vl-search__suggest').isHidden();
           await page.fill('#ref', 'skagen');
           await page.waitForSelector('.vl-search__suggest:not([hidden]) .vl-search__item');
+          const first = (await page.locator('.vl-search__suggest .vl-search__item').first().innerText()).replace(/\s+/g, ' ');
           await page.locator('.vl-search__suggest .vl-search__item').first().click();
           const card = (await page.locator('[data-vl-product]').innerText()).replace(/\s+/g, ' ');
           await next(page);
@@ -741,7 +791,90 @@ export const PAGES = {
           await next(page);
           await page.locator('[data-vl-alert]').waitFor();
           const id = Number(wp(['eval', `echo wc_get_product_id_by_sku('SKW6851');`]));
-          return { ok: closed && /SKW6851/.test(card) && sent[0].body.product_id === id, detail: `closed ${closed}; ${card}; product_id ${sent[0].body.product_id} (want ${id})` };
+          return { ok: roles === 'combobox' && closed && /Disponible/.test(first) && /SKW6851/.test(card) && sent[0].body.product_id === id && sent[0].body.interest === 'watches', detail: `closed ${closed}; "${first}"; ${card}; product_id ${sent[0].body.product_id} (want ${id})` };
+        });
+
+        await check('Producto: each interest searches its own type at the store (watches, joyeria, boda) and a showcase piece can be picked; the list equals the API', async () => {
+          const store = (await (await fetch(`${API}/stores`)).json()).find((s) => s.slug === 'cc-miraflores');
+          await page.goto(`${WP}/agendar-cita/`);
+          const sent = await fakePost(page, 429, { code: 'villeda_rate_limited', message: 'x', data: { status: 429 } });
+          await toDetails(page, { store: 'C.C. Miraflores' });
+          await page.locator('[data-vl-prev]').click();
+          const out = [];
+          let ok = true;
+          for (const [interest, label] of [['watches', 'Relojes'], ['jewelry', 'Joyería'], ['wedding', 'Boda y compromiso']]) {
+            await page.locator(`[data-interest="${interest}"]`).click();
+            await page.fill('#ref', '');
+            await page.locator('#ref').focus();
+            await page.waitForSelector('.vl-search__suggest:not([hidden]) .vl-search__item');
+            const ui = await page.$$eval('.vl-search__suggest .vl-search__item', (els) => els.map((e) => e.textContent.replace(/\s+/g, ' ').trim()));
+            const api = await (await fetch(`${API}/products/search?store=${store.slug}&interest=${interest}`)).json();
+            const same = ui.length === api.length && api.every((p, i) => ui[i].includes(p.name) && ui[i].includes(p.sku) && ui[i].includes(p.availability));
+            out.push(`${label}: ${ui.length}`);
+            ok = ok && ui.length > 0 && same;
+            await page.keyboard.press('Escape');
+          }
+          // Wedding is selected now: pick the first piece; its id goes with the booking.
+          await page.locator('#ref').focus();
+          await page.fill('#ref', 'argollas');
+          await page.waitForSelector('.vl-search__suggest:not([hidden]) .vl-search__item');
+          await page.locator('.vl-search__suggest .vl-search__item').first().click();
+          const card = (await page.locator('[data-vl-product]').innerText()).replace(/\s+/g, ' ');
+          await next(page);
+          await fillDetails(page);
+          await next(page);
+          await page.locator('[data-vl-alert]').waitFor();
+          const b = sent[0].body;
+          const want = JSON.parse(wp(['eval', `echo wp_json_encode(array_map('wc_get_product_id_by_sku', array('B-ARO-001', 'B-ARO-002', 'B-ARO-003')));`]));
+          return { ok: ok && /B-ARO-00\d/.test(card) && b.interest === 'wedding' && want.includes(b.product_id), detail: `${out.join(', ')}; ${card}; ${JSON.stringify(b)}` };
+        });
+
+        await check('Producto is required for every interest, Servicio included: blank blocks Continuar, Spanish inline error, focus in the field; Servicio is a plain text field with its note', async () => {
+          await page.goto(`${WP}/agendar-cita/`);
+          await toDetails(page, { store: 'Oakland Place' });
+          await page.locator('[data-vl-prev]').click();
+          const out = [];
+          let ok = true;
+          for (const interest of ['watches', 'jewelry', 'wedding', 'service']) {
+            await page.locator(`[data-interest="${interest}"]`).click();
+            await page.fill('#ref', '');
+            await page.keyboard.press('Escape');
+            await next(page);
+            const r = await page.evaluate(() => ({ step: document.querySelector('.vl-stepper [aria-current="step"]').textContent, focus: document.activeElement.id, err: (document.querySelector('#vl-ref-err') || {}).textContent, invalid: document.querySelector('#ref').getAttribute('aria-invalid'), role: document.querySelector('#ref').getAttribute('role'), label: document.querySelector('label[for="ref"]').textContent, help: document.querySelector('#vl-ref-help').textContent }));
+            out.push(`${interest}: ${r.step.trim()} / ${r.focus} / ${r.role} / "${r.label}"`);
+            ok = ok && r.step.includes('Producto') && r.focus === 'ref' && r.err === 'Dinos qué producto o referencia te interesa.' && r.invalid === 'true';
+            if (interest === 'service') {
+              ok = ok && r.role === null && r.label === 'Modelo de tu reloj o pieza' && r.help.includes('Te confirmaremos por WhatsApp si el servicio está disponible en esa tienda.');
+              await shot(page, 'producto-servicio');
+            } else {
+              ok = ok && r.role === 'combobox' && r.label.includes('Referencia o producto específico');
+            }
+          }
+          await page.fill('#ref', 'Omega Seamaster 1998');
+          await next(page);
+          const step = await stepNow(page);
+          return { ok: ok && step.includes('Datos'), detail: `${out.join(' | ')} | typed model -> ${step}` };
+        });
+
+        await check('a picked product is rechecked against the store: not available there -> cleared, typed text kept, Spanish note; available -> kept', async () => {
+          const toProducto = async () => {
+            await next(page);
+            await enabledDates(page).nth(3).click();
+            await next(page);
+            await page.locator('.vl-slots button:not([disabled])').first().click();
+            await next(page);
+            await page.locator('#ref').waitFor();
+          };
+          const read = () => page.evaluate(() => ({ cards: document.querySelectorAll('[data-vl-product]').length, value: document.querySelector('#ref').value, note: (document.querySelector('[data-vl-ref-note]') || {}).textContent || '' }));
+          await page.goto(`${WP}/agendar-cita/?producto=SKW6851&tienda=oakland-place`); // Skagen is only at Peri Roosevelt and Portales
+          await toProducto();
+          await page.waitForFunction(() => !document.querySelector('[data-vl-product]') && document.querySelector('[data-vl-ref-note]'), null, { timeout: 5000 }).catch(() => null);
+          const away = await read();
+          await page.goto(`${WP}/agendar-cita/?producto=SKW6851&tienda=cc-portales`);
+          await toProducto();
+          await page.waitForTimeout(800);
+          const here = await read();
+          return { ok: away.cards === 0 && away.value === 'Skagen SKW6851' && away.note === 'Esa pieza no está en Oakland Place; elige otra o escribe la referencia.' && here.cards === 1 && here.note === '', detail: `Oakland ${JSON.stringify(away)}; Portales ${JSON.stringify(here)}` };
         });
 
         await check('a taken slot (409) sends the client back to the times, refreshed, with the message', async () => {
@@ -777,7 +910,7 @@ export const PAGES = {
         await check('keyboard only: a full booking (store, day, time, watch, details, confirm) creates the appointment, shows the confirmation, sends 2 emails', async () => {
           clearRateLimits();
           const mailBefore = await mailTotal();
-          await page.goto(`${WP}/agendar-cita/?producto=${sku}&utm_source=newsletter&utm_campaign=navidad`);
+          await page.goto(`${WP}/agendar-cita/?producto=${skuG}&utm_source=newsletter&utm_campaign=navidad`);
           await page.locator('.vl-radio-card[data-store]').first().waitFor();
           await page.locator('.vl-radio-card[data-store]', { hasText: 'Galerías La Pradera' }).focus();
           await page.keyboard.press('Enter');
@@ -814,7 +947,7 @@ export const PAGES = {
           let mail = 0;
           for (let i = 0; i < 20 && mail < 2; i += 1) { mail = (await mailTotal()) - mailBefore; if (mail < 2) await page.waitForTimeout(300); }
           const a = appt(id);
-          const ok = watch === 1 && a.store === 'Galerías La Pradera' && a.status === 'pending' && a.product === skuId && a.source === 'product_page' && a.utm_source === 'newsletter' && a.interest === 'watches' && a.name === 'Prueba Agendar' && /^\d{4}-\d{2}-\d{2}$/.test(a.date) && /^\d\d:\d\d$/.test(a.time)
+          const ok = watch === 1 && a.store === 'Galerías La Pradera' && a.status === 'pending' && a.product === skuGId && a.source === 'product_page' && a.utm_source === 'newsletter' && a.interest === 'watches' && a.name === 'Prueba Agendar' && /^\d{4}-\d{2}-\d{2}$/.test(a.date) && /^\d\d:\d\d$/.test(a.time)
             && t.includes('Galerías La Pradera') && t.includes(a.time) && /Blvd\. Los Próceres/.test(t) && /¡Te esperamos!/.test(t) && decodeURIComponent(wa).includes(`cita #${id}`) && /waze\.com\/ul\?q=/.test(waze) && mail === 2 && focus === 'H2';
           return { ok, detail: `#${id} ${JSON.stringify(a)}; emails +${mail}; confirmation "${t.slice(0, 160)}"; focus ${focus}` };
         });
@@ -1074,7 +1207,7 @@ export const PAGES = {
         };
         $A = array();
         $A['a1'] = $mk('a1', 'Ana Oaktest Sinasignar', $oak, $today, '10:00', 'pending', array('vl_product_ref' => 'Referencia libre OAK-1'));
-        $A['a2'] = $mk('a2', 'Beatriz Oaktest Venta', $oak, $today, '11:00', 'confirmed', array('vl_product_id' => $pid, 'vl_assigned_advisor' => $adv));
+        $A['a2'] = $mk('a2', 'Beatriz Oaktest Venta', $oak, $today, '11:00', 'confirmed', array('vl_product_id' => $pid, 'vl_assigned_advisor' => $adv, 'vl_client_notes' => str_repeat('NotaMuyLargaSinEspacios', 20)));
         $A['a3'] = $mk('a3', 'Carla Oaktest Llego', $oak, $today, '12:00', 'arrived', array('vl_assigned_advisor' => $adv));
         $A['a4'] = $mk('a4', 'Diana Oaktest Compro', $oak, $today, '13:00', 'purchased', array('vl_assigned_advisor' => $adv));
         $A['a5'] = $mk('a5', 'Elena Oaktest Reprograma', $oak, $today, '15:00', 'confirmed', array('vl_assigned_advisor' => $adv));
@@ -1203,6 +1336,10 @@ export const PAGES = {
           await pick(D.A.a2); await p.waitForFunction(() => /Beatriz/.test(document.querySelector('.vl-detail h2').textContent));
           const link = await p.locator('.vl-detail__product a[href*="/producto/"], .vl-detail__product a[href*="product"]').count();
           return { ok: /Referencia libre OAK-1/.test(t1) && /5550-1234|5550 1234/.test(t1) && link === 1, detail: `product links ${link}` };
+        });
+        await check('a very long unbroken note wraps inside the detail panel (no horizontal overflow at 1440)', async () => {
+          const m = await p.evaluate(() => { const d = document.querySelector('.vl-detail'); const r = d.getBoundingClientRect(); return { sw: document.documentElement.scrollWidth, iw: window.innerWidth, right: Math.round(r.right), note: /NotaMuyLarga/.test(d.textContent) }; });
+          return { ok: m.note && m.sw <= m.iw && m.right <= m.iw, detail: JSON.stringify(m) };
         });
         await check('advisor marks arrived, then sold with an order ID', async () => {
           await p.locator('.vl-detail').getByRole('button', { name: 'Llegó', exact: true }).click();

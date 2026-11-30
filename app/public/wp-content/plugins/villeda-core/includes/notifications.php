@@ -122,9 +122,11 @@ function villeda_core_notify_store( $id, $event = 'created' ) {
 	);
 	$a      = villeda_core_appointment_data( $id, 'staff' );
 	$ref    = $a['product']['id'] ? get_the_title( $a['product']['id'] ) : $a['product']['ref'];
+	$wa_num = $a['client']['whatsapp'];
+	$wa_link = $wa_num ? 'https://wa.me/' . $wa_num . '?text=' . rawurlencode( sprintf( 'Hola %s, te escribimos de Joyerías Villeda sobre tu cita del %s a las %s.', $a['client']['name'], villeda_core_short_date( $a['date'] ), $a['time'] ) ) : '';
 	$html   = villeda_core_appointment_summary_html( $id )
 		. '<p>Cliente: <strong>' . esc_html( $a['client']['name'] ) . '</strong><br>WhatsApp: ' . esc_html( $a['client']['whatsapp'] )
-		. '<br>Correo: ' . esc_html( $a['client']['email'] ) . '<br>Interés: ' . esc_html( villeda_core_interests()[ $a['interest'] ] ?? $a['interest'] )
+		. '<br>Correo: ' . esc_html( $a['client']['email'] ) . ( $wa_link ? '<br><a href="' . esc_url( $wa_link ) . '">Escribirle por WhatsApp</a>' : '' ) . '<br>Interés: ' . esc_html( villeda_core_interests()[ $a['interest'] ] ?? $a['interest'] )
 		. ( $ref ? '<br>Producto: ' . esc_html( $ref ) : '' )
 		. ( $a['client']['notes'] ? '<br>Notas: ' . esc_html( $a['client']['notes'] ) : '' ) . '</p>';
 	return villeda_core_mail( $store['notify_email'], $titles[ $event ] . ' · ' . $store['name'] . ' · ' . $a['date'] . ' ' . $a['time'], $titles[ $event ], $html );
@@ -195,13 +197,18 @@ function villeda_core_send_due_reminders( $now = null ) {
 		if ( $ts <= $now || $ts - $now > DAY_IN_SECONDS ) {
 			continue;
 		}
-		update_post_meta( $id, 'vl_reminder_sent', $now );
 		if ( (int) get_post_meta( $id, 'vl_created', true ) >= $ts - DAY_IN_SECONDS ) {
+			update_post_meta( $id, 'vl_reminder_sent', $now );
 			continue;
 		}
 		$name = get_post_meta( $id, 'vl_client_name', true );
-		$html = '<p>Hola ' . esc_html( $name ) . ', te recordamos tu cita de mañana:</p>' . villeda_core_appointment_summary_html( $id ) . villeda_core_client_links_html( $id );
+		$date = (string) get_post_meta( $id, 'vl_date', true );
+		$when = villeda_core_short_date( $date ) . ' a las ' . get_post_meta( $id, 'vl_time', true );
+		$day  = $date === villeda_core_format( $now + DAY_IN_SECONDS ) ? 'de mañana, el ' : 'para el ';
+		$html = '<p>Hola ' . esc_html( $name ) . ', te recordamos tu cita ' . esc_html( $day . $when ) . ':</p>' . villeda_core_appointment_summary_html( $id ) . villeda_core_client_links_html( $id );
+		// Marked as sent only after wp_mail succeeds, so a failed send is retried on the next run.
 		if ( villeda_core_mail( get_post_meta( $id, 'vl_client_email', true ), 'Recordatorio de tu cita en Joyerías Villeda', 'Te esperamos pronto', $html ) ) {
+			update_post_meta( $id, 'vl_reminder_sent', $now );
 			++$sent;
 		}
 	}

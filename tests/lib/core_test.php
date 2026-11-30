@@ -15,6 +15,9 @@ $GLOBALS['t_posts']    = array();
 $GLOBALS['t_users']    = array();
 $GLOBALS['t_mail']     = array();
 $GLOBALS['t_fake_ips'] = array();
+$GLOBALS['t_orders']   = array();
+$GLOBALS['t_terms']    = array();
+$GLOBALS['t_mail_fail'] = false;
 
 function t( $name, $cond, $detail = '' ) {
 	if ( $cond ) {
@@ -85,7 +88,7 @@ function t_user( $role, $stores = array() ) {
 }
 
 function t_book( $store, $date, $time, $extra = array() ) {
-	list( $code, $data ) = t_req( 'POST', '/appointments', array_merge( array( 'store' => $store, 'date' => $date, 'time' => $time, 'name' => 'Cliente Prueba', 'whatsapp' => '5555-1234', 'email' => 'vl-core-test-client@example.com' ), $extra ) );
+	list( $code, $data ) = t_req( 'POST', '/appointments', array_merge( array( 'store' => $store, 'date' => $date, 'time' => $time, 'product_ref' => 'Referencia de prueba', 'name' => 'Cliente Prueba', 'whatsapp' => '5555-1234', 'email' => 'vl-core-test-client@example.com' ), $extra ) );
 	if ( 201 === $code ) {
 		$GLOBALS['t_posts'][] = $data['id'];
 	}
@@ -95,6 +98,16 @@ function t_book( $store, $date, $time, $extra = array() ) {
 function t_cleanup() {
 	foreach ( array_unique( $GLOBALS['t_posts'] ) as $id ) {
 		wp_delete_post( $id, true );
+	}
+	// Orders live in WooCommerce's own tables (HPOS): wp_delete_post() does not remove them.
+	foreach ( array_unique( $GLOBALS['t_orders'] ) as $oid ) {
+		$o = wc_get_order( $oid );
+		if ( $o ) {
+			$o->delete( true );
+		}
+	}
+	foreach ( array_reverse( $GLOBALS['t_terms'] ) as $term ) {
+		wp_delete_term( $term, 'product_cat' );
 	}
 	require_once ABSPATH . 'wp-admin/includes/user.php';
 	foreach ( $GLOBALS['t_users'] as $id ) {
@@ -111,6 +124,7 @@ $start = array(
 	'appointments' => t_count( 'vl_appointment' ),
 	'leads'        => t_count( 'vl_lead' ),
 	'stores'       => t_count( 'vl_store' ),
+	'orders'       => count( wc_get_orders( array( 'limit' => -1, 'status' => 'any', 'return' => 'ids' ) ) ),
 	'users'        => count( get_users( array( 'search' => 'vl-core-test-*', 'search_columns' => array( 'user_login' ) ) ) ),
 );
 // Leftovers of a crashed earlier run.
@@ -128,6 +142,9 @@ $start['users']  = 0;
 add_filter(
 	'pre_wp_mail',
 	function ( $null, $atts ) {
+		if ( $GLOBALS['t_mail_fail'] ) {
+			return false; // A failed send (B4).
+		}
 		$GLOBALS['t_mail'][] = $atts;
 		return true;
 	},
@@ -241,16 +258,32 @@ try {
 	$store_mail = $GLOBALS['t_mail'][1]['message'] ?? '';
 	t( 'store email: client contact and notes', false !== strpos( $store_mail, 'Cliente Prueba' ) && false !== strpos( $store_mail, '50255551234' ) && false !== strpos( $store_mail, 'Prefiero la tarde' ) );
 
+	t( 'store email: a wa.me link to the client with a prefilled message (B6)', 1 === preg_match( '#href="https://wa\.me/50255551234\?text=[^"]+"#', $store_mail ) );
+
 	// Validation, in Spanish.
 	list( $code, $d ) = t_req( 'POST', '/appointments', array( 'store' => 'no-existe', 'date' => '2026-13-45', 'time' => '25:00', 'name' => '', 'whatsapp' => '12', 'email' => 'no-es-correo', 'interest' => 'x' ) );
 	t( 'validation: 400 with Spanish messages per field', 400 === $code && 'Elige una tienda válida.' === $d['data']['fields']['store'] && 'Escribe tu nombre.' === $d['data']['fields']['name']
 		&& 'Escribe un correo válido.' === $d['data']['fields']['email'] && isset( $d['data']['fields']['whatsapp'], $d['data']['fields']['date'], $d['data']['fields']['time'], $d['data']['fields']['interest'] ), wp_json_encode( $d ) );
-	list( $code, $d ) = t_req( 'POST', '/appointments', array( 'store' => $A, 'date' => '2026-12-08', 'time' => '09:00', 'name' => 'Ana', 'whatsapp' => '55551234', 'email' => 'a@example.com' ) );
+	list( $code, $d ) = t_req( 'POST', '/appointments', array( 'store' => $A, 'date' => '2026-12-08', 'time' => '09:00', 'product_ref' => 'Reloj', 'name' => 'Ana', 'whatsapp' => '55551234', 'email' => 'a@example.com' ) );
 	t( 'a time outside the hours is rejected (409, Spanish)', 409 === $code && false !== strpos( $d['message'], 'ya no está disponible' ) );
-	list( $code, $d ) = t_req( 'POST', '/appointments', array( 'store' => $A, 'date' => '2026-12-09', 'time' => '11:00', 'name' => 'Ana', 'whatsapp' => '55551234', 'email' => 'a@example.com' ) );
+	list( $code, $d ) = t_req( 'POST', '/appointments', array( 'store' => $A, 'date' => '2026-12-09', 'time' => '11:00', 'product_ref' => 'Reloj', 'name' => 'Ana', 'whatsapp' => '55551234', 'email' => 'a@example.com' ) );
 	t( 'a closed date is rejected', 409 === $code );
 	list( $code, $d ) = t_req( 'POST', '/appointments', array( 'store' => $A, 'date' => '2026-12-08', 'time' => '11:00', 'name' => 'Ana', 'whatsapp' => '55551234', 'email' => 'a@example.com', 'product_id' => $id1 ) );
 	t( 'a product id that is not a product is rejected', 400 === $code && isset( $d['data']['fields']['product_id'] ) );
+
+	t_ip( '203.0.113.12' );
+	list( $code, $d ) = t_req( 'POST', '/appointments', array( 'store' => $A, 'date' => '2026-12-11', 'time' => '16:00', 'name' => 'Ana', 'whatsapp' => '55551234', 'email' => 'a@example.com' ) );
+	t( 'a booking with no product and no reference: 400 in Spanish, on the product_ref field', 400 === $code && 'Dinos qué producto o referencia te interesa.' === ( $d['data']['fields']['product_ref'] ?? '' ), wp_json_encode( $d ) );
+	list( $code, $d ) = t_req( 'POST', '/appointments', array( 'store' => $A, 'date' => '2026-12-11', 'time' => '16:00', 'interest' => 'service', 'product_ref' => '   ', 'name' => 'Ana', 'whatsapp' => '55551234', 'email' => 'a@example.com' ) );
+	t( 'Servicio needs the model too (a blank reference is rejected)', 400 === $code && isset( $d['data']['fields']['product_ref'] ) );
+	list( $code, $d ) = t_book( $A, '2026-12-11', '16:00', array( 'interest' => 'service', 'product_ref' => 'Omega Seamaster 1998' ) );
+	t( 'Servicio with a typed model is accepted and stored', 201 === $code && 'Omega Seamaster 1998' === get_post_meta( $d['id'], 'vl_product_ref', true ) );
+	$pw = new WC_Product_Simple();
+	$pw->set_name( 'vl-core-test only id' );
+	$pw->save();
+	$GLOBALS['t_posts'][] = $pw->get_id();
+	list( $code, $d ) = t_book( $A, '2026-12-11', '16:30', array( 'product_ref' => '', 'product_id' => $pw->get_id() ) );
+	t( 'a product id alone satisfies the field', 201 === $code && $pw->get_id() === (int) get_post_meta( $d['id'], 'vl_product_id', true ) );
 
 	// Capacity.
 	t_ip( '203.0.113.11' );
@@ -271,7 +304,7 @@ try {
 	t_ip( '203.0.113.30' );
 	$codes = array();
 	for ( $i = 0; $i < 6; $i++ ) {
-		list( $c ) = t_req( 'POST', '/appointments', array( 'store' => $A, 'date' => '2026-12-10', 'time' => sprintf( '%02d:00', 10 + $i ), 'name' => 'Rate Limit', 'whatsapp' => '55551234', 'email' => 'rl@example.com' ) );
+		list( $c ) = t_req( 'POST', '/appointments', array( 'store' => $A, 'date' => '2026-12-10', 'time' => sprintf( '%02d:00', 10 + $i ), 'product_ref' => 'Reloj', 'name' => 'Rate Limit', 'whatsapp' => '55551234', 'email' => 'rl@example.com' ) );
 		$codes[] = $c;
 	}
 	foreach ( get_posts( array( 'post_type' => 'vl_appointment', 'post_status' => 'any', 'posts_per_page' => -1, 'fields' => 'ids', 'meta_key' => 'vl_client_name', 'meta_value' => 'Rate Limit' ) ) as $rid ) {
@@ -363,7 +396,7 @@ try {
 	list( $code ) = t_req( 'PATCH', '/staff/appointments/' . $ap_b['id'], array( 'order_id' => 99999999 ), false );
 	t( 'order_id must be an existing order (400)', 400 === $code );
 	$ord = wc_create_order();
-	$GLOBALS['t_posts'][] = $ord->get_id();
+	$GLOBALS['t_orders'][] = $ord->get_id();
 	list( $code, $d ) = t_req( 'PATCH', '/staff/appointments/' . $ap_b['id'], array( 'order_id' => $ord->get_id(), 'status' => 'purchased' ), false );
 	t( 'order_id recorded', 200 === $code && $ord->get_id() === $d['order_id'] );
 	t( 'manager can edit stores and leads', current_user_can( 'edit_vl_stores' ) && current_user_can( 'edit_vl_leads' ) && current_user_can( 'edit_post', $A ) );
@@ -422,6 +455,116 @@ try {
 	villeda_core_send_due_reminders();
 	t( 'reminder: not sent twice', 0 === count( array_filter( $GLOBALS['t_mail'], function ( $m ) { return false !== strpos( $m['message'], 'Recordar Uno' ); } ) ) );
 
+
+	// ---- A bad REST nonce, in Spanish (B5) -----------------------------------------------------------------------
+	$GLOBALS['wp']->query_vars['rest_route'] = '/villeda/v1/appointments';
+	$err = apply_filters( 'rest_authentication_errors', new WP_Error( 'rest_cookie_invalid_nonce', 'Cookie check failed', array( 'status' => 403 ) ) );
+	t( 'a bad cookie nonce on a villeda/v1 route: Spanish message, same code and 403', is_wp_error( $err ) && 'rest_cookie_invalid_nonce' === $err->get_error_code() && false !== strpos( $err->get_error_message(), 'Recarga la página' ) && 403 === ( $err->get_error_data()['status'] ?? 0 ), is_wp_error( $err ) ? $err->get_error_message() : 'no error' );
+	$GLOBALS['wp']->query_vars['rest_route'] = '/wp/v2/posts';
+	$err = apply_filters( 'rest_authentication_errors', new WP_Error( 'rest_cookie_invalid_nonce', 'Cookie check failed', array( 'status' => 403 ) ) );
+	t( 'a bad cookie nonce on another namespace is left alone', is_wp_error( $err ) && 'Cookie check failed' === $err->get_error_message() );
+	unset( $GLOBALS['wp']->query_vars['rest_route'] );
+
+	// ---- Reminders: a failed send is retried, and the text says the real day (B4) ---------------------------------
+	$set_now( '2026-12-07 08:00' );
+	t_ip( '203.0.113.71' );
+	list( $code, $r4 ) = t_book( $A, '2026-12-10', '12:00', array( 'name' => 'Recordar Fallo' ) );
+	$set_now( '2026-12-09 12:00' );
+	$GLOBALS['t_mail']      = array();
+	$GLOBALS['t_mail_fail'] = true;
+	$sent                   = villeda_core_send_due_reminders();
+	$GLOBALS['t_mail_fail'] = false;
+	t( 'reminder: when wp_mail fails it is not marked as sent', 201 === $code && 0 === $sent && 0 === (int) get_post_meta( $r4['id'], 'vl_reminder_sent', true ) );
+	$sent  = villeda_core_send_due_reminders();
+	$mails = array_values( array_filter( $GLOBALS['t_mail'], function ( $m ) { return false !== strpos( $m['subject'], 'Recordatorio' ) && false !== strpos( $m['message'], 'Recordar Fallo' ); } ) );
+	t( 'reminder: the next run retries and marks it sent', $sent >= 1 && 1 === count( $mails ) && (int) get_post_meta( $r4['id'], 'vl_reminder_sent', true ) > 0 );
+	t( 'reminder: for tomorrow it says "mañana" and gives the date and time', $mails && false !== strpos( $mails[0]['message'], 'de mañana' ) && false !== strpos( $mails[0]['message'], 'jueves 10 de diciembre a las 12:00' ), $mails ? $mails[0]['message'] : 'no mail' );
+	$set_now( '2026-12-06 08:00' );
+	t_ip( '203.0.113.72' );
+	list( $code, $r5 ) = t_book( $A, '2026-12-10', '17:00', array( 'name' => 'Recordar Hoy' ) );
+	$set_now( '2026-12-10 09:00' );
+	$GLOBALS['t_mail'] = array();
+	$sent              = villeda_core_send_due_reminders();
+	$mails             = array_values( array_filter( $GLOBALS['t_mail'], function ( $m ) { return false !== strpos( $m['subject'], 'Recordatorio' ) && false !== strpos( $m['message'], 'Recordar Hoy' ); } ) );
+	t( 'reminder: the same day it does not say "de mañana": it says the date', 201 === $code && 1 === count( $mails ) && false === strpos( $mails[0]['message'], 'de mañana' ) && false !== strpos( $mails[0]['message'], 'jueves 10 de diciembre a las 17:00' ), $mails ? $mails[0]['message'] : "sent=$sent" );
+	$set_now( '2026-12-07 08:00' );
+
+	// ---- GET /products/search (A3) ------------------------------------------------------------------------------
+	$term = function ( $slug, $name, $parent = 0 ) {
+		$t = get_term_by( 'slug', $slug, 'product_cat' );
+		if ( $t ) {
+			return (int) $t->term_id;
+		}
+		$r = wp_insert_term( $name, 'product_cat', array( 'slug' => $slug, 'parent' => $parent ) );
+		$GLOBALS['t_terms'][] = (int) $r['term_id'];
+		return (int) $r['term_id'];
+	};
+	$c_rel = $term( 'relojes', 'Relojes' );
+	$c_joy = $term( 'joyeria', 'Joyería' );
+	$c_oro = $term( 'oro', 'Oro', $c_joy );
+	$c_bod = $term( 'boda-y-compromiso', 'Boda y compromiso' );
+	$mk    = function ( $name, $sku, $cats, $avail, $status = 'publish' ) {
+		$p = new WC_Product_Simple();
+		$p->set_name( $name );
+		$p->set_sku( $sku );
+		$p->set_status( $status );
+		$p->set_category_ids( $cats );
+		$p->set_catalog_visibility( 'hidden' );
+		$p->save();
+		if ( null !== $avail ) {
+			update_post_meta( $p->get_id(), '_vl_store_availability', $avail );
+		}
+		$GLOBALS['t_posts'][] = $p->get_id();
+		return $p->get_id();
+	};
+	$sa_slug = 'tienda-prueba-a';
+	$sb_slug = 'tienda-prueba-b';
+	$w1 = $mk( 'vl-core-test Reloj Alfa', 'VLTEST-ALFA-1', array( $c_rel ), array( $sa_slug => 'stock' ) );
+	$w2 = $mk( 'vl-core-test Reloj Beta', 'VLTEST-BETA-2', array( $c_rel ), array( $sb_slug => 'ask' ) );
+	$w3 = $mk( 'vl-core-test Reloj Gama', 'VLTEST-GAMA-3', array( $c_rel ), null );
+	$w4 = $mk( 'vl-core-test Reloj Borrador', 'VLTEST-DRAFT-4', array( $c_rel ), array( $sa_slug => 'stock' ), 'draft' );
+	$j1 = $mk( 'vl-core-test Cadena Oro', 'VLTEST-J-1', array( $c_oro ), array( $sa_slug => 'order' ) );
+	$b1 = $mk( 'vl-core-test Anillo Boda', 'VLTEST-B-1', array( $c_bod ), array( $sa_slug => 'ask' ) );
+	$ids_of = function ( $params ) {
+		list( $code, $d ) = t_req( 'GET', '/products/search', $params, false );
+		return array( $code, is_array( $d ) && isset( $d[0] ) ? wp_list_pluck( $d, 'id' ) : $d );
+	};
+	list( $code, $got ) = $ids_of( array( 'q' => 'vl-core-test', 'store' => $sa_slug, 'interest' => 'watches' ) );
+	t( 'products/search watches at store A: the published watch there and the one with no map; not the other store, not the draft, not jewelry', 200 === $code && array( $w1, $w3 ) === ( is_array( $got ) ? array_values( array_intersect( $got, array( $w1, $w2, $w3, $w4, $j1, $b1 ) ) ) : array() ) && ! in_array( $w2, (array) $got, true ) && ! in_array( $w4, (array) $got, true ) && ! in_array( $j1, (array) $got, true ), wp_json_encode( $got ) );
+	list( , $got ) = $ids_of( array( 'q' => 'vl-core-test', 'store' => $sb_slug, 'interest' => 'watches' ) );
+	t( 'products/search watches at store B: Beta and Gama', array( $w2, $w3 ) === array_values( array_intersect( (array) $got, array( $w1, $w2, $w3 ) ) ) );
+	list( , $got ) = $ids_of( array( 'q' => 'vl-core-test', 'store' => $sa_slug, 'interest' => 'jewelry' ) );
+	t( 'products/search jewelry takes the children of joyeria (oro)', array( $j1 ) === array_values( array_intersect( (array) $got, array( $w1, $w3, $j1, $b1 ) ) ) );
+	list( , $got ) = $ids_of( array( 'q' => 'vl-core-test', 'store' => $sa_slug, 'interest' => 'wedding' ) );
+	t( 'products/search wedding', array( $b1 ) === array_values( array_intersect( (array) $got, array( $w1, $w3, $j1, $b1 ) ) ) );
+	list( , $got ) = $ids_of( array( 'q' => 'vl-core-test', 'store' => $sb_slug, 'interest' => 'jewelry' ) );
+	t( 'products/search jewelry at store B: none of the test pieces (they are only at A)', array() === array_intersect( (array) $got, array( $j1, $b1 ) ) );
+	list( , $got ) = $ids_of( array( 'q' => 'VLTEST-ALFA', 'store' => $sa_slug, 'interest' => 'watches' ) );
+	t( 'products/search finds by SKU', array( $w1 ) === $got );
+	list( , $got ) = $ids_of( array( 'q' => 'gama', 'store' => (string) $A, 'interest' => 'watches' ) );
+	t( 'products/search accepts the store ID and finds by name', array( $w3 ) === $got );
+	list( $code, $d ) = t_req( 'GET', '/products/search', array( 'q' => 'vl-core-test', 'store' => $sa_slug, 'interest' => 'watches' ), false );
+	$row = $d[0] ?? array();
+	t( 'products/search fields: id, brand, name, sku, image, availability label, url', 200 === $code && array( 'availability', 'brand', 'id', 'image', 'name', 'sku', 'url' ) === ( function ( $k ) { sort( $k ); return $k; } )( array_keys( $row ) ) && 'Disponible' === $row['availability'] && 'vl-core-test Reloj Alfa' === $row['name'] && 'VLTEST-ALFA-1' === $row['sku'] && '' === $row['brand'] && 0 === strpos( $row['url'], 'http' ), wp_json_encode( $row ) );
+	list( , $d ) = t_req( 'GET', '/products/search', array( 'q' => 'vl-core-test', 'store' => $sa_slug, 'interest' => 'jewelry' ), false );
+	list( , $d2 ) = t_req( 'GET', '/products/search', array( 'q' => 'vl-core-test', 'store' => $sa_slug, 'interest' => 'wedding' ), false );
+	t( 'availability labels: order = Bajo pedido, ask = Consultar', 'Bajo pedido' === ( $d[0]['availability'] ?? '' ) && 'Consultar' === ( $d2[0]['availability'] ?? '' ) );
+	list( $code, $d ) = t_req( 'GET', '/products/search', array( 'q' => 'x', 'store' => 'no-existe', 'interest' => 'watches' ), false );
+	t( 'products/search: unknown store is a Spanish 400', 400 === $code && 'Elige una tienda válida.' === $d['message'] );
+	list( $code, $d ) = t_req( 'GET', '/products/search', array( 'q' => 'x', 'store' => $sa_slug, 'interest' => 'service' ), false );
+	t( 'products/search: an interest without a catalog (Servicio) is a Spanish 400', 400 === $code && 'Elige qué te interesa ver.' === $d['message'] );
+	// A product that is not available at the booking's store is rejected (same rule as the search; no map = everywhere).
+	t_ip( '203.0.113.73' );
+	list( $code, $d ) = t_book( $A, '2026-12-11', '17:00', array( 'product_id' => $w2 ) );
+	t( 'POST /appointments: a product that is only at another store is a Spanish 400 on product_id', 400 === $code && false !== strpos( $d['data']['fields']['product_id'] ?? '', 'no está en Tienda Prueba A' ), wp_json_encode( $d ) );
+	list( $code ) = t_book( $B, '2026-12-11', '17:00', array( 'product_id' => $w2 ) );
+	t( 'the same product at its own store is accepted', 201 === $code );
+	list( $code ) = t_book( $A, '2026-12-11', '17:30', array( 'product_id' => $w3 ) );
+	t( 'a product with no map is accepted at any store', 201 === $code );
+	update_post_meta( $w1, '_vl_store_availability', array() );
+	list( , $got ) = $ids_of( array( 'q' => 'ALFA', 'store' => $sa_slug, 'interest' => 'watches' ) );
+	t( 'a product whose map is empty counts as available everywhere', array( $w1 ) === $got );
+
 	// ---- Product meta -------------------------------------------------------------------------------------
 	$cheap = new WC_Product_Simple();
 	$cheap->set_name( 'vl-core-test cheap' );
@@ -461,6 +604,7 @@ try {
 t( 'cleanup: no appointments left', t_count( 'vl_appointment' ) === $start['appointments'] );
 t( 'cleanup: no leads left', t_count( 'vl_lead' ) === $start['leads'] );
 t( 'cleanup: only the 7 stores left', 7 === t_count( 'vl_store' ) );
+t( 'cleanup: the order count is unchanged (no empty pending order left behind)', count( wc_get_orders( array( 'limit' => -1, 'status' => 'any', 'return' => 'ids' ) ) ) === $start['orders'] );
 t( 'cleanup: no test users left', 0 === count( get_users( array( 'search' => 'vl-core-test-*', 'search_columns' => array( 'user_login' ) ) ) ) );
 t( 'cleanup: no test products left', 0 === count( get_posts( array( 'post_type' => 'product', 'post_status' => 'any', 's' => 'vl-core-test', 'posts_per_page' => -1, 'fields' => 'ids' ) ) ) );
 

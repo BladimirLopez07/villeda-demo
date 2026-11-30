@@ -54,12 +54,24 @@ if ( '' !== $villeda_sku && function_exists( 'wc_get_product_id_by_sku' ) ) {
 	$villeda_p   = $villeda_pid ? wc_get_product( $villeda_pid ) : null;
 	if ( $villeda_p && 'publish' === $villeda_p->get_status() ) {
 		$villeda_img     = $villeda_p->get_image_id();
+		// The booking interest of the product: its categories and their parents (oro > joyeria), else watches.
+		$villeda_slugs = array();
+		foreach ( (array) get_the_terms( $villeda_p->get_id(), 'product_cat' ) as $villeda_t ) {
+			if ( $villeda_t instanceof WP_Term ) {
+				$villeda_slugs[] = $villeda_t->slug;
+				foreach ( get_ancestors( $villeda_t->term_id, 'product_cat', 'taxonomy' ) as $villeda_anc ) {
+					$villeda_slugs[] = (string) get_term_field( 'slug', $villeda_anc, 'product_cat' );
+				}
+			}
+		}
+		$villeda_interest = in_array( 'boda-y-compromiso', $villeda_slugs, true ) ? 'wedding' : ( in_array( 'joyeria', $villeda_slugs, true ) ? 'jewelry' : 'watches' );
 		$villeda_product = array(
 			'id'    => $villeda_p->get_id(),
 			'brand' => villeda_product_brand( $villeda_p->get_id() ),
 			'title' => $villeda_p->get_name(),
 			'ref'   => $villeda_p->get_sku(),
 			'img'   => $villeda_img ? (string) wp_get_attachment_image_url( $villeda_img, 'thumbnail' ) : '',
+			'interest' => $villeda_interest,
 		);
 	}
 }
@@ -86,7 +98,7 @@ $villeda_config = array(
 	),
 	'manage'    => $villeda_manage && empty( $villeda_manage['error'] ) ? $villeda_manage : null,
 	'accountUrl' => home_url( '/mi-cuenta/mis-citas/' ),
-	'suggestApi' => esc_url_raw( rest_url( 'villeda/v1/sugerencias' ) ),
+	'productsApi' => esc_url_raw( rest_url( 'villeda/v1/products/search' ) ),
 	'confirm'   => array( 'title' => $villeda_a['confirmTitle'], 'text' => $villeda_a['confirmText'] ),
 );
 
