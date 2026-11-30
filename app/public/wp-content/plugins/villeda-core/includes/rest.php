@@ -234,7 +234,8 @@ function villeda_core_rest_slots( $request ) {
 
 /**
  * GET /products/search?q=&store=&interest=: published products of the interest's type (watches, jewelry, wedding) that
- * are available at the store, for the booking form's combobox. Hidden showcase pieces are included on purpose.
+ * are available at the store, for the booking form's combobox. Products hidden from search (catalog visibility
+ * hidden or catalog) are left out; the showcase pieces are "search only", so they are listed.
  */
 function villeda_core_rest_product_search( $request ) {
 	if ( ! function_exists( 'wc_get_products' ) ) {
