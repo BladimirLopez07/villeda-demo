@@ -219,6 +219,22 @@ export const PAGES = {
         return { ok: html.includes('2239-PC5-00509') || html.includes('Clásico de vestir'), detail: page.url().replace(WP, '') };
       });
       await page.close();
+      // Showcase pieces (HANDOFF §2: no price, not sold online; sample data from bin/setup/sample-showcase.php).
+      await check('a showcase piece: no price, no cart button, no stock chip; "Precio a consultar", reserve + WhatsApp, "Detalles de la pieza"', async () => {
+        const p3 = await open(ctx, `${WP}/producto/argollas-de-matrimonio-con-diamante/`);
+        const st = await p3.evaluate(() => ({
+          price: document.querySelectorAll('.vl-pdp__price').length,
+          cart: document.querySelectorAll('.single_add_to_cart_button').length,
+          stock: document.querySelectorAll('.vl-pdp__info .stock').length,
+          ask: document.querySelector('.vl-pdp__ask')?.textContent.trim(),
+          btns: [...document.querySelectorAll('.vl-pdp__ctas .vl-btn')].map((b) => b.className.replace('vl-btn ', '').trim()),
+          details: document.querySelector('.vl-pdp__info details summary')?.textContent.trim(),
+          q0: document.querySelector('.vl-pdp__info').textContent.includes('Q 0.00'),
+          wa: decodeURIComponent((document.querySelector('.vl-pdp__ctas .vl-btn--whatsapp')?.getAttribute('href') || '').split('text=')[1] || ''),
+        }));
+        await p3.close();
+        return { ok: st.price === 0 && st.cart === 0 && st.stock === 0 && !st.q0 && st.ask === 'Precio a consultar' && JSON.stringify(st.btns) === '["vl-btn--secondary","vl-btn--whatsapp"]' && st.details === 'Detalles de la pieza' && st.wa === 'Hola, me interesa la pieza Argollas de matrimonio con diamante (ref. B-ARO-003) que vi en el sitio web. ¿Está disponible?', detail: JSON.stringify(st) };
+      });
       await check('a product with specs lists them in "Detalles del reloj"', async () => {
         const wp = (args) => execFileSync(path.join(HERE, '..', '..', 'bin', 'wp'), args, { encoding: 'utf8' }).trim();
         const id = wp(['eval', `$p = new WC_Product_Simple(); $p->set_name('Prueba ficha técnica'); $p->set_status('publish'); $p->set_regular_price('100'); $a = new WC_Product_Attribute(); $a->set_name('Diámetro'); $a->set_options(array('41 mm')); $a->set_visible(true); $p->set_attributes(array($a)); echo $p->save();`]);

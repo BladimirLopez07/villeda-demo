@@ -66,6 +66,9 @@ foreach ( $villeda_img_ids as $villeda_i => $villeda_img ) {
 }
 $villeda_main_alt = $villeda_img_ids ? (string) get_post_meta( $villeda_img_ids[0], '_wp_attachment_image_alt', true ) : '';
 
+// A showcase piece (HANDOFF §2: jewelry and wedding, no price, not sold online): no price, stock chip or cart button.
+$villeda_showcase = ! $villeda_product->is_purchasable() || '' === (string) $villeda_product->get_price();
+$villeda_is_watch = has_term( 'relojes', 'product_cat', $villeda_id );
 // Stock chip from WooCommerce; the merchandising badge from `_villeda_badge`.
 if ( ! $villeda_product->is_in_stock() ) {
 	$villeda_stock = array( 'vl-badge vl-badge--soldout stock out-of-stock', 'Agotado' );
@@ -146,18 +149,26 @@ $villeda_wrapper = get_block_wrapper_attributes( array( 'class' => 'vl-product-p
           <h1 class="vl-h1 product_title" style="font-size: clamp(2.25rem, 1.6rem + 2vw, 3.25rem)"><?php echo esc_html( $villeda_product->get_name() ); ?></h1>
           <span class="vl-meta"><?php echo esc_html( implode( ' · ', $villeda_meta ) ); ?></span>
         </div>
+<?php if ( $villeda_showcase ) : ?>
+        <p class="vl-pdp__ask vl-meta">Precio a consultar</p>
+<?php else : ?>
         <div class="vl-stack" style="gap: .35rem">
           <p class="price vl-price vl-pdp__price"><?php echo wc_price( (float) $villeda_product->get_price() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wc_price() returns escaped markup. ?></p>
           <p class="vl-pdp__installments"><?php echo esc_html( $villeda_a['installments'] ); ?></p>
         </div>
-        <div class="vl-row"><span class="<?php echo esc_attr( $villeda_stock[0] ); ?>"><?php echo esc_html( $villeda_stock[1] ); ?></span><?php if ( $villeda_badge ) : ?><span class="<?php echo esc_attr( $villeda_badge[0] ); ?>"><?php echo esc_html( $villeda_badge[1] ); ?></span><?php endif; ?></div>
+<?php endif; ?>
+<?php if ( ! $villeda_showcase || $villeda_badge ) : ?>
+        <div class="vl-row"><?php if ( ! $villeda_showcase ) : ?><span class="<?php echo esc_attr( $villeda_stock[0] ); ?>"><?php echo esc_html( $villeda_stock[1] ); ?></span><?php endif; ?><?php if ( $villeda_badge ) : ?><span class="<?php echo esc_attr( $villeda_badge[0] ); ?>"><?php echo esc_html( $villeda_badge[1] ); ?></span><?php endif; ?></div>
+<?php endif; ?>
         <form class="cart vl-pdp__ctas" action="<?php echo esc_url( get_permalink( $villeda_id ) ); ?>" method="post" enctype="multipart/form-data">
+<?php if ( ! $villeda_showcase ) : ?>
           <input type="hidden" name="quantity" value="1">
           <button class="vl-btn single_add_to_cart_button" type="submit" name="add-to-cart" value="<?php echo (int) $villeda_id; ?>"<?php echo $villeda_product->is_purchasable() && $villeda_product->is_in_stock() ? '' : ' disabled'; ?>><?php echo $villeda_svg['bag']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG. ?><?php echo esc_html( $villeda_a['cartLabel'] ); ?></button>
+<?php endif; ?>
           <a class="vl-btn vl-btn--secondary" href="<?php echo esc_url( add_query_arg( 'producto', rawurlencode( $villeda_sku ), home_url( $villeda_a['bookUrl'] ) ) ); ?>"><?php echo $villeda_svg['cal']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG. ?><?php echo esc_html( $villeda_a['bookLabel'] ); ?></a>
           <a class="vl-btn vl-btn--whatsapp" href="<?php echo esc_url( $villeda_wa ); ?>"><?php echo $villeda_svg['wa']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG. ?><?php echo esc_html( $villeda_a['waLabel'] ); ?></a>
         </form>
-        <details class="vl-availability vl-pdp__details"><summary><span style="display: flex; gap: .75rem; align-items: center"><?php echo $villeda_svg['info']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG. ?> <?php echo esc_html( $villeda_a['detailsTitle'] ); ?></span></summary><ul>
+        <details class="vl-availability vl-pdp__details"><summary><span style="display: flex; gap: .75rem; align-items: center"><?php echo $villeda_svg['info']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG. ?> <?php echo esc_html( $villeda_is_watch ? $villeda_a['detailsTitle'] : 'Detalles de la pieza' ); ?></span></summary><ul>
           <li><span>Marca</span><span><?php echo esc_html( $villeda_brand ); ?></span></li>
           <li><span>Referencia</span><span><?php echo esc_html( $villeda_sku ); ?></span></li>
 <?php if ( $villeda_genders ) : ?>
