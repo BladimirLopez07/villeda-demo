@@ -11,9 +11,11 @@
 
 /* ---------- Responsive (container queries) ---------- */
 @container site (max-width: 1080px) {
+  .vl-feature-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .vl-feature-list > li:nth-child(3) { border-left: 0; padding-left: 0; }
 }
 @container site (max-width: 640px) {
+  .vl-feature-list { grid-template-columns: 1fr; }
   .vl-feature-list > li, .vl-feature-list > li + li { padding: 1.5rem 0; border-left: 0; }
   .vl-feature-list > li + li { border-top: 1px solid var(--vl-line-light); }
   .vl-on-dark .vl-feature-list > li + li { border-top-color: var(--vl-line-dark); }

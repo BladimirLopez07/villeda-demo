@@ -1,0 +1,49 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "villeda/ficha-producto",
+	"title": "Ficha de producto",
+	"category": "villeda",
+	"description": "Página de producto: galería, precio, botones (carrito, reservar en tienda, WhatsApp con el producto), disponibilidad, garantías, especificaciones, más de la marca y relacionados.",
+	"textdomain": "villeda",
+	"supports": { "html": false, "inserter": false },
+	"attributes": {
+		"installments": { "type": "string", "default": "[Hasta X cuotas con tarjetas participantes · por confirmar]", "vlLabel": "Cuotas (texto)" },
+		"cartLabel": { "type": "string", "default": "Agregar al carrito", "vlLabel": "Botón carrito" },
+		"bookLabel": { "type": "string", "default": "Reservar para ver en tienda", "vlLabel": "Botón reservar" },
+		"bookUrl": { "type": "string", "default": "/agendar-cita/", "vlLabel": "Reservar: enlace (se agrega ?producto=<referencia>)", "vlField": "url" },
+		"waLabel": { "type": "string", "default": "Consultar por WhatsApp", "vlLabel": "Botón WhatsApp" },
+		"detailsTitle": { "type": "string", "default": "Detalles del reloj", "vlLabel": "Detalles: título" },
+		"availabilityTitle": { "type": "string", "default": "Disponibilidad por tienda", "vlLabel": "Disponibilidad: título" },
+		"availabilityNote": { "type": "string", "default": "[Datos del inventario]", "vlLabel": "Disponibilidad: nota" },
+		"stores": {
+			"type": "array",
+			"vlLabel": "Tiendas",
+			"vlItemLabel": "Tienda",
+			"vlFields": { "name": { "vlLabel": "Nombre" } },
+			"default": [
+				{ "name": "Oakland Place" }, { "name": "Galerías La Pradera" }, { "name": "C.C. Próceres" }, { "name": "C.C. Miraflores" },
+				{ "name": "C.C. Peri Roosevelt" }, { "name": "C.C. Portales" }, { "name": "C.C. Pradera Concepción" }
+			]
+		},
+		"trust": {
+			"type": "array",
+			"vlLabel": "Garantías",
+			"vlItemLabel": "Garantía",
+			"vlFields": { "title": { "vlLabel": "Título" }, "text": { "vlLabel": "Texto" } },
+			"default": [
+				{ "title": "Garantía", "text": "Garantía de fábrica y respaldo Villeda." },
+				{ "title": "Autenticidad", "text": "Pieza original con su documentación." },
+				{ "title": "Envío", "text": "Gratis en Ciudad de Guatemala (24–48 h)." },
+				{ "title": "Servicio", "text": "Ajuste y mantenimiento en 7 tiendas." }
+			]
+		},
+		"specsEyebrow": { "type": "string", "default": "Ficha técnica", "vlLabel": "Especificaciones: sobretítulo" },
+		"specsTitle": { "type": "string", "default": "Especificaciones", "vlLabel": "Especificaciones: título" },
+		"brandTitle": { "type": "string", "default": "Más de esta marca", "vlLabel": "Más de la marca: título" },
+		"relatedEyebrow": { "type": "string", "default": "También te puede gustar", "vlLabel": "Relacionados: sobretítulo" },
+		"relatedTitle": { "type": "string", "default": "Relacionados", "vlLabel": "Relacionados: título" }
+	},
+	"render": "file:./render.php",
+	"viewScript": [ "villeda-product-cards", "file:./view.js" ]
+}

@@ -1,0 +1,20 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "villeda/checkout",
+	"title": "Finalizar compra",
+	"category": "villeda",
+	"description": "Página de pago: datos, entrega (domicilio, departamentos, recoger en tienda), pago (Visa link, transferencia, depósito), resumen y confirmación del pedido.",
+	"textdomain": "villeda",
+	"supports": { "html": false, "inserter": false },
+	"attributes": {
+		"title": { "type": "string", "default": "Finalizar compra", "vlLabel": "Título" },
+		"paymentNote": { "type": "string", "default": "[Pasarela de tarjeta en línea y cuotas: a definir con Villeda.]", "vlLabel": "Pago: nota" },
+		"termsUrl": { "type": "string", "default": "/terminos-y-condiciones/", "vlLabel": "Términos: enlace", "vlField": "url" },
+		"placeLabel": { "type": "string", "default": "Confirmar pedido", "vlLabel": "Botón confirmar" },
+		"note": { "type": "string", "default": "Cambios dentro de 30 días con factura o ticket de regalo.", "vlLabel": "Resumen: nota" },
+		"thanksTitle": { "type": "string", "default": "¡Gracias por tu pedido!", "vlLabel": "Confirmación: título" },
+		"thanksText": { "type": "string", "default": "Te escribimos por correo y WhatsApp con los siguientes pasos.", "vlLabel": "Confirmación: texto", "vlField": "textarea" }
+	},
+	"render": "file:./render.php"
+}

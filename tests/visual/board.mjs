@@ -162,6 +162,9 @@ export function buildBoard(name, { manifest = readManifest(), fonts = fontFaceCs
   const helmetM = body.match(/<helmet>([\s\S]*?)<\/helmet>/);
   const helmet = helmetM ? helmetM[1] : '';
   body = body.replace(/<helmet>[\s\S]*?<\/helmet>/, '');
+  // Later boards pull the header/footer in with <dc-import name="Header|Footer" …>. Those parts are compared on their own
+  // boards (--page parts), so a page reference drops the imports and keeps only the page's own blocks.
+  body = body.replace(/<dc-import\b[^>]*>\s*<\/dc-import>/g, '');
 
   // Head stylesheets first (board order), then the helmet (minus Google Fonts), as in the prototype.
   const headLinks = (head.match(/<link\b[^>]*rel="stylesheet"[^>]*>/gi) || []);

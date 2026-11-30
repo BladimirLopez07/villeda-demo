@@ -1,0 +1,18 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "villeda/mi-cuenta",
+	"title": "Mi cuenta",
+	"category": "villeda",
+	"description": "Página /mi-cuenta/: ingreso y registro, panel (pedidos, citas, lista de deseos), pedidos, mis citas, lista de deseos, direcciones y detalles de la cuenta.",
+	"textdomain": "villeda",
+	"supports": { "html": false, "inserter": false },
+	"attributes": {
+		"lead": { "type": "string", "default": "Tus pedidos, tus citas y las piezas que guardaste, en un solo lugar.", "vlLabel": "Panel: texto de apoyo", "vlField": "textarea" },
+		"guestLead": { "type": "string", "default": "Ingresa para ver tus pedidos y tus citas, o crea tu cuenta en un minuto.", "vlLabel": "Sin sesión: texto de apoyo", "vlField": "textarea" },
+		"apptEmpty": { "type": "string", "default": "Aún no tienes citas. Agenda una visita para probarte un reloj en la tienda que elijas.", "vlLabel": "Mis citas: sin citas", "vlField": "textarea" },
+		"wishEmpty": { "type": "string", "default": "Tu lista de deseos está vacía. Toca el corazón de cualquier reloj para guardarlo aquí.", "vlLabel": "Lista de deseos: vacía", "vlField": "textarea" }
+	},
+	"render": "file:./render.php",
+	"viewScript": [ "villeda-product-cards", "file:./view.js" ]
+}

@@ -2,3 +2,11 @@
 
 /* Línea de tiempo (scroll horizontal; GSAP pin + contador de años en producción) */
 .vl-collections { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem; }
+
+/* ---------- Responsive (container queries) ---------- */
+@container site (max-width: 1080px) {
+  .vl-collections { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container site (max-width: 640px) {
+  .vl-collections { grid-template-columns: 1fr; }
+}

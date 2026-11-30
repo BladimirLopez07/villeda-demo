@@ -16,6 +16,8 @@
 
 /* ---------- Responsive (container queries) ---------- */
 @container site (max-width: 1080px) {
+  .vl-faq-layout { grid-template-columns: 1fr; }
+  .vl-faq-nav { position: static; }
   .vl-faq-nav { display: flex; overflow-x: auto; gap: .5rem; }
   .vl-faq-nav a { flex: none; border: 1px solid var(--vl-line-light); padding: 0 1rem; border-radius: 999px; min-height: 40px; }
 }

@@ -60,6 +60,12 @@ assert len(P) == 6 and set(sets) == {'hombre', 'mujer', 'automaticos', 'novedade
 # plan: Hombre set order first (p1, p3, p2, p6), then the rest in board order (p4, p5)
 order = {'p1': 1, 'p3': 2, 'p2': 3, 'p6': 4, 'p4': 5, 'p5': 6}
 
+cat_board = open('design/Catalogo.dc.html', encoding='utf-8').read()
+D = json.loads(re.search(r"const D = (\[.*?\]);", cat_board, re.S).group(1))
+STYLE_SLUG = {'Clásicos': 'clasicos', 'Automáticos': 'automaticos', 'Moda': 'moda', 'Cronógrafos': 'cronografos',
+              'Deportivos': 'deportivos-y-buceo', 'Minimalistas': 'minimalistas'}
+STYLE = {d['ref']: STYLE_SLUG[d['cat']] for d in D}
+
 errs = []
 live = {r['sku']: r for r in json.loads(os.environ['WOO_DUMP'])}
 if set(live) != {v['ref'] for v in P.values()}:
@@ -68,7 +74,10 @@ for k, p in P.items():
     r = live.get(p['ref'])
     if not r:
         continue
-    exp_cats = sorted(['relojes'] + [c for c in ('hombre', 'mujer', 'automaticos') if k in sets[c]])
+    # Home-tab categories from the Main board; plus the catalog style category from the Catalogo board (step 3),
+    # matched by SKU (the two boards disagree on titles and gender for some watches; the Home board wins those).
+    style = STYLE.get(p['ref'])
+    exp_cats = sorted(set(['relojes'] + [c for c in ('hombre', 'mujer', 'automaticos') if k in sets[c]] + ([style] if style else [])))
     exp_tags = ['novedades'] if k in sets['novedades'] else []
     chk = [('title', r['title'], p['title']), ('price', r['price'], p['price']), ('brand', r['brand'], [p['brand']]),
            ('cats', sorted(r['cats']), exp_cats), ('tags', sorted(r['tags']), exp_tags),

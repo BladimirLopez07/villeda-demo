@@ -5,3 +5,11 @@
 .vl-budget a { display: grid; gap: .35rem; padding: 1.75rem; border: 1px solid var(--vl-line-light); background: var(--wp--preset--color--white); transition: background var(--wp--custom--duration--base), border-color var(--wp--custom--duration--base), transform var(--wp--custom--duration--base) var(--wp--custom--ease--out); }
 .vl-budget a:hover { background: var(--vl-gold-tint); border-color: var(--wp--preset--color--gold); transform: translateY(-3px); }
 .vl-budget b { font-family: var(--wp--preset--font-family--cormorant); font-size: 1.85rem; font-weight: 500; line-height: 1.1; }
+
+/* ---------- Responsive (container queries) ---------- */
+@container site (max-width: 1080px) {
+  .vl-budget { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container site (max-width: 640px) {
+  .vl-budget { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

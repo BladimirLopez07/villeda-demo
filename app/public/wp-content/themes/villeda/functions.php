@@ -16,6 +16,13 @@ add_action(
 // The theme styles the shop itself: don't print WooCommerce's general/layout/smallscreen CSS.
 add_filter( 'woocommerce_enqueue_styles', '__return_empty_array' );
 
+require_once __DIR__ . '/inc/product-card.php';
+require_once __DIR__ . '/inc/catalog.php';
+require_once __DIR__ . '/inc/shop-ui.php';
+require_once __DIR__ . '/inc/checkout.php';
+require_once __DIR__ . '/inc/gateway-visa-link.php';
+require_once __DIR__ . '/inc/account.php';
+
 add_action( 'init', 'villeda_register_styles', 9 );
 
 /**
@@ -27,6 +34,8 @@ function villeda_register_styles() {
 	wp_register_style( 'villeda-base', get_theme_file_uri( 'assets/css/base.css' ), array(), $ver );
 	// Hand-written accessibility additions (not from the design CSS); see the file header.
 	wp_register_style( 'villeda-a11y', get_theme_file_uri( 'assets/css/a11y.css' ), array( 'villeda-base' ), $ver );
+	// Product cards' behaviour (wishlist hearts, quick view), shared by the carousel and the catalog view scripts.
+	wp_register_script( 'villeda-product-cards', get_theme_file_uri( 'assets/js/product-cards.js' ), array(), $ver, array( 'in_footer' => true ) );
 }
 
 add_action( 'wp_enqueue_scripts', 'villeda_enqueue_assets' );
@@ -76,6 +85,22 @@ function villeda_enqueue_block_styles() {
 		'villeda/visto-en-redes' => array( 'visto-en-redes' ),
 		'villeda/newsletter' => array( 'newsletter' ),
 		'villeda/dock-movil' => array( 'dock-movil', 'chatbot' ),
+		'villeda/catalogo' => array( 'hero-pagina', 'buscador', 'catalogo', 'tarjeta-producto', 'estados' ),
+		'villeda/ficha-producto' => array( 'ficha-producto', 'especificaciones', 'tarjeta-producto' ),
+		'villeda/carrito' => array( 'carrito', 'tarjeta-producto', 'estados' ),
+		'villeda/checkout' => array( 'checkout', 'carrito', 'agendar-cita', 'tarjeta-producto', 'estados' ),
+		'villeda/mi-cuenta' => array( 'hero-pagina', 'mi-cuenta', 'carrito', 'tarjeta-producto', 'checkout', 'estados' ),
+	);
+	// Hand-written (not ported from the design CSS): spacing for WooCommerce's own account forms (blocks/mi-cuenta).
+	wp_enqueue_block_style(
+		'villeda/mi-cuenta',
+		array(
+			'handle' => 'villeda-wc-account',
+			'src'    => get_theme_file_uri( 'assets/css/wc-account.css' ),
+			'path'   => get_theme_file_path( 'assets/css/wc-account.css' ),
+			'ver'    => wp_get_theme()->get( 'Version' ),
+			'deps'   => array( 'villeda-base' ),
+		)
 	);
 	foreach ( $styles as $block_name => $slugs ) {
 		foreach ( $slugs as $slug ) {
@@ -115,6 +140,11 @@ function villeda_register_blocks() {
 	register_block_type( __DIR__ . '/blocks/visto-en-redes' );
 	register_block_type( __DIR__ . '/blocks/newsletter' );
 	register_block_type( __DIR__ . '/blocks/dock-movil' );
+	register_block_type( __DIR__ . '/blocks/catalogo' );
+	register_block_type( __DIR__ . '/blocks/ficha-producto' );
+	register_block_type( __DIR__ . '/blocks/carrito' );
+	register_block_type( __DIR__ . '/blocks/checkout' );
+	register_block_type( __DIR__ . '/blocks/mi-cuenta' );
 }
 
 /**
@@ -242,7 +272,7 @@ function villeda_title_parts( $parts ) {
 }
 
 // Outside the shop (cart, checkout, account, product and archive pages) no page needs WooCommerce's front-end
-// scripts or styles: the Home carousel is server-rendered with its own view.js. Dropping them also drops jQuery and the
+// scripts or styles (and inside it, only its scripts; see below): the Home carousel is server-rendered with its own view.js. Dropping them also drops jQuery and the
 // order-attribution/sourcebuster tracking cookies on those pages (flag 21). Shop pages keep everything.
 add_action( 'wp_enqueue_scripts', 'villeda_drop_woocommerce_assets', 100 );
 // Again at the start of wp_footer: the block notices enqueue wc-blocks-style on wp_head (printed late), and
@@ -263,14 +293,34 @@ function villeda_is_shop_page() {
  * Dequeue WooCommerce's front-end assets outside the shop.
  */
 function villeda_drop_woocommerce_assets() {
-	if ( ! function_exists( 'is_woocommerce' ) || villeda_is_shop_page() ) {
+	if ( ! function_exists( 'is_woocommerce' ) ) {
 		return;
+	}
+	// Styles: the theme styles WooCommerce's markup itself on every page (HANDOFF §4; the catalog, product, cart,
+	// checkout and account pages are theme blocks over WooCommerce's classic handlers), so WooCommerce's stylesheets are
+	// dropped everywhere (woocommerce-blocktheme restyled .single_add_to_cart_button, the summary and the cart layout).
+	foreach ( array( 'wc-blocks-style', 'woocommerce-blocktheme', 'woocommerce-inline', 'select2' ) as $handle ) {
+		wp_dequeue_style( $handle );
+	}
+	// selectWoo / select2 replace the native Departamento select with a widget that fails axe (no accessible name) and
+	// isn't styled; the store sells in Guatemala only, so the native select (and no country/address switching) is enough.
+	foreach ( array( 'selectWoo', 'select2', 'wc-country-select', 'wc-address-i18n' ) as $handle ) {
+		wp_dequeue_script( $handle );
+	}
+	if ( is_cart() ) {
+		// The theme's cart (blocks/carrito) posts plain forms to WooCommerce's handlers; WooCommerce's cart.js would take
+		// over those submits and the remove links with AJAX meant for its own cart markup (and lose update_cart).
+		wp_dequeue_script( 'wc-cart' );
+	}
+	if ( is_checkout() ) {
+		// Same for the checkout: a plain POST to WooCommerce's checkout handler (blocks/checkout), not checkout.js's AJAX.
+		wp_dequeue_script( 'wc-checkout' );
+	}
+	if ( villeda_is_shop_page() ) {
+		return; // shop pages keep WooCommerce's scripts (add to cart, variations, order attribution)
 	}
 	foreach ( array( 'wc-add-to-cart', 'wc-jquery-blockui', 'wc-js-cookie', 'wc-order-attribution', 'woocommerce', 'sourcebuster-js' ) as $handle ) {
 		wp_dequeue_script( $handle );
-	}
-	foreach ( array( 'wc-blocks-style', 'woocommerce-blocktheme', 'woocommerce-inline' ) as $handle ) {
-		wp_dequeue_style( $handle );
 	}
 	remove_action( 'wp_footer', 'wc_no_js' );
 }

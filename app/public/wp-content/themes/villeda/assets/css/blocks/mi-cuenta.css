@@ -11,3 +11,12 @@
 .vl-table { width: 100%; border-collapse: collapse; font-size: .9375rem; }
 .vl-table th { text-align: left; font-family: var(--wp--preset--font-family--jost); font-size: .6875rem; letter-spacing: .2em; text-transform: uppercase; color: var(--wp--preset--color--stone); font-weight: 500; padding: .75rem .5rem; border-bottom: 1px solid var(--vl-line-light); }
 .vl-table td { padding: 1rem .5rem; border-bottom: 1px solid var(--vl-line-light); vertical-align: middle; }
+
+/* ---------- Responsive (container queries) ---------- */
+@container site (max-width: 1080px) {
+  .vl-account { grid-template-columns: 1fr; }
+  .vl-account__cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container site (max-width: 640px) {
+  .vl-account__cards { grid-template-columns: 1fr; }
+}

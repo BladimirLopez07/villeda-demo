@@ -1,0 +1,24 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "villeda/catalogo",
+	"title": "Catálogo de relojes",
+	"category": "villeda",
+	"description": "Página /relojes/: encabezado con buscador, filtros (marca, género, precio, categoría), orden, tarjetas de producto y «Cargar más».",
+	"textdomain": "villeda",
+	"supports": { "html": false, "inserter": false },
+	"attributes": {
+		"title": { "type": "string", "default": "Relojes", "vlLabel": "Título" },
+		"lead": { "type": "string", "default": "Más de 800 relojes de nueve casas relojeras. Encuentra el tuyo y pruébatelo en cualquiera de nuestras 7 tiendas.", "vlLabel": "Texto de apoyo", "vlField": "textarea" },
+		"searchPlaceholder": { "type": "string", "default": "Busca por marca, referencia o nombre", "vlLabel": "Texto del buscador" },
+		"bannerTitle": { "type": "string", "default": "¿Quieres verlo en persona?", "vlLabel": "Banner: título" },
+		"bannerText": { "type": "string", "default": "Reserva cualquier reloj y te lo tenemos listo en la tienda que elijas.", "vlLabel": "Banner: texto", "vlField": "textarea" },
+		"bannerCtaLabel": { "type": "string", "default": "Agenda tu visita", "vlLabel": "Banner: botón" },
+		"bannerCtaUrl": { "type": "string", "default": "/agendar-cita/", "vlLabel": "Banner: enlace", "vlField": "url" },
+		"emptyTitle": { "type": "string", "default": "No encontramos relojes con esos filtros", "vlLabel": "Sin resultados: título" },
+		"emptyText": { "type": "string", "default": "Prueba quitando un filtro o escríbenos: te ayudamos a encontrarlo.", "vlLabel": "Sin resultados: texto", "vlField": "textarea" },
+		"futureText": { "type": "string", "default": "Filtros listos para activarse cuando el catálogo tenga especificaciones por referencia.", "vlLabel": "Filtros futuros: texto", "vlField": "textarea" }
+	},
+	"render": "file:./render.php",
+	"viewScript": [ "villeda-product-cards", "file:./view.js" ]
+}

@@ -18,6 +18,8 @@
 
 /* ---------- Responsive (container queries) ---------- */
 @container site (max-width: 1080px) {
+  .vl-stores-layout { grid-template-columns: 1fr; }
+  .vl-map { position: static; }
   .vl-map { aspect-ratio: 16 / 10; order: -1; }
 }
 @container site (max-width: 640px) {

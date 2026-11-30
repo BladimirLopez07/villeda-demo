@@ -3,3 +3,11 @@
 /* Línea de tiempo (scroll horizontal; GSAP pin + contador de años en producción) */
 .vl-team { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem; }
 .vl-team__photo { aspect-ratio: 4 / 5; }
+
+/* ---------- Responsive (container queries) ---------- */
+@container site (max-width: 1080px) {
+  .vl-team { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container site (max-width: 640px) {
+  .vl-team { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

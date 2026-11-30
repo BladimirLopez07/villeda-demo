@@ -6,3 +6,8 @@
 .vl-fieldset legend { padding: 0; margin-bottom: 1.25rem; font-family: var(--wp--preset--font-family--cormorant); font-size: 1.75rem; font-weight: 500; }
 .vl-review__item { display: grid; grid-template-columns: 64px 1fr auto; gap: 1rem; align-items: center; padding-block: .75rem; border-bottom: 1px solid var(--vl-line-light); font-size: .9375rem; }
 .vl-review__item img { width: 64px; height: 64px; object-fit: cover; }
+
+/* ---------- Responsive (container queries) ---------- */
+@container site (max-width: 1080px) {
+  .vl-checkout { grid-template-columns: 1fr; }
+}

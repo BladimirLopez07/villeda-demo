@@ -8,14 +8,19 @@
 .vl-tabs__tab:hover{color:#22201C}
 .vl-tabs__tab[aria-selected="true"]{color:#22201C}
 .vl-tabs__tab[aria-selected="true"]::after{transform:scaleX(1)}
+.vl-product-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2.5rem 1.5rem}
 .vl-product-grid > li{animation:vl-fade-up 900ms var(--wp--custom--ease--out) both}
 .vl-product-grid > li:nth-child(2){animation-delay:80ms}
 .vl-product-grid > li:nth-child(3){animation-delay:160ms}
 .vl-product-grid > li:nth-child(4){animation-delay:240ms}
 
 /* —— Newsletter —— */
+@container site (max-width:1080px) {
+  .vl-product-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 @container site (max-width:640px) {
   .vl-product-tabs__head {display:grid;justify-items:start;align-items:start}
   .vl-tabs{width:100%;overflow-x:auto}
   .vl-tabs__tab{padding:0 .8rem;flex:none}
+  .vl-product-grid{gap:2rem .75rem}
 }

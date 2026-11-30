@@ -1,4 +1,4 @@
-/* ficha-producto — ported from css/vl.css + css/vl-pages.css by tests/lib/css_split.py */
+/* ficha-producto — ported from css/vl.css + css/vl-pages.css + design/Producto.dc.html <helmet><style> by tests/lib/css_split.py */
 
 /* ---------- Ficha de producto ---------- */
 .vl-pdp { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: clamp(2rem, 5vw, 5.5rem); align-items: start; }
@@ -28,6 +28,10 @@
 .vl-availability li + li { border-top: 1px solid var(--vl-line-light); }
 
 /* ---------- Responsive (container queries) ---------- */
+@container site (max-width: 1080px) {
+  .vl-pdp { grid-template-columns: 1fr; }
+  .vl-pdp__info { position: static; }
+}
 @container site (max-width: 640px) {
   .vl-gallery { grid-template-columns: 1fr; }
   .vl-gallery__thumbs { display: none; }
@@ -36,3 +40,5 @@
   .vl-gallery__dots span.is-active { background: var(--wp--preset--color--carbon); width: 18px; border-radius: 3px; }
   .vl-pdp__ctas { grid-template-columns: 1fr; }
 }
+.vl-view-detail{transform:scale(1.9) translate(-8%,6%)}
+.vl-gallery__main:hover .vl-view-detail{transform:scale(2.4) translate(-8%,6%)}

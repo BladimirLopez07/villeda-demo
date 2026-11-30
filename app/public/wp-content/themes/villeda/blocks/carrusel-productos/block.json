@@ -94,5 +94,5 @@
 		"autoRegister": true
 	},
 	"render": "file:./render.php",
-	"viewScript": "file:./view.js"
+	"viewScript": [ "villeda-product-cards", "file:./view.js" ]
 }

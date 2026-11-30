@@ -10,8 +10,12 @@
 .vl-qty { display: inline-grid; grid-template-columns: 40px 48px 40px; border: 1px solid var(--vl-line-light); background: var(--wp--preset--color--white); }
 .vl-qty button { border: 0; background: none; min-height: 44px; }
 .vl-qty input { border: 0; text-align: center; font: inherit; font-variant-numeric: tabular-nums; width: 100%; background: transparent; }
+.woocommerce-message { display: flex; gap: 1rem; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 1rem 1.25rem; margin-bottom: 2rem; background: var(--vl-gold-tint); border-left: 2px solid var(--wp--preset--color--gold-deep); font-size: .9375rem; list-style: none; }
 
 /* ---------- Responsive (container queries) ---------- */
+@container site (max-width: 1080px) {
+  .vl-cart { grid-template-columns: 1fr; }
+}
 @container site (max-width: 640px) {
   .vl-cart .shop_table thead { display: none; }
   .vl-cart .shop_table tr { display: grid; grid-template-columns: 1fr auto; gap: .75rem; padding: 1.25rem 0; border-bottom: 1px solid var(--vl-line-light); }
