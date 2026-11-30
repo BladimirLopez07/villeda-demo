@@ -726,6 +726,8 @@ export const PAGES = {
           const first = days.find((d) => !d[1])[0];
           await page.locator(`.vl-calendar button[data-date="${first}"]`).click();
           await next(page);
+          // Wait for the day's times to load (flag 64: reading them mid-load once gave "0 free, 15 struck").
+          await page.waitForSelector('.vl-slots[aria-busy="false"]');
           const free = (await (await fetch(`${API}/slots?store=${store.id}&date=${first}`)).json()).slots;
           const shown = await page.$$eval('.vl-slots button:not([disabled])', (els) => els.map((e) => e.textContent.trim()));
           const struck = await page.locator('.vl-slots button[disabled]').count();
@@ -733,7 +735,7 @@ export const PAGES = {
           const span = (new Date(dates.at(-1)) - new Date(dates[0])) / 86400000;
           await shot(page, 'hora');
           const closedBtn = days.find((d) => d[0] === closedDay);
-          return { ok: days.length === 31 && span === 30 && mismatches.length === 0 && off >= 1 && closedBtn && closedBtn[1] && JSON.stringify(shown) === JSON.stringify(free) && free.length > 0, detail: `${days.length} days (${dates[0]}..${dates.at(-1)}), ${off} disabled (closed ${closedDay}), mismatches ${mismatches}; times ${shown.length} free = /slots, ${struck} struck` };
+          return { ok: days.length === 31 && span === 30 && mismatches.length === 0 && off >= 1 && closedBtn && closedBtn[1] && JSON.stringify(shown) === JSON.stringify(free) && free.length > 0, detail: `${days.length} days (${dates[0]}..${dates.at(-1)}), ${off} disabled (closed ${closedDay}), mismatches ${mismatches}; times ${shown.length} free on screen, ${free.length} from /slots, ${struck} struck` };
           } finally {
             wp(['eval', `update_post_meta(325, 'vl_closed_dates', json_decode(${JSON.stringify(JSON.stringify(closed))}, true));`]);
           }
