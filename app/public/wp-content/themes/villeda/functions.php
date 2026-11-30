@@ -17,6 +17,7 @@ add_action(
 add_filter( 'woocommerce_enqueue_styles', '__return_empty_array' );
 
 require_once __DIR__ . '/inc/product-card.php';
+require_once __DIR__ . '/inc/showcase.php';
 require_once __DIR__ . '/inc/catalog.php';
 require_once __DIR__ . '/inc/shop-ui.php';
 require_once __DIR__ . '/inc/portal.php';
@@ -91,6 +92,7 @@ function villeda_enqueue_block_styles() {
 		'villeda/checkout' => array( 'checkout', 'carrito', 'agendar-cita', 'tarjeta-producto', 'estados' ),
 		'villeda/agendar-cita' => array( 'hero-pagina', 'agendar-cita', 'buscador', 'tarjeta-producto', 'estados' ),
 		'villeda/tiendas' => array( 'hero-pagina', 'tarjetas-tiendas', 'banner-cta-visita' ),
+		'villeda/joyeria' => array( 'hero-pagina', 'como-comprar-joyeria', 'joyeria-material', 'tarjeta-joya', 'carrusel-productos', 'tarjeta-producto', 'banner-cta-visita' ),
 		'villeda/portal' => array( 'portal-asesores', 'estados' ),
 		'villeda/mi-cuenta' => array( 'hero-pagina', 'mi-cuenta', 'carrito', 'tarjeta-producto', 'checkout', 'estados', 'tarjetas-tiendas' ),
 	);
@@ -161,6 +163,7 @@ function villeda_register_blocks() {
 	register_block_type( __DIR__ . '/blocks/mi-cuenta' );
 	register_block_type( __DIR__ . '/blocks/agendar-cita' );
 	register_block_type( __DIR__ . '/blocks/tiendas' );
+	register_block_type( __DIR__ . '/blocks/joyeria' );
 	register_block_type( __DIR__ . '/blocks/portal' );
 }
 

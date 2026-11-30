@@ -1,0 +1,259 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "villeda/joyeria",
+	"title": "Joyería",
+	"category": "villeda",
+	"description": "Página /joyeria/ (tablero Joyería): encabezado, áreas Oro, Plata y Diamantes con WhatsApp, vitrina con las piezas reales de la categoría joyería (visibilidad solo búsqueda, sin precio) filtrable por material, y los banners de WhatsApp y de visita. /joyeria/oro/, /plata/ y /diamantes/ abren la misma página con ese material elegido.",
+	"textdomain": "villeda",
+	"supports": {
+		"html": false,
+		"inserter": false,
+		"multiple": false
+	},
+	"attributes": {
+		"eyebrow": {
+			"type": "string",
+			"default": "Joyería",
+			"vlLabel": "Encabezado: sobretítulo"
+		},
+		"titleLine1": {
+			"type": "string",
+			"default": "Piezas que",
+			"vlLabel": "Título: primera línea"
+		},
+		"titleLine2": {
+			"type": "string",
+			"default": "se heredan",
+			"vlLabel": "Título: segunda línea (en cursiva)"
+		},
+		"lead": {
+			"type": "string",
+			"default": "Oro, plata y diamantes elegidos con el criterio de ocho décadas. Mira algunas de nuestras piezas y un asesor te da precio, disponibilidad y opciones por WhatsApp o en tienda.",
+			"vlLabel": "Texto de apoyo",
+			"vlField": "textarea"
+		},
+		"waLabel": {
+			"type": "string",
+			"default": "Asesoría por WhatsApp",
+			"vlLabel": "Encabezado: botón de WhatsApp, texto"
+		},
+		"waMessage": {
+			"type": "string",
+			"default": "Hola, busco una pieza de joyería y me gustaría asesoría.",
+			"vlLabel": "Encabezado: mensaje de WhatsApp",
+			"vlField": "textarea"
+		},
+		"seeLabel": {
+			"type": "string",
+			"default": "Ver piezas",
+			"vlLabel": "Encabezado: botón secundario, texto"
+		},
+		"heroImage": {
+			"type": "object",
+			"vlField": "image",
+			"vlLabel": "Encabezado: imagen",
+			"default": {
+				"id": 0,
+				"url": "assets/img/chain-ring-gold-set.svg",
+				"alt": "Cadena de oro y anillo con diamante"
+			}
+		},
+		"infoItems": {
+			"type": "array",
+			"vlItemLabel": "Punto",
+			"vlFields": {
+				"title": {
+					"type": "string",
+					"vlLabel": "Título"
+				},
+				"text": {
+					"type": "string",
+					"vlLabel": "Texto"
+				}
+			},
+			"default": [
+				{
+					"title": "Asesoría por WhatsApp",
+					"text": "Te enviamos fotos, precios y opciones de la pieza que te interesa."
+				},
+				{
+					"title": "Pruébalas en tienda",
+					"text": "Agenda una visita y te tenemos las piezas listas."
+				},
+				{
+					"title": "Oro, plata 925 y diamantes",
+					"text": "Piezas auténticas con el respaldo Villeda."
+				}
+			]
+		},
+		"tiles": {
+			"type": "array",
+			"vlItemLabel": "Área",
+			"vlFields": {
+				"material": {
+					"type": "string",
+					"vlLabel": "Material (oro, plata o diamantes: categoría del producto)"
+				},
+				"image": {
+					"type": "object",
+					"vlField": "image",
+					"vlLabel": "Imagen"
+				},
+				"title": {
+					"type": "string",
+					"vlLabel": "Título"
+				},
+				"meta": {
+					"type": "string",
+					"vlLabel": "Texto"
+				},
+				"waLabel": {
+					"type": "string",
+					"vlLabel": "WhatsApp: texto del botón"
+				},
+				"waMessage": {
+					"type": "string",
+					"vlLabel": "WhatsApp: mensaje",
+					"vlField": "textarea"
+				},
+				"linkLabel": {
+					"type": "string",
+					"vlLabel": "Enlace: texto"
+				}
+			},
+			"default": [
+				{
+					"material": "oro",
+					"image": {
+						"id": 0,
+						"url": "assets/img/chain-gold-pendant.svg",
+						"alt": "Joyería de oro"
+					},
+					"title": "Oro",
+					"meta": "14K y 18K: cadenas, anillos, pulseras y aretes.",
+					"waLabel": "Consultar oro",
+					"waMessage": "Hola, me interesa la joyería de oro que vi en el sitio. ¿Me pueden asesorar?",
+					"linkLabel": "Ver piezas"
+				},
+				{
+					"material": "plata",
+					"image": {
+						"id": 0,
+						"url": "assets/img/earrings-silver-drop.svg",
+						"alt": "Joyería de plata"
+					},
+					"title": "Plata",
+					"meta": "Plata 925 para el día a día y para regalar.",
+					"waLabel": "Consultar plata",
+					"waMessage": "Hola, me interesa la joyería de plata que vi en el sitio. ¿Me pueden asesorar?",
+					"linkLabel": "Ver piezas"
+				},
+				{
+					"material": "diamantes",
+					"image": {
+						"id": 0,
+						"url": "assets/img/pendant-diamond-necklace.svg",
+						"alt": "Joyería de diamantes"
+					},
+					"title": "Diamantes",
+					"meta": "Piezas únicas para los momentos que se recuerdan.",
+					"waLabel": "Consultar diamantes",
+					"waMessage": "Hola, me interesa la joyería de diamantes que vi en el sitio. ¿Me pueden asesorar?",
+					"linkLabel": "Ver piezas"
+				}
+			]
+		},
+		"vitrinaEyebrow": {
+			"type": "string",
+			"default": "Vitrina",
+			"vlLabel": "Vitrina: sobretítulo"
+		},
+		"vitrinaTitle": {
+			"type": "string",
+			"default": "Algunas de <em>nuestras piezas</em>",
+			"vlLabel": "Vitrina: título (se permite <em>)"
+		},
+		"vitrinaText": {
+			"type": "string",
+			"default": "Una muestra de lo que encuentras en tienda. Toca “Me interesa” y un asesor te responde por WhatsApp con precio y disponibilidad.",
+			"vlLabel": "Vitrina: texto",
+			"vlField": "textarea"
+		},
+		"allLabel": {
+			"type": "string",
+			"default": "Todo",
+			"vlLabel": "Vitrina: filtro «todo»"
+		},
+		"filtersLabel": {
+			"type": "string",
+			"default": "Filtrar por material",
+			"vlLabel": "Vitrina: etiqueta accesible de los filtros"
+		},
+		"pieceLabel": {
+			"type": "string",
+			"default": "Me interesa",
+			"vlLabel": "Pieza: botón de WhatsApp, texto"
+		},
+		"pieceMessage": {
+			"type": "string",
+			"default": "Hola, me interesa la pieza “{pieza}” ({material}) que vi en el sitio. ¿Me pueden dar información y precio?",
+			"vlLabel": "Pieza: mensaje de WhatsApp ({pieza} y {material} se reemplazan)",
+			"vlField": "textarea"
+		},
+		"pieceNote": {
+			"type": "string",
+			"default": "Precio en tienda o por WhatsApp.",
+			"vlLabel": "Pieza: nota cuando el producto no tiene descripción corta"
+		},
+		"emptyText": {
+			"type": "string",
+			"default": "Pronto tendremos piezas para mostrarte aquí. Escríbenos y te asesoramos.",
+			"vlLabel": "Vitrina vacía: texto"
+		},
+		"ctaTitle": {
+			"type": "string",
+			"default": "¿No ves lo que buscas?",
+			"vlLabel": "Banner de WhatsApp: título"
+		},
+		"ctaText": {
+			"type": "string",
+			"default": "Cuéntanos qué pieza tienes en mente, para quién es y tu presupuesto. Te enviamos opciones por WhatsApp.",
+			"vlLabel": "Banner de WhatsApp: texto",
+			"vlField": "textarea"
+		},
+		"ctaLabel": {
+			"type": "string",
+			"default": "Escribir por WhatsApp",
+			"vlLabel": "Banner de WhatsApp: botón, texto"
+		},
+		"ctaMessage": {
+			"type": "string",
+			"default": "Hola, busco una pieza de joyería que no vi en el sitio. Les cuento qué tengo en mente:",
+			"vlLabel": "Banner de WhatsApp: mensaje",
+			"vlField": "textarea"
+		},
+		"visitEyebrow": {
+			"type": "string",
+			"default": "Asesoría en tienda",
+			"vlLabel": "Banner de visita: sobretítulo"
+		},
+		"visitTitle": {
+			"type": "string",
+			"default": "Míralas y pruébatelas en persona",
+			"vlLabel": "Banner de visita: título"
+		},
+		"visitText": {
+			"type": "string",
+			"default": "Agenda tu visita y te preparamos una selección según la ocasión.",
+			"vlLabel": "Banner de visita: texto"
+		},
+		"visitLabel": {
+			"type": "string",
+			"default": "Agendar visita",
+			"vlLabel": "Banner de visita: botón, texto"
+		}
+	},
+	"render": "file:./render.php",
+	"viewScript": "file:./view.js"
+}

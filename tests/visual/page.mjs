@@ -55,6 +55,27 @@ const text = (page, sel) => page.locator(sel).first().innerText();
 const count = async (page) => Number((await text(page, '.vl-shop__count b')).trim());
 const prices = (page) => page.$$eval('.vl-shop__grid .vl-product-card .price', (els) => els.map((e) => Number(e.textContent.replace(/[^0-9.]/g, ''))));
 
+
+// Helpers for the step-6 content pages (Joyería, Boda, Regalos): the board's WhatsApp messages, internal links, data from WP-CLI.
+const wpCli = (args) => execFileSync(path.join(HERE, '..', '..', 'bin', 'wp'), args, { encoding: 'utf8' }).trim();
+const boardSrc = (name) => fs.readFileSync(path.join(HERE, '..', '..', 'design', `${name}.dc.html`), 'utf8');
+const waHrefs = (page, scope = '') => page.$$eval(`${scope} a[href*="wa.me"]`.trim(), (as) => as.map((a) => a.getAttribute('href')));
+const waMsg = (href) => decodeURIComponent(new URL(href).searchParams.get('text') ?? '');
+const boardWaMessages = (name) => [...new Set([...boardSrc(name).matchAll(/href="(https:\/\/wa\.me\/[^"]+)"/g)].map((m) => waMsg(m[1])))];
+const WA_NUMBER = '50253444405';
+// Every internal link of the page (not wa.me, tel, mailto or "#") answers 200.
+async function internalLinksOk(page) {
+  const hrefs = await page.$$eval('main a[href], .vl-dock a[href]', (as) => [...new Set(as.map((a) => a.href))]);
+  const bad = [];
+  for (const h of hrefs) {
+    if (!h.startsWith(WP)) continue;
+    const r = await fetch(h.split('#')[0], { redirect: 'follow' });
+    if (r.status !== 200) bad.push(`${h}: ${r.status}`);
+  }
+  return { ok: bad.length === 0, detail: bad.join('; ') || `${hrefs.length} links` };
+}
+const SHOWCASE_JSON = (cat) => `$out = array(); foreach (wc_get_products(array('limit' => -1, 'status' => 'publish', 'category' => array('${cat}'), 'visibility' => 'search', 'orderby' => 'menu_order title', 'order' => 'ASC')) as $p) { $t = get_the_terms($p->get_id(), 'product_cat'); $names = array(); foreach ($t as $x) { if ('${cat}' !== $x->slug) $names[] = $x->name; } $out[] = array('name' => $p->get_name(), 'sku' => $p->get_sku(), 'cat' => $names ? $names[0] : '${cat}'); } echo wp_json_encode($out);`;
+
 export const PAGES = {
   catalogo: {
     url: '/relojes/',
@@ -1430,6 +1451,103 @@ export const PAGES = {
       }
     },
   },
+  joyeria: {
+    url: '/joyeria/',
+    board: 'Joyeria',
+    async behaviour(ctx, check) {
+      const board = boardWaMessages('Joyeria');
+      const pieces = JSON.parse(wpCli(['eval', SHOWCASE_JSON('joyeria')]));
+      let page = await open(ctx, `${WP}/joyeria/`);
+      const cards = page.locator('.vl-jewel-card');
+      const visibleCards = async () => (await page.$$eval('.vl-jewel-card', (els) => els.filter((e) => !e.hidden && e.offsetParent !== null).map((e) => e.querySelector('.vl-jewel-card__title').textContent.trim())));
+      await check('one h1 "Piezas que se heredan", the board\'s title, eyebrow and lead', async () => {
+        const got = await page.evaluate(() => ({ h1: [...document.querySelectorAll('h1')].map((h) => h.textContent.replace(/\s+/g, ' ').trim()), title: document.title, eyebrow: document.querySelector('.vl-page-hero .vl-eyebrow').textContent.trim(), lead: document.querySelector('.vl-page-hero .vl-lead').textContent.trim() }));
+        return { ok: got.h1.length === 1 && got.h1[0] === 'Piezas que se heredan' && /^Joyería/.test(got.title) && got.eyebrow === 'Joyería' && /^Oro, plata y diamantes elegidos con el criterio de ocho décadas\./.test(got.lead), detail: JSON.stringify(got) };
+      });
+      await check('the three areas (Oro, Plata, Diamantes) and the three info-strip items are there', async () => {
+        const tiles = await page.$$eval('.vl-tile .vl-h2', (els) => els.map((e) => e.textContent.trim()));
+        const info = await page.$$eval('.vl-info-strip .vl-h4', (els) => els.map((e) => e.textContent.trim()));
+        return { ok: JSON.stringify(tiles) === JSON.stringify(['Oro', 'Plata', 'Diamantes']) && info.length === 3 && info[2] === 'Oro, plata 925 y diamantes', detail: `${tiles} / ${info}` };
+      });
+      await check('"Algunas de nuestras piezas" lists exactly the real showcase pieces (search-only visibility), each with its image', async () => {
+        const titles = await page.$$eval('.vl-jewel-card__title', (els) => els.map((e) => e.textContent.trim()));
+        const imgs = await page.$$eval('.vl-jewel-card img', (els) => els.every((i) => i.complete && i.naturalWidth > 0));
+        return { ok: pieces.length === 6 && JSON.stringify([...titles].sort()) === JSON.stringify(pieces.map((p) => p.name).sort()) && imgs, detail: `${titles.length} cards, images ok ${imgs}` };
+      });
+      await check('every WhatsApp message equals the board\'s, or its template with the real piece and material', async () => {
+        const hrefs = await waHrefs(page);
+        const msgs = hrefs.map(waMsg);
+        const tpl = (name, mat) => `Hola, me interesa la pieza “${name}” (${mat}) que vi en el sitio. ¿Me pueden dar información y precio?`;
+        const fixed = board.filter((m) => !/la pieza “/.test(m));
+        const missing = fixed.filter((m) => !msgs.includes(m));
+        const cardMsgs = await page.$$eval('.vl-jewel-card a.vl-btn--whatsapp', (as) => as.map((a) => a.getAttribute('href')));
+        const wrong = pieces.filter((p) => !cardMsgs.map(waMsg).includes(tpl(p.name, p.cat)));
+        const numbers = hrefs.filter((h) => !h.startsWith(`https://wa.me/${WA_NUMBER}?text=`));
+        const dock = await page.locator('.vl-dock__bar a[href*="wa.me"]').getAttribute('href');
+        return { ok: missing.length === 0 && wrong.length === 0 && numbers.length === 0 && fixed.length === 5 && waMsg(dock) === 'Hola, busco una pieza de joyería y me gustaría asesoría.', detail: `board fixed ${fixed.length}; missing ${JSON.stringify(missing)}; wrong ${JSON.stringify(wrong.map((p) => p.name))}; other numbers ${numbers.length}` };
+      });
+      await check('filters: Todo shows all, each material shows only its pieces, aria-pressed follows', async () => {
+        const out = [];
+        let ok = true;
+        const chip = (n) => page.locator('#vitrina .vl-chip', { hasText: new RegExp(`^${n}$`) });
+        for (const [label, cat] of [['Todo', null], ['Oro', 'Oro'], ['Plata', 'Plata'], ['Diamantes', 'Diamantes']]) {
+          await chip(label).click();
+          const shown = await visibleCards();
+          const want = pieces.filter((p) => !cat || p.cat === cat).map((p) => p.name).sort();
+          const pressed = await page.$$eval('#vitrina .vl-chip', (els) => els.filter((e) => e.getAttribute('aria-pressed') === 'true').map((e) => e.textContent.trim()));
+          ok = ok && JSON.stringify([...shown].sort()) === JSON.stringify(want) && pressed.length === 1 && pressed[0] === label && want.length > 0;
+          out.push(`${label}: ${shown.length}`);
+        }
+        return { ok, detail: out.join(', ') };
+      });
+      await check('"Ver piezas" in an area tile filters the showcase to that material and moves to it', async () => {
+        await page.locator('#vitrina .vl-chip', { hasText: /^Todo$/ }).click();
+        await page.locator('.vl-tile', { hasText: 'Plata' }).getByRole('link', { name: 'Ver piezas' }).click();
+        const shown = await visibleCards();
+        const pressed = await page.locator('#vitrina .vl-chip[aria-pressed="true"]').innerText();
+        return { ok: pressed === 'Plata' && shown.length === 2 && /#vitrina$/.test(page.url()), detail: `${pressed}: ${shown}; ${page.url()}` };
+      });
+      await check('/joyeria/oro/, /plata/ and /diamantes/ answer 200, one h1, and open with that material selected', async () => {
+        const out = [];
+        let ok = true;
+        for (const [slug, label] of [['oro', 'Oro'], ['plata', 'Plata'], ['diamantes', 'Diamantes']]) {
+          const r = await fetch(`${WP}/joyeria/${slug}/`);
+          const p = await open(ctx, `${WP}/joyeria/${slug}/`);
+          const h1 = await p.locator('h1').count();
+          const pressed = await p.locator('#vitrina .vl-chip[aria-pressed="true"]').innerText();
+          const shown = await p.$$eval('.vl-jewel-card', (els) => els.filter((e) => e.offsetParent !== null).length);
+          ok = ok && r.status === 200 && h1 === 1 && pressed === label && shown === pieces.filter((x) => x.cat === label).length;
+          out.push(`${slug}: ${r.status}, ${pressed}, ${shown} cards`);
+          await p.close();
+        }
+        return { ok, detail: out.join('; ') };
+      });
+      await check('the header and home links to the areas (/joyeria/oro/ …) do not 404', async () => {
+        const out = [];
+        for (const u of ['/joyeria/', '/joyeria/oro/', '/joyeria/plata/', '/joyeria/diamantes/']) out.push(`${u}:${(await fetch(WP + u)).status}`);
+        return { ok: out.every((x) => x.endsWith(':200')), detail: out.join(' ') };
+      });
+      await check('"Agendar visita" goes to /agendar-cita/; every internal link answers 200', async () => {
+        const h = await page.locator('[data-vl-block="banner-cta-visita"] a.vl-btn').getAttribute('href');
+        const r = await internalLinksOk(page);
+        return { ok: h === `${WP}/agendar-cita/` && r.ok, detail: `${h}; ${r.detail}` };
+      });
+      await check('the "No ves lo que buscas" banner and its message are there', async () => {
+        const t = await page.locator('.vl-wa-cta').innerText();
+        return { ok: /¿No ves lo que buscas\?/.test(t) && /Míralas y pruébatelas en persona/.test(await page.locator('main').innerText()), detail: t.replace(/\s+/g, ' ').slice(0, 60) };
+      });
+      await page.close();
+      // The showcase is not a shop: hidden/catalog-only products never appear, and the pieces are not in the watch catalog.
+      await check('the pieces are not in the watch catalog (/relojes/)', async () => {
+        const p = await open(ctx, `${WP}/relojes/`);
+        const n = await p.locator('.vl-shop__grid .vl-product-card').count();
+        const jew = await p.locator('.vl-shop__grid', { hasText: 'J-ORO' }).count();
+        await p.close();
+        return { ok: n > 0 && jew === 0, detail: `${n} watches` };
+      });
+    },
+  },
+
 };
 
 // ---- Runner (helpers for shop pages first)

@@ -187,3 +187,16 @@ button.vl-map__pin { padding: 0; border: 0; background: none; font: inherit; col
    through the text once the link was shorter. Keep it at the bottom of the link instead. */
 .vl-link--inline { min-height: 0; background-position: 0 100%; padding-bottom: 2px; }
 .vl-link--inline:hover { background-position: 100% 100%; }
+
+/* Showcase pages (blocks/joyeria, blocks/boda-y-compromiso) — HAND-WRITTEN: [hidden] must win over the card's display:grid
+ * (a piece filtered out by the material chips).
+ *
+ * TODO: move into the design CSS source (css/vl-pages.css) and delete this block.
+ */
+.vl-jewel-card[hidden] { display: none; }
+
+/* Sand contrast on the showcase pages (flag 31 pattern, accepted 2026-11-25): the light hero's eyebrow (gold-deep 3.55:1),
+ * and the sand showcase section's intro and the jewel cards' notes (stone 3.92:1) are mixed with ink to >= 4.5:1.
+ * TODO: darker sand-text tokens in the design CSS. */
+.vl-page-hero--light .vl-eyebrow { color: color-mix(in srgb, var(--wp--preset--color--gold-deep) 70%, var(--wp--preset--color--ink)); }
+.vl-section--sand :is(.vl-section-head > .vl-meta, .vl-jewel-card__note) { color: color-mix(in srgb, var(--wp--preset--color--stone) 70%, var(--wp--preset--color--ink)); }

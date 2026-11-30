@@ -4,6 +4,8 @@
  * - "Agendar visita" at /agendar-cita/ (Agendar board, template page-agendar-cita, block villeda/agendar-cita).
  * - "Portal de asesores" at /portal/ (Staff boards, template page-portal, block villeda/portal; staff sign-in required, noindex).
  * - "Tiendas" at /tiendas/ (Tiendas board, template page-tiendas, block villeda/tiendas; needs villeda-core's stores).
+ * - "Joyería" at /joyeria/ (Joyería board, template page-joyeria, block villeda/joyeria) and its child pages /joyeria/oro/,
+ *   /joyeria/plata/ and /joyeria/diamantes/ (the same template; the block opens with that material selected).
  *
  *   bin/wp eval-file bin/setup/pages.php
  *
@@ -14,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$pages = array( array( 'Agendar visita', 'agendar-cita' ), array( 'Tiendas', 'tiendas' ), array( 'Portal de asesores', 'portal' ) );
+$pages = array( array( 'Agendar visita', 'agendar-cita' ), array( 'Tiendas', 'tiendas' ), array( 'Joyería', 'joyeria' ), array( 'Portal de asesores', 'portal' ) );
 foreach ( $pages as $page ) {
 	$existing = get_page_by_path( $page[1], OBJECT, 'page' );
 	if ( $existing ) {
@@ -24,4 +26,17 @@ foreach ( $pages as $page ) {
 		$id = wp_insert_post( array( 'post_type' => 'page', 'post_title' => $page[0], 'post_name' => $page[1], 'post_status' => 'publish', 'post_content' => '' ) );
 	}
 	WP_CLI::log( $page[1] . '=' . $id );
+}
+
+// Children of /joyeria/: they use the parent's template (a child's slug has no template of its own).
+$parent = get_page_by_path( 'joyeria', OBJECT, 'page' );
+foreach ( array( array( 'Joyería de oro', 'oro' ), array( 'Joyería de plata', 'plata' ), array( 'Joyería de diamantes', 'diamantes' ) ) as $page ) {
+	$existing = get_page_by_path( 'joyeria/' . $page[1], OBJECT, 'page' );
+	$args     = array( 'post_title' => $page[0], 'post_status' => 'publish', 'post_parent' => $parent->ID );
+	$id       = $existing ? $existing->ID : wp_insert_post( array_merge( $args, array( 'post_type' => 'page', 'post_name' => $page[1], 'post_content' => '' ) ) );
+	if ( $existing ) {
+		wp_update_post( array_merge( $args, array( 'ID' => $id ) ) );
+	}
+	update_post_meta( $id, '_wp_page_template', 'page-joyeria' );
+	WP_CLI::log( 'joyeria/' . $page[1] . '=' . $id );
 }
