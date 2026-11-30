@@ -112,6 +112,17 @@ export const PAGES = {
         const b = await page.$$eval('.vl-shop__grid .vl-product-card__ref', (els) => els.map((e) => e.textContent.trim()));
         return { ok: a.length === 1 && a[0] === 'Longines' && b.length === 1 && b[0] === 'Ref. FS5380', detail: `${a} / ${b}` };
       });
+      await check('suggestions are watches only: the sample jewelry and wedding pieces (hidden showcase products) never show', async () => {
+        const out = [];
+        let ok = true;
+        for (const q of ['cadena', 'J-ORO', 'diamante', 'argollas', 'B-ARO', 'compromiso']) {
+          const items = await (await fetch(`${WP}/wp-json/villeda/v1/sugerencias?q=${encodeURIComponent(q)}`)).json();
+          out.push(`${q}:${items.length}`);
+          ok = ok && Array.isArray(items) && items.length === 0;
+        }
+        const watch = await (await fetch(`${WP}/wp-json/villeda/v1/sugerencias?q=skagen`)).json();
+        return { ok: ok && watch.length === 1, detail: `${out.join(' ')} skagen:${watch.length}` };
+      });
       await check('search suggestions appear while typing and Escape closes them', async () => {
         await page.goto(`${WP}/relojes/`);
         await page.fill('#q', 'skag');
@@ -208,6 +219,22 @@ export const PAGES = {
         return { ok: html.includes('2239-PC5-00509') || html.includes('Clásico de vestir'), detail: page.url().replace(WP, '') };
       });
       await page.close();
+      // Showcase pieces (HANDOFF §2: no price, not sold online; sample data from bin/setup/sample-showcase.php).
+      await check('a showcase piece: no price, no cart button, no stock chip; "Precio a consultar", reserve + WhatsApp, "Detalles de la pieza"', async () => {
+        const p3 = await open(ctx, `${WP}/producto/argollas-de-matrimonio-con-diamante/`);
+        const st = await p3.evaluate(() => ({
+          price: document.querySelectorAll('.vl-pdp__price').length,
+          cart: document.querySelectorAll('.single_add_to_cart_button').length,
+          stock: document.querySelectorAll('.vl-pdp__info .stock').length,
+          ask: document.querySelector('.vl-pdp__ask')?.textContent.trim(),
+          btns: [...document.querySelectorAll('.vl-pdp__ctas .vl-btn')].map((b) => b.className.replace('vl-btn ', '').trim()),
+          details: document.querySelector('.vl-pdp__info details summary')?.textContent.trim(),
+          q0: document.querySelector('.vl-pdp__info').textContent.includes('Q 0.00'),
+          wa: decodeURIComponent((document.querySelector('.vl-pdp__ctas .vl-btn--whatsapp')?.getAttribute('href') || '').split('text=')[1] || ''),
+        }));
+        await p3.close();
+        return { ok: st.price === 0 && st.cart === 0 && st.stock === 0 && !st.q0 && st.ask === 'Precio a consultar' && JSON.stringify(st.btns) === '["vl-btn--secondary","vl-btn--whatsapp"]' && st.details === 'Detalles de la pieza' && st.wa === 'Hola, me interesa la pieza Argollas de matrimonio con diamante (ref. B-ARO-003) que vi en el sitio web. ¿Está disponible?', detail: JSON.stringify(st) };
+      });
       await check('a product with specs lists them in "Detalles del reloj"', async () => {
         const wp = (args) => execFileSync(path.join(HERE, '..', '..', 'bin', 'wp'), args, { encoding: 'utf8' }).trim();
         const id = wp(['eval', `$p = new WC_Product_Simple(); $p->set_name('Prueba ficha técnica'); $p->set_status('publish'); $p->set_regular_price('100'); $a = new WC_Product_Attribute(); $a->set_name('Diámetro'); $a->set_options(array('41 mm')); $a->set_visible(true); $p->set_attributes(array($a)); echo $p->save();`]);
@@ -356,7 +383,72 @@ export const PAGES = {
       const wp = (args, input) => execFileSync(path.join(HERE, '..', '..', 'bin', 'wp'), args, { encoding: 'utf8', input }).trim();
       try {
         await this.setup(ctx); // signed in, with an order and a wished watch
+        // Appointments: the customer's upcoming confirmed one (Oakland Place, 2239-PC5-00509) and a past one; a second user's one.
+        const seed = JSON.parse(wp(['eval', `
+          $mk = function ($uid, $email, $off, $time, $status, $ref, $pid) {
+            $store = get_posts(array('post_type' => 'vl_store', 'title' => 'Oakland Place', 'numberposts' => 1))[0]->ID;
+            $id = wp_insert_post(array('post_type' => 'vl_appointment', 'post_status' => 'publish', 'post_title' => 'vl test ' . $email));
+            foreach (array('vl_store_id' => $store, 'vl_date' => villeda_core_format(villeda_core_now() + $off * DAY_IN_SECONDS), 'vl_time' => $time, 'vl_status' => $status, 'vl_customer_user' => $uid, 'vl_client_email' => $email, 'vl_client_name' => 'Prueba', 'vl_product_id' => $pid, 'vl_product_ref' => $ref, 'vl_manage_token' => wp_generate_password(32, false, false), 'vl_interest' => 'reloj') as $k => $v) { update_post_meta($id, $k, $v); }
+            return $id;
+          };
+          $u = get_user_by('login', 'vl-account-test');
+          $o = get_user_by('email', 'vl-other-test@example.com');
+          if (!$o) { $o = get_user_by('id', wp_insert_user(array('user_login' => 'vl-other-test', 'user_email' => 'vl-other-test@example.com', 'role' => 'customer', 'user_pass' => wp_generate_password()))); }
+          $up = $mk($u->ID, 'vl-account-test@example.com', 9, '13:00', 'confirmed', '', wc_get_product_id_by_sku('2239-PC5-00509'));
+          $past = $mk($u->ID, 'vl-account-test@example.com', -12, '11:00', 'purchased', 'Referencia vieja', 0);
+          $oth = $mk($o->ID, 'vl-other-test@example.com', 5, '15:00', 'confirmed', 'OTRA-REF-999', 0);
+          echo wp_json_encode(array('up' => $up, 'past' => $past, 'oth' => $oth, 'date' => get_post_meta($up, 'vl_date', true), 'token' => get_post_meta($up, 'vl_manage_token', true), 'otherToken' => get_post_meta($oth, 'vl_manage_token', true)));`]));
+        const DAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+        const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+        const dt = new Date(seed.date + 'T12:00:00Z');
+        const long = `${DAYS[dt.getUTCDay()][0].toUpperCase()}${DAYS[dt.getUTCDay()].slice(1)} ${dt.getUTCDate()} de ${MONTHS[dt.getUTCMonth()]} · 13:00`;
+        const short = `${DAYS[dt.getUTCDay()].slice(0, 3)} ${dt.getUTCDate()} ${MONTHS[dt.getUTCMonth()].slice(0, 3)} · 13:00`;
         const page = await open(ctx, `${WP}/mi-cuenta/`);
+        await check('panel: "Próxima cita" card shows the upcoming appointment (day, time, store)', async () => {
+          const c = (await page.locator('.vl-account__card', { hasText: 'Próxima cita' }).innerText()).replace(/\s+/g, ' ');
+          return { ok: c.toLowerCase().includes(short.toLowerCase()) && /Oakland Place/.test(c) && !/Sin citas/.test(c), detail: `${c} (expected ${short})` };
+        });
+        await check('panel: "Mis citas" shows the board\'s article (date · time, store, "Para probar", Confirmada, three actions) and no other client\'s', async () => {
+          const art = page.locator('.woocommerce-MyAccount-content article.vl-store-row.is-active');
+          const n = await art.count();
+          const t = n ? (await art.first().textContent()).replace(/\s+/g, ' ') : '';
+          const acts = n ? await art.first().locator('.vl-store-row__actions a').evaluateAll((as) => as.map((a) => [a.textContent.trim(), a.getAttribute('href')])) : [];
+          const re = acts.find((a) => a[0] === 'Reprogramar');
+          const waze = acts.find((a) => a[0] === 'Cómo llegar con Waze');
+          const html = await page.content();
+          return { ok: n === 1 && t.toLowerCase().includes(long.toLowerCase()) && /Oakland Place/.test(t) && /Para probar: Raymond Weil 2239-PC5-00509/.test(t) && /Confirmada/.test(t)
+            && re && re[1].includes(`/agendar-cita/?cita=${seed.up}&token=${seed.token}&accion=reprogramar`) && waze && /waze\.com/.test(waze[1]) && acts.some((a) => a[0] === 'Cancelar') && !html.includes('OTRA-REF-999') && !html.includes(seed.otherToken),
+            detail: `${n} article(s): ${t} | ${JSON.stringify(acts)}` };
+        });
+        await check('Mis citas card has its styling: 1px border, badge top-right, actions spaced apart (screenshot saved for review)', async () => {
+          const art = page.locator('.woocommerce-MyAccount-content article.vl-store-row.is-active').first();
+          const m = await art.evaluate((a) => {
+            const r = a.getBoundingClientRect();
+            const cs = getComputedStyle(a);
+            const b = a.querySelector('.vl-badge').getBoundingClientRect();
+            const acts = [...a.querySelectorAll('.vl-store-row__actions a')].map((x) => x.getBoundingClientRect());
+            const gaps = acts.slice(1).map((x, i) => Math.round(Math.max(x.left - acts[i].right, x.top - acts[i].bottom)));
+            return { border: cs.borderTopWidth, style: cs.borderTopStyle, right: Math.round(r.right - b.right), top: Math.round(b.top - r.top), gaps };
+          });
+          await art.screenshot({ path: path.join(HERE, 'out', 'pages', 'cuenta', '1440-mis-citas-con-cita.png') });
+          return { ok: m.border === '1px' && m.style === 'solid' && m.right >= 0 && m.right <= 40 && m.top >= 0 && m.top <= 40 && m.gaps.length === 2 && m.gaps.every((g) => g >= 8), detail: JSON.stringify(m) };
+        });
+        await check('Mis citas page: both appointments, upcoming first with badge colour; the past one has no actions; nobody else\'s', async () => {
+          await page.goto(`${WP}/mi-cuenta/mis-citas/`);
+          const rows = await page.locator('.woocommerce-MyAccount-content article.vl-store-row').evaluateAll((as) => as.map((a) => ({ t: a.textContent.replace(/\s+/g, ' '), acts: a.querySelectorAll('.vl-store-row__actions a, .vl-store-row__actions button').length, badge: a.querySelector('.vl-badge') ? a.querySelector('.vl-badge').className : '' })));
+          const html = await page.content();
+          return { ok: rows.length === 2 && /Confirmada/.test(rows[0].t) && /vl-badge--open/.test(rows[0].badge) && rows[0].acts === 3 && /Compró/.test(rows[1].t) && rows[1].acts === 0 && /Anteriores/.test(html) && !html.includes('OTRA-REF-999'), detail: JSON.stringify(rows) };
+        });
+        await check('Mis citas: "Cancelar" asks to confirm, cancels (status checked with WP-CLI), the list updates', async () => {
+          page.once('dialog', (d) => d.accept());
+          await page.locator('.woocommerce-MyAccount-content article.vl-store-row.is-active a', { hasText: 'Cancelar' }).click();
+          await page.waitForFunction(() => !document.querySelector('.woocommerce-MyAccount-content article.vl-store-row.is-active'), null, { timeout: 8000 }).catch(() => {});
+          const status = wp(['eval', `echo get_post_meta(${Number(seed.up)}, 'vl_status', true);`]);
+          const t = (await page.locator('.woocommerce-MyAccount-content').textContent()).replace(/\s+/g, ' ');
+          await page.goto(`${WP}/mi-cuenta/`);
+          const c = (await page.locator('.vl-account__card', { hasText: 'Próxima cita' }).innerText()).replace(/\s+/g, ' ');
+          return { ok: status === 'cancelled' && /Cancelada/.test(t) && /Sin citas/i.test(c), detail: `status ${status}; ${t.slice(0, 160)} | card: ${c}` };
+        });
         await check('panel: "Hola, María", the board\'s nav in order with aria-current on Panel', async () => {
           const h1 = (await text(page, 'h1')).trim();
           const nav = await page.$$eval('.woocommerce-MyAccount-navigation a', (as) => as.map((a) => a.textContent.trim() + (a.getAttribute('aria-current') ? '*' : '')));
@@ -369,6 +461,20 @@ export const PAGES = {
           const wish = await page.locator('ul[data-vl-wishlist] .vl-product-card').count();
           const n = (await text(page, '[data-vl-wishlist-count]')).trim();
           return { ok: /Pedidos 1 1 en curso/i.test(card) && /pendiente de pago/i.test(badge) && wish === 1 && n === '1', detail: `${card} | ${badge} | ${wish} card, count ${n}` };
+        });
+        await check('empty-state "Ver relojes" link is not struck through: the underline sits at the bottom of the link, below the text', async () => {
+          const m = await page.evaluate(() => {
+            const a = document.querySelector('[data-vl-wishlist-empty] a.vl-link');
+            const p = a.closest('[data-vl-wishlist-empty]');
+            const was = p.hidden;
+            p.hidden = false; // the empty state is hidden while the wish list has a watch: measure it anyway
+            const cs = getComputedStyle(a);
+            const r = a.getBoundingClientRect();
+            const y = cs.backgroundPositionY;
+            p.hidden = was;
+            return { y, h: Math.round(r.height), minH: cs.minHeight };
+          });
+          return { ok: m.y === '100%' || m.y === 'bottom', detail: JSON.stringify(m) };
         });
         await check('"Ver" opens the order (WooCommerce view-order inside the account)', async () => {
           await Promise.all([page.waitForNavigation(), page.locator('.woocommerce-orders-table a.vl-link').first().click()]);
@@ -407,7 +513,7 @@ export const PAGES = {
           await page.goto(await page.locator('.woocommerce-orders-table a.vl-link').first().getAttribute('href'));
           const st = await page.evaluate(() => ({
             marks: [...document.querySelectorAll('.woocommerce-MyAccount-content mark')].map((m) => getComputedStyle(m).backgroundColor),
-            date: [...document.querySelectorAll('.woocommerce-MyAccount-content mark')].map((m) => m.textContent.trim()).find((t) => /\d{4}/.test(t)) || '',
+            date: (document.querySelector('.woocommerce-MyAccount-content mark.order-date') || {}).textContent?.trim() || '',
             addr: [...document.querySelectorAll('.woocommerce-MyAccount-content address')].map((a) => getComputedStyle(a).fontStyle),
           }));
           return { ok: st.marks.length > 0 && st.marks.every((c) => c === 'rgba(0, 0, 0, 0)') && /^\d{1,2} de [a-z]+ de \d{4}$/.test(st.date) && st.addr.every((f) => f === 'normal'), detail: JSON.stringify(st) };
@@ -445,12 +551,8 @@ export const PAGES = {
           while ((await page.locator('.cart_item').count()) > 0) await Promise.all([page.waitForNavigation(), page.locator('.cart_item .remove').first().click()]);
           return { ok: out.every((x) => x.endsWith('false')), detail: out.join('; ') };
         });
-        await check('Mis citas: empty state with "Agendar visita" (appointments come in step 4)', async () => {
-          await page.goto(`${WP}/mi-cuenta/mis-citas/`);
-          const t = (await text(page, '.woocommerce-MyAccount-content')).replace(/\s+/g, ' ');
-          return { ok: /Aún no tienes citas/.test(t) && (await page.locator('.woocommerce-MyAccount-content a[href$="/agendar-cita/"]').count()) === 1, detail: t };
-        });
         await check('"Cerrar sesión" signs out', async () => {
+          await page.goto(`${WP}/mi-cuenta/`);
           await Promise.all([page.waitForNavigation(), page.locator('.woocommerce-MyAccount-navigation a', { hasText: 'Cerrar sesión' }).click()]);
           await page.goto(`${WP}/mi-cuenta/`);
           return { ok: (await page.locator('form.woocommerce-form-login').count()) === 1, detail: page.url().replace(WP, '') };
@@ -481,7 +583,850 @@ export const PAGES = {
         });
         await page.close();
       } finally {
-        wp(['eval', `foreach (array('vl-account-test@example.com', 'vl-register-test@example.com') as $e) { foreach (wc_get_orders(array('limit' => -1, 'billing_email' => $e)) as $o) { $o->delete(true); } $u = get_user_by('email', $e); if ($u) { require_once ABSPATH . 'wp-admin/includes/user.php'; wp_delete_user($u->ID); } }`]);
+        wp(['eval', `foreach (array('vl-account-test@example.com', 'vl-register-test@example.com', 'vl-other-test@example.com') as $e) { foreach (get_posts(array('post_type' => 'vl_appointment', 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids', 'meta_key' => 'vl_client_email', 'meta_value' => $e)) as $i) { wp_delete_post($i, true); } foreach (wc_get_orders(array('limit' => -1, 'billing_email' => $e)) as $o) { $o->delete(true); } $u = get_user_by('email', $e); if ($u) { require_once ABSPATH . 'wp-admin/includes/user.php'; wp_delete_user($u->ID); } }`]);
+      }
+    },
+  },
+  agendar: {
+    url: '/agendar-cita/',
+    board: 'Agendar',
+    async behaviour(ctx, check) {
+      const bin = path.join(HERE, '..', '..', 'bin', 'wp');
+      const wp = (args, input) => execFileSync(bin, args, { encoding: 'utf8', input }).trim();
+      const EMAIL = 'vl-agendar-test@example.com';
+      const MAILPIT = 'http://localhost:10000';
+      const API = `${WP}/wp-json/villeda/v1`;
+      const appt = (id) => JSON.parse(wp(['eval', `$i = ${Number(id)}; $g = function ($k) use ($i) { return get_post_meta($i, $k, true); }; echo wp_json_encode(array('store' => get_the_title((int) $g('vl_store_id')), 'date' => $g('vl_date'), 'time' => $g('vl_time'), 'status' => $g('vl_status'), 'product' => (int) $g('vl_product_id'), 'ref' => $g('vl_product_ref'), 'source' => $g('vl_source'), 'interest' => $g('vl_interest'), 'utm_source' => $g('vl_utm_source'), 'utm_campaign' => $g('vl_utm_campaign'), 'name' => $g('vl_client_name'), 'notes' => $g('vl_client_notes')));`]));
+      const mailTotal = async () => (await (await fetch(`${MAILPIT}/api/v1/messages?limit=1`)).json()).total;
+      const clearRateLimits = () => wp(['eval', `global $wpdb; $wpdb->query("DELETE FROM {$wpdb->options} WHERE option_name LIKE '%vl_rl_%'");`]);
+      const cleanup = () => wp(['eval', `foreach (get_posts(array('post_type' => 'vl_appointment', 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids', 'meta_key' => 'vl_client_email', 'meta_value' => '${EMAIL}')) as $i) { wp_delete_post($i, true); }`]);
+      const sku = '2239-PC5-00509';
+      const skuId = Number(wp(['eval', `echo wc_get_product_id_by_sku('${sku}');`]));
+      const skuG = 'L3.781.4.96.6'; // available at Galerías La Pradera (the keyboard booking's store)
+      const skuGId = Number(wp(['eval', `echo wc_get_product_id_by_sku('${skuG}');`]));
+      const live = (page) => page.locator('[data-vl-live]').innerText();
+      const stepNow = async (page) => (await page.locator('.vl-stepper [aria-current="step"]').innerText()).trim();
+      const next = (page) => page.locator('[data-vl-next]').click();
+      const enabledDates = (page) => page.locator('.vl-calendar button:not([disabled])');
+      // Walk the steps with the pointer: store (by name), the n-th enabled day, the first free time, up to "Datos".
+      async function toDetails(page, { store = 'Oakland Place', day = 3, ref = 'Referencia de prueba' } = {}) {
+        await page.locator('.vl-radio-card[data-store]', { hasText: store }).click();
+        await next(page);
+        await enabledDates(page).nth(day).click();
+        await next(page);
+        await page.locator('.vl-slots button:not([disabled])').first().click();
+        await next(page);
+        // Producto is required: a prefilled product (?producto=) already satisfies it, otherwise type a reference.
+        if (!(await page.inputValue('#ref'))) await page.fill('#ref', ref);
+        await page.keyboard.press('Escape');
+        await next(page); // Producto -> Datos
+        await page.locator('#fn').waitFor();
+      }
+      async function fillDetails(page, o = {}) {
+        await page.fill('#fn', o.name ?? 'Prueba Agendar');
+        await page.fill('#fw', o.wa ?? '5555-1234');
+        await page.fill('#fe', o.email ?? EMAIL);
+        await page.fill('#fm', o.notes ?? 'Prueba automática');
+      }
+      // Tab until the element has focus (a real keyboard walk), then act.
+      async function tabTo(page, loc) {
+        const h = await loc.elementHandle();
+        for (let i = 0; i < 160; i += 1) {
+          if (await page.evaluate((el) => document.activeElement === el, h)) return true;
+          await page.keyboard.press('Tab');
+        }
+        return false;
+      }
+      const press = async (page, loc, key = 'Enter') => { if (!(await tabTo(page, loc))) throw new Error(`could not Tab to ${loc}`); await page.keyboard.press(key); };
+      // Fake the booking POST (nothing is created) and record what the page sent.
+      async function fakePost(page, status, body) {
+        const sent = [];
+        await page.route('**/wp-json/villeda/v1/appointments', async (route) => {
+          sent.push({ headers: route.request().headers(), body: route.request().postDataJSON() });
+          await route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+        });
+        return sent;
+      }
+      const shot = (page, name) => page.screenshot({ path: path.join(HERE, 'out', 'pages', 'agendar', `1440-${name}.png`), fullPage: true });
+      let created = 0;
+      let page;
+      try {
+        cleanup();
+        clearRateLimits();
+        page = await open(ctx, `${WP}/agendar-cita/`);
+
+        await check('the steps advance in order and Back keeps the choices; focus moves to the new heading; changes are announced', async () => {
+          const out = [await stepNow(page)];
+          await next(page); // nothing chosen yet
+          const alert = (await page.locator('[data-vl-alert]').innerText().catch(() => '')).trim();
+          out.push(`after empty Continuar: ${await stepNow(page)} / "${alert}"`);
+          await page.locator('.vl-radio-card[data-store]', { hasText: 'Oakland Place' }).click();
+          await next(page);
+          const focus = await page.evaluate(() => `${document.activeElement.tagName}:${document.activeElement.textContent.trim()}`);
+          out.push(await stepNow(page), `focus ${focus}`, `live "${(await live(page)).trim()}"`);
+          await enabledDates(page).nth(2).click();
+          await next(page);
+          out.push(await stepNow(page));
+          await page.locator('.vl-slots button:not([disabled])').first().click();
+          await next(page);
+          out.push(await stepNow(page)); // Producto
+          await next(page); // nothing typed: the step is required, so it stays here with an inline error
+          const refBlock = await page.evaluate(() => ({ step: document.querySelector('.vl-stepper [aria-current="step"]').textContent, focus: document.activeElement.id, err: (document.querySelector('#vl-ref-err') || {}).textContent, invalid: document.querySelector('#ref').getAttribute('aria-invalid') }));
+          await page.fill('#ref', 'Casio vintage');
+          await page.keyboard.press('Escape');
+          await next(page);
+          out.push(await stepNow(page)); // Datos
+          await page.locator('[data-vl-prev]').click();
+          out.push(`back: ${await stepNow(page)}`);
+          await page.locator('[data-vl-prev]').click();
+          await page.locator('[data-vl-prev]').click();
+          const pressed = await enabledDates(page).evaluateAll((els) => els.filter((e) => e.getAttribute('aria-pressed') === 'true').length);
+          out.push(`back x2: ${await stepNow(page)}, pressed dates ${pressed}`);
+          const ok = out[0].includes('Tienda') && /Elige/i.test(alert) && out[1].includes('Tienda') && out[2].includes('Fecha') && focus === 'H2:Elige el día' && /Paso 2 de 6/.test(await live(page)) && out[5].includes('Hora') && out[6].includes('Producto') && out[7].includes('Datos') && out[8].includes('back: ') && out[8].includes('Producto') && out[9].includes('Fecha') && pressed === 1
+            && refBlock.step.includes('Producto') && refBlock.focus === 'ref' && refBlock.err === 'Dinos qué producto o referencia te interesa.' && refBlock.invalid === 'true';
+          return { ok, detail: out.join(' | ') };
+        });
+
+        await check('?tienda=oakland-place preselects the store (card pressed, summary filled)', async () => {
+          await page.goto(`${WP}/agendar-cita/?tienda=oakland-place`);
+          await page.locator('.vl-radio-card[data-store]').first().waitFor();
+          const pressed = await page.$$eval('.vl-radio-card[data-store]', (els) => els.filter((e) => e.getAttribute('aria-pressed') === 'true').map((e) => e.querySelector('b').textContent));
+          const sum = await page.locator('.vl-booking__summary dd').first().innerText();
+          return { ok: pressed.length === 1 && pressed[0] === 'Oakland Place' && sum === 'Oakland Place', detail: `${pressed} / ${sum}` };
+        });
+
+        await check('the 7 stores come from the API, with name and address', async () => {
+          const api = await (await fetch(`${API}/stores`)).json();
+          await page.goto(`${WP}/agendar-cita/`);
+          const cards = await page.$$eval('.vl-radio-card[data-store]', (els) => els.map((e) => [e.querySelector('b').textContent, e.querySelector('small').textContent]));
+          return { ok: cards.length === 7 && api.every((s, i) => cards[i][0] === s.name && cards[i][1] === s.address), detail: cards.map((c) => c[0]).join(', ') };
+        });
+
+        await check('dates: today + the next 30 days, no-slot days disabled (equal to /slots), times equal /slots', async () => {
+          // Oakland Place gets one closed date for this check (restored afterwards), so a disabled day exists.
+          const closed = JSON.parse(wp(['eval', `$m = get_post_meta(325, 'vl_closed_dates', true); echo wp_json_encode(is_array($m) ? $m : array());`]));
+          const closedDay = new Date(Date.now() + 9 * 86400000).toLocaleDateString('en-CA', { timeZone: 'America/Guatemala' });
+          wp(['eval', `update_post_meta(325, 'vl_closed_dates', ${JSON.stringify(JSON.stringify([...closed, closedDay]))} ? json_decode(${JSON.stringify(JSON.stringify([...closed, closedDay]))}, true) : array());`]);
+          try {
+          await page.goto(`${WP}/agendar-cita/`);
+          await page.locator('.vl-radio-card[data-store]', { hasText: 'Oakland Place' }).click();
+          await next(page);
+          await page.locator('.vl-calendar button').first().waitFor();
+          await page.waitForFunction(() => document.querySelector('.vl-calendar').getAttribute('aria-busy') !== 'true');
+          const days = await page.$$eval('.vl-calendar button', (els) => els.map((e) => [e.dataset.date, e.disabled]));
+          const store = (await (await fetch(`${API}/stores`)).json()).find((s) => s.slug === 'oakland-place');
+          const mismatches = [];
+          let off = 0;
+          for (const [date, disabled] of days) {
+            const free = (await (await fetch(`${API}/slots?store=${store.id}&date=${date}`)).json()).slots;
+            if ((free.length === 0) !== disabled) mismatches.push(date);
+            if (disabled) off += 1;
+          }
+          // The times of the first enabled day.
+          const first = days.find((d) => !d[1])[0];
+          await page.locator(`.vl-calendar button[data-date="${first}"]`).click();
+          await next(page);
+          // Wait for the day's times to load (flag 64: reading them mid-load once gave "0 free, 15 struck").
+          await page.waitForSelector('.vl-slots[aria-busy="false"]');
+          const free = (await (await fetch(`${API}/slots?store=${store.id}&date=${first}`)).json()).slots;
+          const shown = await page.$$eval('.vl-slots button:not([disabled])', (els) => els.map((e) => e.textContent.trim()));
+          const struck = await page.locator('.vl-slots button[disabled]').count();
+          const dates = days.map((d) => d[0]);
+          const span = (new Date(dates.at(-1)) - new Date(dates[0])) / 86400000;
+          await shot(page, 'hora');
+          const closedBtn = days.find((d) => d[0] === closedDay);
+          return { ok: days.length === 31 && span === 30 && mismatches.length === 0 && off >= 1 && closedBtn && closedBtn[1] && JSON.stringify(shown) === JSON.stringify(free) && free.length > 0, detail: `${days.length} days (${dates[0]}..${dates.at(-1)}), ${off} disabled (closed ${closedDay}), mismatches ${mismatches}; times ${shown.length} free on screen, ${free.length} from /slots, ${struck} struck` };
+          } finally {
+            wp(['eval', `update_post_meta(325, 'vl_closed_dates', json_decode(${JSON.stringify(JSON.stringify(closed))}, true));`]);
+          }
+        });
+
+        await check('?producto=<SKU> shows the watch in the product step and sends source product_page, the product and the UTM', async () => {
+          await page.goto(`${WP}/agendar-cita/?producto=${sku}&utm_source=newsletter&utm_campaign=navidad`);
+          const sent = await fakePost(page, 429, { code: 'villeda_rate_limited', message: 'Hiciste demasiados intentos. Espera unos minutos e inténtalo de nuevo.', data: { status: 429 } });
+          await toDetails(page);
+          await page.locator('[data-vl-prev]').click();
+          const card = (await page.locator('[data-vl-product]').innerText()).replace(/\s+/g, ' ');
+          await next(page);
+          const stillThere = await page.locator('[data-vl-product]').count() + 1;
+          await fillDetails(page);
+          await next(page); // Confirmar cita -> faked 429
+          await page.locator('[data-vl-alert]').waitFor();
+          const alert = (await page.locator('[data-vl-alert]').innerText()).trim();
+          const b = sent[0]?.body ?? {};
+          await shot(page, 'datos-error');
+          return { ok: /2239-PC5-00509/.test(card) && stillThere === 1 && b.source === 'product_page' && b.product_id === skuId && b.interest === 'watches' && b.utm_source === 'newsletter' && b.utm_campaign === 'navidad' && b.website === '' && !!sent[0].headers['x-wp-nonce'] && /demasiados intentos/.test(alert) && sent.length === 1, detail: `${card}; ${JSON.stringify(b)}; nonce ${!!sent[0]?.headers['x-wp-nonce']}; "${alert}"` };
+        });
+
+        await check('?motivo=boda sends interest wedding, source boda_page; ?origen=chatbot overrides; a free-text reference goes as product_ref', async () => {
+          const out = [];
+          let ok = true;
+          for (const [q, src, interest] of [['motivo=boda', 'boda_page', 'wedding'], ['motivo=boda&origen=chatbot', 'chatbot', 'wedding'], ['', 'booking_form', 'watches']]) {
+            await page.goto(`${WP}/agendar-cita/${q ? `?${q}` : ''}`);
+            const sent = await fakePost(page, 429, { code: 'villeda_rate_limited', message: 'Hiciste demasiados intentos.', data: { status: 429 } });
+            await toDetails(page);
+            await fillDetails(page);
+            await next(page);
+            await page.locator('[data-vl-alert]').waitFor();
+            const b = sent[0].body;
+            out.push(`${q || '(none)'} -> ${b.source}/${b.interest}`);
+            ok = ok && b.source === src && b.interest === interest;
+          }
+          // Free text (last page load): go back to the product step.
+          await page.goto(`${WP}/agendar-cita/`);
+          const sent = await fakePost(page, 429, { code: 'villeda_rate_limited', message: 'x', data: { status: 429 } });
+          await toDetails(page);
+          await page.locator('[data-vl-prev]').click();
+          await page.fill('#ref', 'Casio vintage dorado');
+          await page.waitForTimeout(500);
+          await page.keyboard.press('Escape');
+          await next(page);
+          await fillDetails(page);
+          await next(page);
+          await page.locator('[data-vl-alert]').waitFor();
+          const b = sent[0].body;
+          out.push(`free text -> ${JSON.stringify([b.product_ref, b.product_id ?? null])}`);
+          return { ok: ok && b.product_ref === 'Casio vintage dorado' && !b.product_id, detail: out.join('; ') };
+        });
+
+        await check('Producto: the combobox searches products of the chosen interest available at the picked store (labels from /products/search), picking one sets the product; Escape closes the list', async () => {
+          await page.goto(`${WP}/agendar-cita/`);
+          const sent = await fakePost(page, 429, { code: 'villeda_rate_limited', message: 'x', data: { status: 429 } });
+          await toDetails(page, { store: 'C.C. Portales' });
+          await page.locator('[data-vl-prev]').click();
+          const roles = await page.locator('#ref').getAttribute('role');
+          await page.fill('#ref', 'skag');
+          await page.waitForSelector('.vl-search__suggest:not([hidden]) .vl-search__item');
+          await page.keyboard.press('Escape');
+          const closed = await page.locator('.vl-search__suggest').isHidden();
+          await page.fill('#ref', 'skagen');
+          await page.waitForSelector('.vl-search__suggest:not([hidden]) .vl-search__item');
+          const first = (await page.locator('.vl-search__suggest .vl-search__item').first().innerText()).replace(/\s+/g, ' ');
+          await page.locator('.vl-search__suggest .vl-search__item').first().click();
+          const card = (await page.locator('[data-vl-product]').innerText()).replace(/\s+/g, ' ');
+          await next(page);
+          await fillDetails(page);
+          await next(page);
+          await page.locator('[data-vl-alert]').waitFor();
+          const id = Number(wp(['eval', `echo wc_get_product_id_by_sku('SKW6851');`]));
+          return { ok: roles === 'combobox' && closed && /Disponible/.test(first) && /SKW6851/.test(card) && sent[0].body.product_id === id && sent[0].body.interest === 'watches', detail: `closed ${closed}; "${first}"; ${card}; product_id ${sent[0].body.product_id} (want ${id})` };
+        });
+
+        await check('Producto: each interest searches its own type at the store (watches, joyeria, boda) and a showcase piece can be picked; the list equals the API', async () => {
+          const store = (await (await fetch(`${API}/stores`)).json()).find((s) => s.slug === 'cc-miraflores');
+          await page.goto(`${WP}/agendar-cita/`);
+          const sent = await fakePost(page, 429, { code: 'villeda_rate_limited', message: 'x', data: { status: 429 } });
+          await toDetails(page, { store: 'C.C. Miraflores' });
+          await page.locator('[data-vl-prev]').click();
+          const out = [];
+          let ok = true;
+          for (const [interest, label] of [['watches', 'Relojes'], ['jewelry', 'Joyería'], ['wedding', 'Boda y compromiso']]) {
+            await page.locator(`[data-interest="${interest}"]`).click();
+            await page.fill('#ref', '');
+            await page.locator('#ref').focus();
+            await page.waitForSelector('.vl-search__suggest:not([hidden]) .vl-search__item');
+            const ui = await page.$$eval('.vl-search__suggest .vl-search__item', (els) => els.map((e) => e.textContent.replace(/\s+/g, ' ').trim()));
+            const api = await (await fetch(`${API}/products/search?store=${store.slug}&interest=${interest}`)).json();
+            const same = ui.length === api.length && api.every((p, i) => ui[i].includes(p.name) && ui[i].includes(p.sku) && ui[i].includes(p.availability));
+            out.push(`${label}: ${ui.length}`);
+            ok = ok && ui.length > 0 && same;
+            await page.keyboard.press('Escape');
+          }
+          // Wedding is selected now: pick the first piece; its id goes with the booking.
+          await page.locator('#ref').focus();
+          await page.fill('#ref', 'argollas');
+          await page.waitForSelector('.vl-search__suggest:not([hidden]) .vl-search__item');
+          await page.locator('.vl-search__suggest .vl-search__item').first().click();
+          const card = (await page.locator('[data-vl-product]').innerText()).replace(/\s+/g, ' ');
+          await next(page);
+          await fillDetails(page);
+          await next(page);
+          await page.locator('[data-vl-alert]').waitFor();
+          const b = sent[0].body;
+          const want = JSON.parse(wp(['eval', `echo wp_json_encode(array_map('wc_get_product_id_by_sku', array('B-ARO-001', 'B-ARO-002', 'B-ARO-003')));`]));
+          return { ok: ok && /B-ARO-00\d/.test(card) && b.interest === 'wedding' && want.includes(b.product_id), detail: `${out.join(', ')}; ${card}; ${JSON.stringify(b)}` };
+        });
+
+        await check('Producto is required for every interest, Servicio included: blank blocks Continuar, Spanish inline error, focus in the field; Servicio is a plain text field with its note', async () => {
+          await page.goto(`${WP}/agendar-cita/`);
+          await toDetails(page, { store: 'Oakland Place' });
+          await page.locator('[data-vl-prev]').click();
+          const out = [];
+          let ok = true;
+          for (const interest of ['watches', 'jewelry', 'wedding', 'service']) {
+            await page.locator(`[data-interest="${interest}"]`).click();
+            await page.fill('#ref', '');
+            await page.keyboard.press('Escape');
+            await next(page);
+            const r = await page.evaluate(() => ({ step: document.querySelector('.vl-stepper [aria-current="step"]').textContent, focus: document.activeElement.id, err: (document.querySelector('#vl-ref-err') || {}).textContent, invalid: document.querySelector('#ref').getAttribute('aria-invalid'), role: document.querySelector('#ref').getAttribute('role'), label: document.querySelector('label[for="ref"]').textContent, help: document.querySelector('#vl-ref-help').textContent }));
+            out.push(`${interest}: ${r.step.trim()} / ${r.focus} / ${r.role} / "${r.label}"`);
+            ok = ok && r.step.includes('Producto') && r.focus === 'ref' && r.err === 'Dinos qué producto o referencia te interesa.' && r.invalid === 'true';
+            if (interest === 'service') {
+              ok = ok && r.role === null && r.label === 'Modelo de tu reloj o pieza' && r.help.includes('Te confirmaremos por WhatsApp si el servicio está disponible en esa tienda.');
+              await shot(page, 'producto-servicio');
+            } else {
+              ok = ok && r.role === 'combobox' && r.label.includes('Referencia o producto específico');
+            }
+          }
+          await page.fill('#ref', 'Omega Seamaster 1998');
+          await next(page);
+          const step = await stepNow(page);
+          return { ok: ok && step.includes('Datos'), detail: `${out.join(' | ')} | typed model -> ${step}` };
+        });
+
+        await check('a picked product is rechecked against the store: not available there -> cleared, typed text kept, Spanish note; available -> kept', async () => {
+          const toProducto = async () => {
+            await next(page);
+            await enabledDates(page).nth(3).click();
+            await next(page);
+            await page.locator('.vl-slots button:not([disabled])').first().click();
+            await next(page);
+            await page.locator('#ref').waitFor();
+          };
+          const read = () => page.evaluate(() => ({ cards: document.querySelectorAll('[data-vl-product]').length, value: document.querySelector('#ref').value, note: (document.querySelector('[data-vl-ref-note]') || {}).textContent || '' }));
+          await page.goto(`${WP}/agendar-cita/?producto=SKW6851&tienda=oakland-place`); // Skagen is only at Peri Roosevelt and Portales
+          await toProducto();
+          await page.waitForFunction(() => !document.querySelector('[data-vl-product]') && document.querySelector('[data-vl-ref-note]'), null, { timeout: 5000 }).catch(() => null);
+          const away = await read();
+          await page.goto(`${WP}/agendar-cita/?producto=SKW6851&tienda=cc-portales`);
+          await toProducto();
+          await page.waitForTimeout(800);
+          const here = await read();
+          return { ok: away.cards === 0 && away.value === 'Skagen SKW6851' && away.note === 'Esa pieza no está en Oakland Place; elige otra o escribe la referencia.' && here.cards === 1 && here.note === '', detail: `Oakland ${JSON.stringify(away)}; Portales ${JSON.stringify(here)}` };
+        });
+
+        await check('a taken slot (409) sends the client back to the times, refreshed, with the message', async () => {
+          await page.goto(`${WP}/agendar-cita/`);
+          await fakePost(page, 409, { code: 'villeda_slot_unavailable', message: 'Ese horario ya no está disponible. Elige otro, por favor.', data: { status: 409 } });
+          await toDetails(page);
+          await fillDetails(page);
+          await next(page);
+          await page.locator('[data-vl-alert]').waitFor();
+          const step = await stepNow(page);
+          const alert = (await page.locator('[data-vl-alert]').innerText()).trim();
+          const pressed = await page.locator('.vl-slots button[aria-pressed="true"]').count();
+          return { ok: step.includes('Hora') && /ya no está disponible/.test(alert) && pressed === 0, detail: `${step}; "${alert}"; pressed slots ${pressed}` };
+        });
+
+        await page.unrouteAll({ behavior: 'ignoreErrors' }); // from here on the POSTs are real
+        await check('API validation errors in Spanish next to the fields (missing name, invalid email)', async () => {
+          await page.goto(`${WP}/agendar-cita/`);
+          await toDetails(page);
+          await fillDetails(page, { name: '', email: 'no-es-un-correo' });
+          await next(page);
+          await page.locator('.vl-field.is-error').first().waitFor();
+          const errs = await page.$$eval('.vl-field.is-error', (els) => els.map((e) => `${e.querySelector('input,textarea').id}: ${e.querySelector('.vl-help').textContent.trim()} [invalid ${e.querySelector('input,textarea').getAttribute('aria-invalid')}]`));
+          const step = await stepNow(page);
+          await shot(page, 'datos-errores');
+          return { ok: step.includes('Datos') && errs.length === 2 && /fn: Escribe tu nombre\./.test(errs[0]) && /fe: Escribe un correo válido\./.test(errs[1]) && errs.every((e) => /invalid true/.test(e)), detail: errs.join(' | ') };
+        });
+        if (appt && wp(['eval', `echo count(get_posts(array('post_type'=>'vl_appointment','post_status'=>'any','numberposts'=>-1,'fields'=>'ids','meta_key'=>'vl_client_email','meta_value'=>'${EMAIL}')));`]) !== '0') throw new Error('validation created an appointment');
+
+        // A full booking by keyboard only, from a product page link, then 2 emails, then the manage links.
+        let id = 0;
+        let manage = {};
+        await check('keyboard only: a full booking (store, day, time, watch, details, confirm) creates the appointment, shows the confirmation, sends 2 emails', async () => {
+          clearRateLimits();
+          const mailBefore = await mailTotal();
+          await page.goto(`${WP}/agendar-cita/?producto=${skuG}&utm_source=newsletter&utm_campaign=navidad`);
+          await page.locator('.vl-radio-card[data-store]').first().waitFor();
+          await page.locator('.vl-radio-card[data-store]', { hasText: 'Galerías La Pradera' }).focus();
+          await page.keyboard.press('Enter');
+          await press(page, page.locator('[data-vl-next]'), 'Enter');
+          await page.waitForSelector('.vl-calendar:not([aria-busy="true"]) button');
+          await page.waitForFunction(() => document.querySelectorAll('.vl-calendar button:not([disabled])').length > 0);
+          await press(page, enabledDates(page).nth(4), 'Space');
+          await press(page, page.locator('[data-vl-next]'), 'Enter');
+          await press(page, page.locator('.vl-slots button:not([disabled])').nth(1), 'Enter');
+          await press(page, page.locator('[data-vl-next]'), 'Enter');
+          const watch = await page.locator('[data-vl-product]').count();
+          await press(page, page.locator('[data-vl-next]'), 'Enter');
+          await press(page, page.locator('#fn'));
+          await page.keyboard.type('Prueba Agendar');
+          await page.keyboard.press('Tab');
+          await page.keyboard.type('55551234');
+          await page.keyboard.press('Tab');
+          await page.keyboard.type(EMAIL);
+          await page.keyboard.press('Tab');
+          await page.keyboard.type('Prueba automática');
+          await press(page, page.locator('[data-vl-next]'), 'Enter');
+          await page.locator('.vl-confirm').waitFor();
+          created += 1;
+          const t = (await page.locator('.vl-confirm').innerText()).replace(/\s+/g, ' ');
+          const wa = await page.locator('.vl-confirm a[href^="https://wa.me/50253444405"]').getAttribute('href');
+          const waze = await page.locator('.vl-confirm a[href^="https://waze.com/ul"]').getAttribute('href');
+          manage = {
+            cancel: await page.locator('.vl-confirm a[href*="accion=cancelar"]').getAttribute('href'),
+            resched: await page.locator('.vl-confirm a[href*="accion=reprogramar"]').getAttribute('href'),
+          };
+          id = Number(new URL(manage.cancel).searchParams.get('cita'));
+          const focus = await page.evaluate(() => document.activeElement.tagName);
+          await shot(page, 'confirmacion');
+          let mail = 0;
+          for (let i = 0; i < 20 && mail < 2; i += 1) { mail = (await mailTotal()) - mailBefore; if (mail < 2) await page.waitForTimeout(300); }
+          const a = appt(id);
+          const ok = watch === 1 && a.store === 'Galerías La Pradera' && a.status === 'pending' && a.product === skuGId && a.source === 'product_page' && a.utm_source === 'newsletter' && a.interest === 'watches' && a.name === 'Prueba Agendar' && /^\d{4}-\d{2}-\d{2}$/.test(a.date) && /^\d\d:\d\d$/.test(a.time)
+            && t.includes('Galerías La Pradera') && t.includes(a.time) && /Blvd\. Los Próceres/.test(t) && /¡Te esperamos!/.test(t) && decodeURIComponent(wa).includes(`cita #${id}`) && /waze\.com\/ul\?q=/.test(waze) && mail === 2 && focus === 'H2';
+          return { ok, detail: `#${id} ${JSON.stringify(a)}; emails +${mail}; confirmation "${t.slice(0, 160)}"; focus ${focus}` };
+        });
+
+        await check('a wrong token shows a polite error and no appointment data', async () => {
+          const bad = new URL(manage.cancel);
+          bad.searchParams.set('token', 'x'.repeat(32));
+          await page.goto(bad.href);
+          const t = (await page.locator('[data-vl-block="agendar-cita"]').innerText()).replace(/\s+/g, ' ');
+          const html = await page.content();
+          const a = appt(id);
+          return { ok: /No pudimos verificar tu cita/.test(t) && !t.includes('Galerías') && !html.includes(a.date) && !html.includes('Prueba Agendar') && a.status === 'pending', detail: t.slice(0, 200) };
+        });
+
+        await check('reschedule link: shows the summary, new day and time (steps re-used), moves the appointment, shows the result', async () => {
+          const before = appt(id);
+          await page.goto(manage.resched);
+          const sum = (await page.locator('[data-vl-manage]').innerText()).replace(/\s+/g, ' ');
+          await shot(page, 'reprogramar');
+          await page.locator('.vl-calendar button:not([disabled])').nth(8).click();
+          await next(page);
+          await page.locator('.vl-slots button:not([disabled])').last().click();
+          await page.locator('[data-vl-confirm]').click();
+          await page.locator('[data-vl-result]').waitFor();
+          const res = (await page.locator('[data-vl-result]').innerText()).replace(/\s+/g, ' ');
+          const a = appt(id);
+          return { ok: sum.includes('Galerías La Pradera') && a.status === 'rescheduled' && (a.date !== before.date || a.time !== before.time) && res.includes(a.time) && /reprogramada/i.test(res), detail: `${before.date} ${before.time} -> ${a.date} ${a.time} (${a.status}); "${res.slice(0, 140)}"` };
+        });
+
+        await check('cancel link: asks for confirmation, then cancels (status cancelled); the link then says it can no longer be changed', async () => {
+          await page.goto(manage.cancel);
+          const ask = (await page.locator('[data-vl-manage]').innerText()).replace(/\s+/g, ' ');
+          const stillOpen = appt(id).status;
+          await page.locator('[data-vl-confirm]').click();
+          await page.locator('[data-vl-result]').waitFor();
+          const res = (await page.locator('[data-vl-result]').innerText()).replace(/\s+/g, ' ');
+          const a = appt(id);
+          await page.goto(manage.cancel);
+          const again = (await page.locator('[data-vl-block="agendar-cita"]').innerText()).replace(/\s+/g, ' ');
+          return { ok: /¿Cancelar tu cita\?/.test(ask) && stillOpen === 'rescheduled' && a.status === 'cancelled' && /cancelada/i.test(res) && /ya no se puede modificar|cancelada/i.test(again), detail: `ask "${ask.slice(0, 80)}"; ${a.status}; "${res.slice(0, 80)}"` };
+        });
+
+        await check('without JavaScript: a short message with WhatsApp and phone, no overflow', async () => {
+          const nctx = await ctx.browser().newContext({ ...CONTEXT, javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+          try {
+            const p = await nctx.newPage();
+            await p.goto(`${WP}/agendar-cita/`);
+            const box = p.locator('[data-vl-block="agendar-cita"]');
+            const t = (await box.innerText()).replace(/\s+/g, ' ');
+            const wa = await box.locator('a[href^="https://wa.me/50253444405"]').count();
+            const tel = await box.locator('a[href^="tel:"]').count();
+            const ow = await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+            return { ok: /necesita JavaScript|requiere JavaScript/i.test(t) && wa >= 1 && tel >= 1 && ow, detail: t.slice(0, 160) };
+          } finally { await nctx.close(); }
+        });
+      } finally {
+        if (page) await page.close().catch(() => null);
+        cleanup();
+        clearRateLimits();
+        const left = wp(['eval', `echo count(get_posts(array('post_type'=>'vl_appointment','post_status'=>'any','numberposts'=>-1,'fields'=>'ids','meta_key'=>'vl_client_email','meta_value'=>'${EMAIL}')));`]);
+        await check('every test appointment is deleted', async () => ({ ok: left === '0' && created === 1, detail: `${created} created over HTTP, ${left} left` }));
+      }
+    },
+  },
+  tiendas: {
+    url: '/tiendas/',
+    board: 'Tiendas',
+    async behaviour(ctx, check) {
+      const bin = path.join(HERE, '..', '..', 'bin', 'wp');
+      const wp = (args, input) => execFileSync(bin, args, { encoding: 'utf8', input }).trim();
+      // The board's `const S` (design/Tiendas.dc.html), parsed, is the expected data.
+      const src = fs.readFileSync(path.join(HERE, '..', '..', 'design', 'Tiendas.dc.html'), 'utf8');
+      const S = JSON.parse(/const S = (\[.*?\]);\n/s.exec(src)[1]);
+      const slugOf = (n) => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      const rows = (page) => page.locator('.vl-store-row');
+            let page = await open(ctx, `${WP}/tiendas/`);
+      await check('exactly the board\'s 7 stores, with name, zone and address', async () => {
+        const got = await page.$$eval('.vl-store-row', (els) => els.map((e) => ({ name: e.querySelector('h2').textContent.trim(), zone: e.querySelector('.vl-eyebrow').textContent.trim(), address: e.querySelector('[data-vl-address]').textContent.trim() })));
+        const want = S.map((s) => ({ name: s.name, zone: s.zone, address: s.address }));
+        const key = (a) => JSON.stringify(a.sort((x, y) => x.name.localeCompare(y.name)));
+        return { ok: got.length === 7 && key(got) === key(want), detail: `${got.length} rows: ${got.map((g) => g.name).join(', ')}` };
+      });
+      await check('phones are tel:+502 links; the first matches the board', async () => {
+        const bad = [];
+        for (const s of S) {
+          const hrefs = await rows(page).filter({ hasText: s.name }).first().locator('a[href^="tel:"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+          const texts = s.phone.split(' · ').map((p) => `tel:+502${p.replace(/\D/g, '')}`);
+          if (hrefs[0] !== `tel:+502${s.tel}` || JSON.stringify(hrefs) !== JSON.stringify(texts)) bad.push(`${s.name}: ${hrefs}`);
+        }
+        return { ok: bad.length === 0, detail: bad.join('; ') || 'all 7' };
+      });
+      await check('Waze links are encoded, new tab, noopener', async () => {
+        const bad = [];
+        for (const s of S) {
+          const a = rows(page).filter({ hasText: s.name }).first().locator('a', { hasText: 'Cómo llegar con Waze' });
+          const href = await a.getAttribute('href');
+          const want = `https://waze.com/ul?q=${encodeURIComponent(s.waze)}&navigate=yes`;
+          if (href !== want || (await a.getAttribute('target')) !== '_blank' || !/noopener/.test(await a.getAttribute('rel'))) bad.push(`${s.name}: ${href}`);
+        }
+        return { ok: bad.length === 0, detail: bad.join('; ') || 'all 7' };
+      });
+      await check('"Agendar en esta tienda" goes to /agendar-cita/?tienda=<slug>', async () => {
+        const hrefs = await page.$$eval('.vl-store-row a.vl-btn', (as) => as.map((a) => new URL(a.href).pathname + new URL(a.href).search));
+        const want = S.map((s) => `/agendar-cita/?tienda=${slugOf(s.name)}`).sort();
+        const slugs = wp(['eval', `foreach (get_posts(array('post_type'=>'vl_store','numberposts'=>-1,'orderby'=>'menu_order','order'=>'ASC')) as $p) echo "/agendar-cita/?tienda=", $p->post_name, "\\n";`]).split('\n').sort();
+        return { ok: JSON.stringify([...hrefs].sort()) === JSON.stringify(slugs) && hrefs.length === 7, detail: `${hrefs.length} links; board-name slugs ${JSON.stringify(want) === JSON.stringify(slugs) ? 'match' : 'differ (ok, post slugs rule)'}` };
+      });
+      await check('the booking page preselects the store from ?tienda=', async () => {
+        try {
+          await Promise.all([page.waitForURL(/agendar-cita/), page.locator('.vl-store-row', { hasText: 'C.C. Miraflores' }).locator('a.vl-btn').click()]);
+          const url = page.url();
+          await page.locator('.vl-radio-card[data-store]').first().waitFor();
+          const checked = await page.$$eval('.vl-radio-card[data-store]', (els) => els.filter((e) => e.getAttribute('aria-pressed') === 'true').map((e) => e.querySelector('b').textContent));
+          return { ok: /tienda=cc-miraflores/.test(url) && checked.length === 1 && checked[0] === 'C.C. Miraflores', detail: `${url}: ${checked}` };
+        } finally { await page.goto(`${WP}/tiendas/`); }
+      });
+      await page.close();
+      // Open now: client side, Playwright clock at 15:00 and 21:00 GT.
+      for (const [time, badge, cls, label] of [['15:00', 'Abierto ahora', 'vl-badge--open', 'Abiertas ahora'], ['21:00', 'Cerrado · abre 10:00', 'vl-badge--soldout', 'Cerradas ahora · abren a las 10:00']]) {
+        const c = await ctx.browser().newContext({ ...CONTEXT, viewport: { width: 1440, height: 1000 } });
+        try {
+          const p = await c.newPage();
+          await p.clock.setFixedTime(new Date(`2026-11-24T${time}:00-06:00`));
+          await p.goto(`${WP}/tiendas/`, { waitUntil: 'load' });
+          await check(`client side ${time} GT: every store "${badge}"`, async () => {
+            const t = await p.$$eval('.vl-store-row [data-vl-store-status]', (els) => els.map((e) => [e.textContent.trim(), e.className]));
+            const meta = (await p.locator('.vl-stores-list .vl-meta').innerText()).replace(/\s+/g, ' ');
+            return { ok: t.length === 7 && t.every(([x, k]) => x === badge && k.includes(cls)) && meta.includes(label), detail: `${t.length} badges; ${meta}` };
+          });
+        } finally { await c.close(); }
+      }
+      // Server side, through the real render.php and the `villeda_now` filter (as check 10 does for the Home cards).
+      await check('server side (villeda_now): open 10:00-19:59, closed 20:00 and 09:59, texts', async () => {
+        const out = wp(['eval', `foreach (array("09:59","10:00","15:00","19:59","20:00","21:00") as $t) { $f = function () use ($t) { return new DateTimeImmutable("2026-11-24 $t", new DateTimeZone("America/Guatemala")); }; add_filter("villeda_now", $f); $h = render_block(array("blockName"=>"villeda/tiendas","attrs"=>array(),"innerBlocks"=>array(),"innerHTML"=>"","innerContent"=>array())); remove_filter("villeda_now", $f); echo $t, " ", substr_count($h, "vl-badge--open"), " ", substr_count($h, "vl-badge--soldout"), " ", substr_count($h, "Cerrado · abre 10:00"), "\\n"; }`]);
+        const want = '09:59 0 7 7\n10:00 7 0 0\n15:00 7 0 0\n19:59 7 0 0\n20:00 0 7 7\n21:00 0 7 7';
+        return { ok: out === want, detail: out.replace(/\n/g, ' | ') };
+      });
+      // Closed dates: today in a store's closed dates shows closed, even at 15:00 (set through WP-CLI, restored in finally).
+      const slug = 'cc-portales';
+      const sid = wp(['eval', `$p = get_posts(array('post_type'=>'vl_store','name'=>'${slug}','numberposts'=>1,'fields'=>'ids')); echo $p[0];`]);
+      const before = wp(['eval', `echo wp_json_encode(get_post_meta(${sid}, 'vl_closed_dates', true));`]);
+      try {
+        wp(['eval', `update_post_meta(${sid}, 'vl_closed_dates', array('2026-11-24'));`]);
+        const c = await ctx.browser().newContext({ ...CONTEXT, viewport: { width: 1440, height: 1000 } });
+        try {
+          const p = await c.newPage();
+          await p.clock.setFixedTime(new Date('2026-11-24T15:00:00-06:00'));
+          await p.goto(`${WP}/tiendas/`, { waitUntil: 'load' });
+          await check('closed date: that store shows closed at 15:00 (client side), the others stay open', async () => {
+            const t = await p.$$eval('.vl-store-row', (els) => els.map((e) => [e.querySelector('h2').textContent.trim(), e.querySelector('[data-vl-store-status]').textContent.trim()]));
+            const mine = t.find(([n]) => n === 'C.C. Portales')[1];
+            return { ok: /^Cerrado/.test(mine) && t.filter(([n, s]) => n !== 'C.C. Portales' && s === 'Abierto ahora').length === 6, detail: `${mine}; ${t.length} rows` };
+          });
+        } finally { await c.close(); }
+        await check('closed date: the server renders it closed too (villeda_now 2026-11-24 15:00)', async () => {
+          const out = wp(['eval', `$f = function () { return new DateTimeImmutable("2026-11-24 15:00", new DateTimeZone("America/Guatemala")); }; add_filter("villeda_now", $f); $h = render_block(array("blockName"=>"villeda/tiendas","attrs"=>array(),"innerBlocks"=>array(),"innerHTML"=>"","innerContent"=>array())); echo substr_count($h, "vl-badge--open"), " ", substr_count($h, "vl-badge--soldout");`]);
+          return { ok: out === '6 1', detail: `open/closed ${out}` };
+        });
+      } finally {
+        wp(['eval', `update_post_meta(${sid}, 'vl_closed_dates', json_decode('${before.replace(/'/g, "\\'")}', true) ?: array());`]);
+      }
+      await check('closed dates restored', async () => {
+        const now = wp(['eval', `echo wp_json_encode(get_post_meta(${sid}, 'vl_closed_dates', true));`]);
+        return { ok: now === before || (now === '[]' && before === '[]'), detail: `${before} -> ${now}` };
+      });
+      // Interactions: zone filter (tabs) and the active store (row <-> map pin), by pointer and by keyboard.
+      page = await open(ctx, `${WP}/tiendas/`);
+      await check('zone tabs: "Zona 10" shows 3 stores, count updates, aria-selected moves', async () => {
+        await page.getByRole('tab', { name: 'Zona 10', exact: true }).click();
+        const vis = await page.locator('.vl-store-row:visible').count();
+        const meta = await page.locator('.vl-stores-list .vl-meta').innerText();
+        const sel = await page.$$eval('[role="tab"]', (els) => els.filter((e) => e.getAttribute('aria-selected') === 'true').map((e) => e.textContent.trim()));
+        await page.getByRole('tab', { name: 'Todas' }).click();
+        return { ok: vis === 3 && /^3 tiendas/.test(meta) && sel.length === 1 && sel[0] === 'Zona 10' && (await page.locator('.vl-store-row:visible').count()) === 7, detail: `${vis} rows; "${meta.replace(/\s+/g, ' ')}"; selected ${sel}` };
+      });
+      await check('zone tabs by keyboard: arrows move and select, Home/End, roving tabindex', async () => {
+        await page.getByRole('tab', { name: 'Todas' }).focus();
+        await page.keyboard.press('ArrowRight');
+        const a = await page.evaluate(() => [document.activeElement.textContent.trim(), document.activeElement.getAttribute('aria-selected')]);
+        const n = await page.locator('.vl-store-row:visible').count();
+        await page.keyboard.press('End');
+        const b = await page.evaluate(() => document.activeElement.textContent.trim());
+        const m = await page.locator('.vl-store-row:visible').count();
+        await page.keyboard.press('Home');
+        const c = await page.evaluate(() => document.activeElement.textContent.trim());
+        const tabs = await page.$$eval('[role="tab"]', (els) => els.map((e) => e.tabIndex));
+        return { ok: a[0] === 'Zona 10' && a[1] === 'true' && n === 3 && /El Salvador/.test(b) && m === 1 && c === 'Todas' && tabs.filter((x) => x === 0).length === 1, detail: `${a}; ${n}; ${b}; ${m}; ${c}; tabindex ${tabs}` };
+      });
+      await check('hover/focus on a row highlights it and its map pin', async () => {
+        await rows(page).nth(3).hover();
+        const act = await page.$$eval('.vl-store-row.is-active h2', (els) => els.map((e) => e.textContent.trim()));
+        const pin = await page.$$eval('.vl-map__pin.is-active', (els) => els.map((e) => e.textContent.trim()));
+        await rows(page).nth(5).locator('a').first().focus();
+        const act2 = await page.$$eval('.vl-store-row.is-active h2', (els) => els.map((e) => e.textContent.trim()));
+        return { ok: act.length === 1 && act[0] === 'C.C. Miraflores' && pin[0] === 'C.C. Miraflores' && act2.length === 1 && act2[0] === 'C.C. Portales', detail: `${act}/${pin}; focus -> ${act2}` };
+      });
+      await check('map pin: click and keyboard (Enter) select the store, aria-pressed follows', async () => {
+        await page.locator('.vl-map__pin', { hasText: 'C.C. Peri Roosevelt' }).click();
+        const a = await page.$$eval('.vl-store-row.is-active h2', (els) => els.map((e) => e.textContent.trim()));
+        await page.locator('.vl-map__pin', { hasText: 'Oakland Place' }).focus();
+        await page.keyboard.press('Enter');
+        const b = await page.$$eval('.vl-store-row.is-active h2', (els) => els.map((e) => e.textContent.trim()));
+        const pressed = await page.$$eval('.vl-map__pin[aria-pressed="true"]', (els) => els.map((e) => e.textContent.trim()));
+        return { ok: a[0] === 'C.C. Peri Roosevelt' && a.length === 1 && b[0] === 'Oakland Place' && pressed.length === 1 && pressed[0] === 'Oakland Place', detail: `${a} -> ${b}; pressed ${pressed}` };
+      });
+      await check('a pin whose store is filtered out resets the filter to "Todas"', async () => {
+        await page.getByRole('tab', { name: 'Zona 11' }).click();
+        await page.locator('.vl-map__pin', { hasText: 'C.C. Portales' }).click();
+        const n = await page.locator('.vl-store-row:visible').count();
+        const active = await page.locator('.vl-store-row.is-active h2').innerText();
+        return { ok: n === 7 && active === 'C.C. Portales', detail: `${n} rows; ${active}` };
+      });
+      await page.close();
+      // The header: "Tiendas" is the current nav item.
+      page = await open(ctx, `${WP}/tiendas/`);
+      await check('header: "Tiendas" is the only aria-current nav item', async () => {
+        const cur = await page.$$eval('.vl-header__navlink[aria-current="page"]', (els) => els.map((e) => e.textContent.trim()));
+        const hero = await page.locator('.vl-breadcrumb [aria-current="page"]').innerText();
+        return { ok: cur.length === 1 && cur[0] === 'Tiendas' && hero === 'Tiendas', detail: `${cur}; breadcrumb ${hero}` };
+      });
+      await page.close();
+    },
+  },
+  portal: {
+    url: '/portal/',
+    board: 'Staff',
+    creds: null,
+    wp(args, input) { return execFileSync(path.join(HERE, '..', '..', 'bin', 'wp'), args, { encoding: 'utf8', input }).trim(); },
+    cleanup() {
+      this.wp(['eval', `
+        foreach (get_posts(array('post_type' => array('vl_appointment', 'vl_lead'), 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids', 'meta_key' => 'vl_portal_test', 'meta_value' => '1')) as $id) { wp_delete_post($id, true); }
+        foreach (wc_get_orders(array('limit' => -1, 'meta_key' => '_vl_portal_test', 'meta_value' => '1', 'return' => 'ids')) as $o) { wc_get_order($o)->delete(true); }
+        require_once ABSPATH . 'wp-admin/includes/user.php';
+        foreach (get_users(array('search' => 'vl-portal-test-*', 'search_columns' => array('user_login'), 'fields' => 'ID')) as $u) { wp_delete_user($u); }`]);
+    },
+    // Seed: users (random passwords on stdin), appointments today / yesterday / tomorrow in Oakland Place and C.C. Miraflores, 2 leads, 1 order.
+    seed() {
+      this.cleanup();
+      const pw = () => randomBytes(12).toString('hex');
+      this.creds = { adv: pw(), mgr: pw(), cust: pw() };
+      this.data = JSON.parse(this.wp(['eval', `
+        $pw = json_decode(file_get_contents('php://stdin'), true);
+        $st = function ($t) { return get_posts(array('post_type' => 'vl_store', 'title' => $t, 'numberposts' => 1))[0]->ID; };
+        $oak = $st('Oakland Place'); $mira = $st('C.C. Miraflores');
+        $mu = function ($login, $role, $pass, $name, $stores) { $id = wp_insert_user(array('user_login' => $login, 'user_email' => $login . '@example.com', 'display_name' => $name, 'role' => $role, 'user_pass' => $pass)); if ($stores) { update_user_meta($id, 'vl_stores', $stores); } return $id; };
+        $adv = $mu('vl-portal-test-adv', 'vl_advisor', $pw['adv'], 'Asesor Portaltest', array($oak));
+        $mgr = $mu('vl-portal-test-mgr', 'vl_manager', $pw['mgr'], 'Gerente Portaltest', array());
+        $cus = $mu('vl-portal-test-cust', 'customer', $pw['cust'], 'Cliente Portaltest', array());
+        $today = villeda_core_format(villeda_core_now());
+        $day = function ($off) use ($today) { return gmdate('Y-m-d', strtotime($today . ' ' . $off . ' day')); };
+        $pid = wc_get_product_id_by_sku('SKW6851');
+        $mk = function ($key, $name, $store, $date, $time, $status, $o = array()) {
+          $id = wp_insert_post(array('post_type' => 'vl_appointment', 'post_status' => 'publish', 'post_title' => 'vl portal test ' . $key));
+          $m = array_merge(array('vl_portal_test' => '1', 'vl_store_id' => $store, 'vl_date' => $date, 'vl_time' => $time, 'vl_status' => $status, 'vl_client_name' => $name, 'vl_client_whatsapp' => '50255501234', 'vl_client_email' => 'vl-portal-test@example.com', 'vl_interest' => 'watches', 'vl_source' => 'booking_form', 'vl_created' => time()), $o);
+          foreach ($m as $k => $v) { update_post_meta($id, $k, $v); }
+          return $id;
+        };
+        $A = array();
+        $A['a1'] = $mk('a1', 'Ana Oaktest Sinasignar', $oak, $today, '10:00', 'pending', array('vl_product_ref' => 'Referencia libre OAK-1'));
+        $A['a2'] = $mk('a2', 'Beatriz Oaktest Venta', $oak, $today, '11:00', 'confirmed', array('vl_product_id' => $pid, 'vl_assigned_advisor' => $adv, 'vl_client_notes' => str_repeat('NotaMuyLargaSinEspacios', 20)));
+        $A['a3'] = $mk('a3', 'Carla Oaktest Llego', $oak, $today, '12:00', 'arrived', array('vl_assigned_advisor' => $adv));
+        $A['a4'] = $mk('a4', 'Diana Oaktest Compro', $oak, $today, '13:00', 'purchased', array('vl_assigned_advisor' => $adv));
+        $A['a5'] = $mk('a5', 'Elena Oaktest Reprograma', $oak, $today, '15:00', 'confirmed', array('vl_assigned_advisor' => $adv));
+        $A['m1'] = $mk('m1', 'Fabiola Miratest Pendiente', $mira, $today, '10:30', 'pending');
+        $A['m2'] = $mk('m2', 'Gloria Miratest Noasistio', $mira, $today, '11:30', 'no-show');
+        $A['m3'] = $mk('m3', 'Hilda Miratest Compro', $mira, $today, '14:00', 'purchased');
+        $A['o2'] = $mk('o2', 'Irma Oaktest Manana', $oak, $day(1), '10:00', 'confirmed');
+        $A['m4'] = $mk('m4', 'Julia Miratest Manana', $mira, $day(1), '12:00', 'pending');
+        $A['m5'] = $mk('m5', 'Karla Miratest Manana', $mira, $day(1), '13:00', 'pending');
+        foreach (array(array('watches', 'Lead Portaltest uno'), array('jewelry', 'Lead Portaltest dos')) as $l) { $id = villeda_core_create_lead(array('topic' => $l[0], 'answers' => array('nota' => $l[1]), 'product_id' => 0, 'source_page' => '', 'name' => $l[1], 'whatsapp' => '50255509999', 'email' => '')); update_post_meta($id, 'vl_portal_test', '1'); }
+        $o = wc_create_order(); $o->add_product(wc_get_product($pid), 1); $o->calculate_totals(); $o->update_meta_data('_vl_portal_test', '1'); $o->save();
+        echo wp_json_encode(array('A' => $A, 'oak' => $oak, 'mira' => $mira, 'order' => $o->get_id(), 'today' => $today, 'adv' => $adv));`], JSON.stringify(this.creds)));
+    },
+    // Expected numbers straight from the database for a set of stores (null = all): KPIs of today and the week's counts per day and store.
+    expected(storeIds) {
+      return JSON.parse(this.wp(['eval', `
+        $ids = json_decode(file_get_contents('php://stdin'), true);
+        $today = villeda_core_format(villeda_core_now());
+        $d = new DateTimeImmutable($today, villeda_core_tz());
+        $from = $d->modify('monday this week')->format('Y-m-d'); $to = $d->modify('sunday this week')->format('Y-m-d');
+        $k = array('total' => 0, 'pend' => 0, 'came' => 0, 'noshow' => 0, 'sold' => 0); $week = array();
+        foreach (get_posts(array('post_type' => 'vl_appointment', 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids', 'meta_key' => 'vl_date', 'meta_value' => array($from, $to), 'meta_compare' => 'BETWEEN')) as $id) {
+          $s = (int) get_post_meta($id, 'vl_store_id', true); if (null !== $ids && !in_array($s, $ids, true)) { continue; }
+          $st = get_post_meta($id, 'vl_status', true); if ('cancelled' === $st) { continue; }
+          $date = get_post_meta($id, 'vl_date', true);
+          $week[$date][get_the_title($s)] = ($week[$date][get_the_title($s)] ?? 0) + 1;
+          if ($date !== $today) { continue; }
+          $k['total']++; $k['pend'] += 'pending' === $st; $k['came'] += in_array($st, array('arrived', 'purchased'), true); $k['noshow'] += 'no-show' === $st; $k['sold'] += 'purchased' === $st;
+        }
+        echo wp_json_encode(array('k' => $k, 'week' => $week));`], JSON.stringify(storeIds)));
+    },
+    teardown() { this.cleanup(); this.data = null; },
+    meta(id, key) { return this.wp(['post', 'meta', 'get', String(id), key]); },
+    async login(page, user, pass) {
+      await page.goto(`${WP}/portal/`);
+      await page.fill('input[name="log"]', user);
+      await page.fill('input[name="pwd"]', pass);
+      await Promise.all([page.waitForURL(/\/portal\//), page.click('form[action*="wp-login.php"] [type="submit"]')]);
+    },
+    async setup(ctx) {
+      if (!this.data) this.seed();
+      const p = await ctx.newPage();
+      await this.login(p, 'vl-portal-test-mgr', this.creds.mgr);
+      await p.close();
+    },
+    async behaviour(ctx, check) {
+      const T = this;
+      const browser = ctx.browser();
+      const fresh = () => browser.newContext({ ...CONTEXT, viewport: { width: 1440, height: 1000 } });
+      const ready = (p) => p.waitForSelector('[data-vl-block="portal-asesores"][data-vl-ready="true"]');
+      const names = (p) => p.$$eval('.vl-appt .vl-appt__who b', (els) => els.map((e) => e.textContent.trim()).sort());
+      const kpis = (p) => p.$$eval('.vl-kpi b', (els) => els.map((e) => e.textContent.trim()));
+      const weekItems = async (p) => {
+        await p.getByRole('tab', { name: 'Semana' }).click();
+        await p.waitForSelector('.vl-week');
+        return p.$$eval('.vl-week__day', (days) => days.map((d) => ({ day: d.querySelector('.vl-week__label b').textContent.trim(), items: [...d.querySelectorAll('.vl-week__item')].map((i) => i.textContent.replace(/\s+/g, ' ').trim()) })));
+      };
+      const weekOk = (got, exp) => {
+        const want = []; for (const [date, stores] of Object.entries(exp.week)) for (const [s, n] of Object.entries(stores)) want.push(`${Number(date.slice(8))}|${n} ${n === 1 ? 'cita' : 'citas'} · ${s}`);
+        const have = []; for (const d of got) for (const i of d.items) have.push(`${Number(d.day)}|${i.replace(/ \(hoy\)$/, '')}`);
+        return { ok: want.length > 0 && JSON.stringify(want.sort()) === JSON.stringify(have.sort()), detail: `want ${want.sort().join('; ')} / have ${have.sort().join('; ')}` };
+      };
+      const kpiOk = (got, e) => {
+        const conv = e.k.came ? `${Math.round((e.k.sold / e.k.came) * 100)}%` : '—';
+        const want = [e.k.total, e.k.pend, e.k.came, e.k.sold].map(String); want.push(conv);
+        return { ok: JSON.stringify(got) === JSON.stringify(want), detail: `have ${got} want ${want}` };
+      };
+      try {
+        T.seed();
+        const D = T.data;
+        const clientNames = Object.keys(D.A).length ? ['Oaktest', 'Miratest', 'Lead Portaltest'] : [];
+        // ---- Access ------------------------------------------------------------------------------------------------
+        let c = await fresh(); let p = await open(c, `${WP}/portal/`);
+        await check('signed out: the sign-in form (redirecting back to /portal/), no appointment data', async () => {
+          const html = await p.content();
+          const redirect = await p.locator('form[action*="wp-login.php"] input[name="redirect_to"]').getAttribute('value');
+          const api = await p.evaluate(async (u) => (await fetch(u)).status, `${WP}/wp-json/villeda/v1/staff/appointments`);
+          return { ok: (await p.locator('input[name="log"]').count()) === 1 && /\/portal\/?$/.test(redirect) && clientNames.every((n) => !html.includes(n)) && (await p.locator('.vl-appt').count()) === 0 && api === 401, detail: `redirect ${redirect}; api ${api}` };
+        });
+        const robots = await p.locator('meta[name="robots"]').getAttribute('content');
+        const cc = (await p.request.get(`${WP}/portal/`)).headers()['cache-control'] || '';
+        await check('the page is noindex and not cacheable', async () => ({ ok: /noindex/.test(robots || '') && /no-store|no-cache/.test(cc), detail: `robots "${robots}"; cache-control "${cc}"` }));
+        await c.close();
+        c = await fresh(); p = await c.newPage();
+        await T.login(p, 'vl-portal-test-cust', T.creds.cust);
+        await check('customer: polite "no access", no data', async () => {
+          const html = await p.content(); const t = await p.locator('main').innerText();
+          return { ok: /no tienes acceso/i.test(t) && clientNames.every((n) => !html.includes(n)) && (await p.locator('.vl-appt, .vl-kpi').count()) === 0, detail: t.replace(/\s+/g, ' ').slice(0, 120) };
+        });
+        await c.close();
+        // ---- Advisor ------------------------------------------------------------------------------------------------
+        c = await fresh(); p = await c.newPage();
+        await T.login(p, 'vl-portal-test-adv', T.creds.adv); await ready(p);
+        const expAdv = T.expected([D.oak]);
+        await check('advisor: only Oakland Place appointments, never a Miraflores client', async () => {
+          const n = await names(p); const html = await p.content();
+          return { ok: n.length === 5 && n.every((x) => /Oaktest/.test(x)) && !html.includes('Miratest') && (await p.locator('select#stf').count()) === 0, detail: n.join(', ') };
+        });
+        await check('advisor: numbers match the data (today, to confirm, arrived, sales, conversion)', async () => { const g = await kpis(p); return kpiOk(g, expAdv); });
+        await check('advisor: week view counts per day and store match', async () => weekOk(await weekItems(p), expAdv));
+        await p.getByRole('tab', { name: 'Hoy' }).click();
+        await check('tablist is wired (role tab, aria-selected) and actions announce in a live region', async () => {
+          const sel = await p.$$eval('[role="tablist"] [role="tab"]', (t) => t.map((x) => x.getAttribute('aria-selected')));
+          return { ok: sel.join() === 'true,false' && (await p.locator('[role="status"]').count()) >= 1, detail: sel.join() };
+        });
+        const pick = (id) => p.locator(`.vl-appt[data-id="${id}"]`).click();
+        await check('advisor claims an unassigned appointment ("Tomar esta cita")', async () => {
+          await pick(D.A.a1);
+          await p.getByRole('button', { name: 'Tomar esta cita' }).click();
+          await p.waitForFunction(() => !([...document.querySelectorAll('.vl-detail button')].some((b) => /Tomar esta cita/.test(b.textContent))));
+          const who = T.meta(D.A.a1, 'vl_assigned_advisor'); const live = await p.locator('[role="status"]').first().innerText();
+          return { ok: who === String(D.adv) && live.trim() !== '', detail: `assigned ${who}; live "${live.trim()}"` };
+        });
+        await check('advisor confirms', async () => {
+          await p.locator('.vl-detail').getByRole('button', { name: 'Confirmada', exact: true }).click();
+          await p.waitForFunction(() => /Confirmada/.test(document.querySelector('.vl-detail .vl-status').textContent));
+          const s = T.meta(D.A.a1, 'vl_status'); return { ok: s === 'confirmed', detail: s };
+        });
+        await check('WhatsApp confirm link: the client number and the written message', async () => {
+          const h = await p.getByRole('link', { name: 'Confirmar por WhatsApp' }).getAttribute('href');
+          const u = new URL(h); const msg = u.searchParams.get('text') || '';
+          return { ok: u.hostname === 'wa.me' && u.pathname === '/50255501234' && /Ana/.test(msg) && /Villeda/.test(msg) && /10:00/.test(msg) && /Oakland Place/.test(msg), detail: h };
+        });
+        await check('the piece to prepare: a free-text reference, and a product with a link', async () => {
+          const t1 = await p.locator('.vl-detail').innerText();
+          await pick(D.A.a2); await p.waitForFunction(() => /Beatriz/.test(document.querySelector('.vl-detail h2').textContent));
+          const link = await p.locator('.vl-detail__product a[href*="/producto/"], .vl-detail__product a[href*="product"]').count();
+          return { ok: /Referencia libre OAK-1/.test(t1) && /5550-1234|5550 1234/.test(t1) && link === 1, detail: `product links ${link}` };
+        });
+        await check('a very long unbroken note wraps inside the detail panel (no horizontal overflow at 1440)', async () => {
+          const m = await p.evaluate(() => { const d = document.querySelector('.vl-detail'); const r = d.getBoundingClientRect(); return { sw: document.documentElement.scrollWidth, iw: window.innerWidth, right: Math.round(r.right), note: /NotaMuyLarga/.test(d.textContent) }; });
+          return { ok: m.note && m.sw <= m.iw && m.right <= m.iw, detail: JSON.stringify(m) };
+        });
+        await check('advisor marks arrived, then sold with an order ID', async () => {
+          await p.locator('.vl-detail').getByRole('button', { name: 'Llegó', exact: true }).click();
+          await p.waitForFunction(() => /Llegó/.test(document.querySelector('.vl-detail .vl-status').textContent));
+          const arrived = T.meta(D.A.a2, 'vl_status');
+          await p.locator('.vl-detail').getByRole('button', { name: 'Registrar venta' }).click();
+          await p.getByLabel('Número de pedido').fill(String(D.order));
+          await p.getByRole('button', { name: 'Guardar venta' }).click();
+          await p.waitForFunction(() => /Compró/.test(document.querySelector('.vl-detail .vl-status').textContent));
+          const st = T.meta(D.A.a2, 'vl_status'); const oid = T.meta(D.A.a2, 'vl_order_id');
+          return { ok: arrived === 'arrived' && st === 'purchased' && oid === String(D.order), detail: `${arrived} -> ${st}, order ${oid}` };
+        });
+        await check('advisor cannot cancel (no "Cancelar cita"); the API refuses it too', async () => {
+          const nonce = await p.locator('[data-vl-block="portal-asesores"]').getAttribute('data-vl-nonce');
+          const code = await p.evaluate(async ([u, n, id]) => (await fetch(u + id, { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': n }, body: JSON.stringify({ status: 'cancelled' }) })).status, [`${WP}/wp-json/villeda/v1/staff/appointments/`, nonce, D.A.a3]);
+          return { ok: (await p.getByRole('button', { name: 'Cancelar cita' }).count()) === 0 && code === 400, detail: `status ${code}` };
+        });
+        await check('advisor reschedules to a free slot of the store', async () => {
+          await pick(D.A.a5);
+          await p.locator('.vl-detail').getByRole('button', { name: 'Reprogramar cita' }).click();
+          const target = await p.evaluate((t) => { const d = new Date(t + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + 2); return d.toISOString().slice(0, 10); }, D.today);
+          await p.getByLabel('Nueva fecha').fill(target);
+          await p.waitForFunction(() => document.querySelectorAll('select[aria-label="Nueva hora"] option[value]:not([value=""]), #vl-resch-time option[value]:not([value=""])').length > 0);
+          const time = await p.locator('#vl-resch-time option[value]:not([value=""])').first().getAttribute('value');
+          await p.locator('#vl-resch-time').selectOption(time);
+          await p.getByRole('button', { name: 'Guardar reprogramación' }).click();
+          await p.waitForFunction(() => /reprogramada para/.test(document.querySelector('[role="status"]').textContent));
+          const d = T.meta(D.A.a5, 'vl_date'), t = T.meta(D.A.a5, 'vl_time');
+          return { ok: d === target && t === time, detail: `${d} ${t} (wanted ${target} ${time})` };
+        });
+        await check('advisor cannot act on a Miraflores appointment: forced PATCH gets 403', async () => {
+          const nonce = await p.locator('[data-vl-block="portal-asesores"]').getAttribute('data-vl-nonce');
+          const code = await p.evaluate(async ([u, n]) => (await fetch(u, { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': n }, body: JSON.stringify({ status: 'confirmed' }) })).status, [`${WP}/wp-json/villeda/v1/staff/appointments/${D.A.m1}`, nonce]);
+          return { ok: code === 403 && T.meta(D.A.m1, 'vl_status') === 'pending', detail: `status ${code}` };
+        });
+        await c.close();
+        // ---- Manager ------------------------------------------------------------------------------------------------
+        c = await fresh(); p = await c.newPage();
+        await T.login(p, 'vl-portal-test-mgr', T.creds.mgr); await ready(p);
+        const expMgr = T.expected(null);
+        await check('manager: sees both stores and the store filter', async () => {
+          const n = await names(p);
+          return { ok: n.some((x) => /Oaktest/.test(x)) && n.some((x) => /Miratest/.test(x)) && (await p.locator('select#stf option').count()) === 8, detail: `${n.length} appointments` };
+        });
+        await check('manager: numbers match the data', async () => kpiOk(await kpis(p), expMgr));
+        await check('manager: the store filter narrows the day', async () => {
+          await p.selectOption('#stf', { label: 'C.C. Miraflores' });
+          await p.waitForFunction(() => ![...document.querySelectorAll('.vl-appt b')].some((b) => /Oaktest/.test(b.textContent)));
+          const n = await names(p); await p.selectOption('#stf', 'all'); await p.waitForSelector('.vl-appt .vl-appt__who b:text("Oaktest")');
+          return { ok: n.length === 3 && n.every((x) => /Miratest/.test(x)), detail: n.join(', ') };
+        });
+        await check('manager: week view counts match; "Cancelar cita" is offered', async () => {
+          const w = weekOk(await weekItems(p), expMgr);
+          await p.getByRole('tab', { name: 'Hoy' }).click(); await p.locator('.vl-appt').first().click();
+          return { ok: w.ok && (await p.getByRole('button', { name: 'Cancelar cita' }).count()) === 1, detail: w.detail };
+        });
+        await check('manager: next day shows tomorrow\'s appointments; the leads inbox lists the test leads', async () => {
+          await p.getByRole('button', { name: 'Día siguiente' }).click();
+          await p.waitForSelector('.vl-appt b:text("Julia")');
+          const n = await names(p); const leads = await p.locator('.vl-leads').innerText();
+          return { ok: n.length === 3 && /Lead Portaltest uno/.test(leads) && /Lead Portaltest dos/.test(leads), detail: n.join(', ') };
+        });
+        await c.close();
+      } finally {
+        T.cleanup(); T.data = null;
+        await check('cleanup: no test users, appointments, leads or orders left', async () => {
+          const left = T.wp(['eval', `echo count(get_posts(array('post_type' => array('vl_appointment', 'vl_lead'), 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids', 'meta_key' => 'vl_portal_test', 'meta_value' => '1'))) + count(get_users(array('search' => 'vl-portal-test-*', 'search_columns' => array('user_login')))) + count(wc_get_orders(array('limit' => -1, 'meta_key' => '_vl_portal_test', 'meta_value' => '1', 'return' => 'ids')));`]);
+          return { ok: left === '0', detail: `${left} left` };
+        });
       }
     },
   },
@@ -508,6 +1453,7 @@ export async function runPages(browser, names) {
   buildBoards([...new Set(names.map((n) => PAGES[n].board))]);
   for (const name of names) {
     const def = PAGES[name];
+    try {
     const out = path.join(HERE, 'out', 'pages', name);
     fs.mkdirSync(out, { recursive: true });
     for (const width of WIDTHS) {
@@ -531,6 +1477,9 @@ export async function runPages(browser, names) {
     }
     const ctx = await browser.newContext({ ...CONTEXT, viewport: { width: 1440, height: 1000 } });
     try { await def.behaviour(ctx, check); } finally { await ctx.close(); }
+    } finally {
+      if (def.teardown) def.teardown(); // test data created by setup(), also when setup or a screenshot throws
+    }
   }
   return results;
 }

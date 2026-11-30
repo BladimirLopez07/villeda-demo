@@ -266,7 +266,7 @@ function villeda_catalog_chips( $state, $facets ) {
 add_action( 'rest_api_init', 'villeda_catalog_rest' );
 
 /**
- * GET /wp-json/villeda/v1/sugerencias?q=… — up to 4 watches for the catalog search box (brand, name, SKU), as on the
+ * GET /wp-json/villeda/v1/sugerencias?q=… — up to 4 watches (category relojes only: showcase jewelry never shows here) for the catalog search box (brand, name, SKU), as on the
  * Catalogo board. Read-only and public: it returns what the catalog page already shows.
  */
 function villeda_catalog_rest() {
@@ -286,11 +286,12 @@ function villeda_catalog_rest() {
 				if ( ! $ids ) {
 					return array();
 				}
-				$products = wc_get_products( array( 'include' => $ids, 'status' => 'publish', 'limit' => 4, 'orderby' => 'menu_order', 'order' => 'ASC' ) );
+				$products = wc_get_products( array( 'include' => $ids, 'status' => 'publish', 'category' => array( 'relojes' ), 'limit' => 4, 'orderby' => 'menu_order', 'order' => 'ASC' ) );
 				$out      = array();
 				foreach ( $products as $p ) {
 					$img   = $p->get_image_id();
 					$out[] = array(
+						'id'    => $p->get_id(),
 						'brand' => villeda_product_brand( $p->get_id() ),
 						'title' => $p->get_name(),
 						'ref'   => $p->get_sku(),

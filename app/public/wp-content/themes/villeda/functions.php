@@ -19,8 +19,8 @@ add_filter( 'woocommerce_enqueue_styles', '__return_empty_array' );
 require_once __DIR__ . '/inc/product-card.php';
 require_once __DIR__ . '/inc/catalog.php';
 require_once __DIR__ . '/inc/shop-ui.php';
+require_once __DIR__ . '/inc/portal.php';
 require_once __DIR__ . '/inc/checkout.php';
-require_once __DIR__ . '/inc/gateway-visa-link.php';
 require_once __DIR__ . '/inc/account.php';
 
 add_action( 'init', 'villeda_register_styles', 9 );
@@ -89,7 +89,10 @@ function villeda_enqueue_block_styles() {
 		'villeda/ficha-producto' => array( 'ficha-producto', 'especificaciones', 'tarjeta-producto' ),
 		'villeda/carrito' => array( 'carrito', 'tarjeta-producto', 'estados' ),
 		'villeda/checkout' => array( 'checkout', 'carrito', 'agendar-cita', 'tarjeta-producto', 'estados' ),
-		'villeda/mi-cuenta' => array( 'hero-pagina', 'mi-cuenta', 'carrito', 'tarjeta-producto', 'checkout', 'estados' ),
+		'villeda/agendar-cita' => array( 'hero-pagina', 'agendar-cita', 'buscador', 'tarjeta-producto', 'estados' ),
+		'villeda/tiendas' => array( 'hero-pagina', 'tarjetas-tiendas', 'banner-cta-visita' ),
+		'villeda/portal' => array( 'portal-asesores', 'estados' ),
+		'villeda/mi-cuenta' => array( 'hero-pagina', 'mi-cuenta', 'carrito', 'tarjeta-producto', 'checkout', 'estados', 'tarjetas-tiendas' ),
 	);
 	// Hand-written (not ported from the design CSS): spacing for WooCommerce's own account forms (blocks/mi-cuenta).
 	wp_enqueue_block_style(
@@ -98,6 +101,17 @@ function villeda_enqueue_block_styles() {
 			'handle' => 'villeda-wc-account',
 			'src'    => get_theme_file_uri( 'assets/css/wc-account.css' ),
 			'path'   => get_theme_file_path( 'assets/css/wc-account.css' ),
+			'ver'    => wp_get_theme()->get( 'Version' ),
+			'deps'   => array( 'villeda-base' ),
+		)
+	);
+	// Hand-written: what the Staff boards leave out (gate card, live region, date stepper, extra statuses; blocks/portal).
+	wp_enqueue_block_style(
+		'villeda/portal',
+		array(
+			'handle' => 'villeda-portal-extra',
+			'src'    => get_theme_file_uri( 'assets/css/portal-asesores-extra.css' ),
+			'path'   => get_theme_file_path( 'assets/css/portal-asesores-extra.css' ),
 			'ver'    => wp_get_theme()->get( 'Version' ),
 			'deps'   => array( 'villeda-base' ),
 		)
@@ -145,6 +159,9 @@ function villeda_register_blocks() {
 	register_block_type( __DIR__ . '/blocks/carrito' );
 	register_block_type( __DIR__ . '/blocks/checkout' );
 	register_block_type( __DIR__ . '/blocks/mi-cuenta' );
+	register_block_type( __DIR__ . '/blocks/agendar-cita' );
+	register_block_type( __DIR__ . '/blocks/tiendas' );
+	register_block_type( __DIR__ . '/blocks/portal' );
 }
 
 /**

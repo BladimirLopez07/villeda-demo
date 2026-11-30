@@ -1,0 +1,21 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "villeda/tiendas",
+	"title": "Tiendas",
+	"category": "villeda",
+	"description": "Página /tiendas/: encabezado con filtro por zona, lista de las tiendas activas (tipo de contenido Tiendas de villeda-core) con «Abierto ahora» según la hora de Guatemala, mapa ilustrativo y banner de visita.",
+	"textdomain": "villeda",
+	"supports": { "html": false, "inserter": false, "multiple": false },
+	"attributes": {
+		"title": { "type": "string", "default": "Siete tiendas, <em>una misma atención</em>", "vlLabel": "Título (se permite <em>)" },
+		"lead": { "type": "string", "default": "Visítanos en la tienda más cercana o agenda tu visita y te tenemos listas las piezas que te gustaron. Abrimos de lunes a domingo, de 10:00 a 20:00.", "vlLabel": "Texto de apoyo", "vlField": "textarea" },
+		"mapNote": { "type": "string", "default": "Mapa ilustrativo · en producción: Google Maps", "vlLabel": "Mapa: nota" },
+		"ctaEyebrow": { "type": "string", "default": "Pruébatelo en tienda", "vlLabel": "Banner: sobretítulo" },
+		"ctaTitle": { "type": "string", "default": "Reserva la pieza y te la tenemos lista", "vlLabel": "Banner: título" },
+		"ctaText": { "type": "string", "default": "Elige tienda, día y hora. Te confirmamos por correo y WhatsApp.", "vlLabel": "Banner: texto" },
+		"ctaLabel": { "type": "string", "default": "Agendar visita", "vlLabel": "Banner: botón, texto" }
+	},
+	"render": "file:./render.php",
+	"viewScript": "file:./view.js"
+}

@@ -2,8 +2,8 @@
 /**
  * Mi cuenta block (villeda/mi-cuenta): /mi-cuenta/ from the Cuenta board (design/Cuenta.dc.html).
  * - Signed in: page hero ("Hola, <em>Name</em>" on the panel), the account nav and, per endpoint: the panel (summary
- *   cards, recent orders, "Mis citas", wishlist), Pedidos (orders table), Mis citas (empty state until appointments exist,
- *   step 4), Lista de deseos, and WooCommerce's own view-order / addresses / account forms.
+ *   cards, recent orders, "Mis citas", wishlist), Pedidos (orders table), Mis citas (the client's appointments, with
+ *   cancel / reschedule through the booking page's manage links), Lista de deseos, and WooCommerce's own view-order / addresses / account forms.
  * - Signed out: sign-in and registration (WooCommerce's handlers and nonces), WooCommerce's lost-password form, and the
  *   wishlist (it lives in the browser, so the header's heart link works without an account).
  * The wishlist grids are filled by view.js from /wp-json/villeda/v1/tarjetas (inc/account.php).
@@ -38,14 +38,81 @@ $villeda_wishlist = function ( $limit, $more ) use ( $villeda_a, $villeda_wish_u
 	?>
       <div class="vl-stack"><div class="vl-between"><h2 class="vl-h3">Lista de deseos</h2><?php if ( $more ) : ?><a class="vl-link" href="<?php echo esc_url( $villeda_wish_url ); ?>">Ver todo</a><?php endif; ?></div>
         <ul class="vl-product-grid vl-product-grid--3 products" data-vl-wishlist data-limit="<?php echo (int) $limit; ?>" aria-live="polite"></ul>
-        <p class="vl-meta" data-vl-wishlist-empty hidden><?php echo esc_html( $villeda_a['wishEmpty'] ); ?> <a class="vl-link" href="<?php echo esc_url( wc_get_page_permalink( 'shop' ) ); ?>" style="min-height: auto">Ver relojes</a></p>
+        <p class="vl-meta" data-vl-wishlist-empty hidden><?php echo esc_html( $villeda_a['wishEmpty'] ); ?> <a class="vl-link vl-link--inline" href="<?php echo esc_url( wc_get_page_permalink( 'shop' ) ); ?>">Ver relojes</a></p>
       </div>
 	<?php
 };
-$villeda_appointments = function () use ( $villeda_a, $villeda_book_url ) {
+// The signed-in client's appointments (only those whose customer_user is them): upcoming active ones first, then the rest.
+$villeda_appt_days   = array( 'domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado' );
+$villeda_appt_months = array( 'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre' );
+$villeda_appt_badges = array(
+	'pending'     => array( 'vl-badge vl-badge--low', 'Pendiente' ),
+	'confirmed'   => array( 'vl-badge vl-badge--open', 'Confirmada' ),
+	'rescheduled' => array( 'vl-badge vl-badge--open', 'Reprogramada' ),
+	'arrived'     => array( 'vl-badge vl-badge--stock', 'Llegó' ),
+	'purchased'   => array( 'vl-badge vl-badge--stock', 'Compró' ),
+	'no-show'     => array( 'vl-badge vl-badge--soldout', 'No asistió' ),
+	'cancelled'   => array( 'vl-badge vl-badge--soldout', 'Cancelada' ),
+);
+$villeda_appts = array( 'upcoming' => array(), 'past' => array() );
+if ( is_user_logged_in() && function_exists( 'villeda_core_slot_ts' ) ) {
+	$villeda_ids = get_posts( array( 'post_type' => 'vl_appointment', 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids', 'meta_key' => 'vl_customer_user', 'meta_value' => (string) get_current_user_id() ) ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key,WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- the user's own few appointments.
+	foreach ( $villeda_ids as $villeda_id ) {
+		$villeda_d  = villeda_core_appointment_data( $villeda_id, 'client' );
+		$villeda_ts = villeda_core_slot_ts( $villeda_d['date'], $villeda_d['time'] );
+		$villeda_dt = $villeda_ts ? ( new DateTimeImmutable( '@' . $villeda_ts ) )->setTimezone( villeda_core_tz() ) : null;
+		if ( ! $villeda_dt ) {
+			continue;
+		}
+		$villeda_w   = (int) $villeda_dt->format( 'w' );
+		$villeda_mo  = (int) $villeda_dt->format( 'n' ) - 1;
+		$villeda_day = (int) $villeda_dt->format( 'j' );
+		$villeda_hm  = $villeda_dt->format( 'H:i' );
+		$villeda_ref = $villeda_d['product']['ref'];
+		if ( $villeda_d['product']['id'] && function_exists( 'wc_get_product' ) && wc_get_product( $villeda_d['product']['id'] ) ) {
+			$villeda_p   = wc_get_product( $villeda_d['product']['id'] );
+			$villeda_ref = trim( villeda_product_brand( $villeda_p->get_id() ) . ' ' . ( $villeda_p->get_sku() ? $villeda_p->get_sku() : $villeda_p->get_name() ) );
+		}
+		$villeda_active = in_array( $villeda_d['status'], array( 'pending', 'confirmed', 'rescheduled' ), true );
+		$villeda_item   = array(
+			'id'      => (int) $villeda_id,
+			'ts'      => $villeda_ts,
+			'status'  => $villeda_d['status'],
+			'long'    => mb_convert_case( $villeda_appt_days[ $villeda_w ], MB_CASE_TITLE ) . ' ' . $villeda_day . ' de ' . $villeda_appt_months[ $villeda_mo ] . ' · ' . $villeda_hm,
+			'short'   => mb_convert_case( mb_substr( $villeda_appt_days[ $villeda_w ], 0, 3 ), MB_CASE_TITLE ) . ' ' . $villeda_day . ' ' . mb_substr( $villeda_appt_months[ $villeda_mo ], 0, 3 ) . ' · ' . $villeda_hm,
+			'store'   => $villeda_d['store'] ? $villeda_d['store']['name'] : '',
+			'waze'    => $villeda_d['store'] ? $villeda_d['store']['waze'] : '',
+			'ref'     => $villeda_ref,
+			'manage'  => $villeda_active && $villeda_ts >= villeda_core_now(),
+		);
+		$villeda_appts[ $villeda_item['manage'] ? 'upcoming' : 'past' ][] = $villeda_item;
+	}
+	usort( $villeda_appts['upcoming'], fn( $a, $b ) => $a['ts'] <=> $b['ts'] );
+	usort( $villeda_appts['past'], fn( $a, $b ) => $b['ts'] <=> $a['ts'] );
+}
+$villeda_appt_row = function ( $it ) use ( $villeda_appt_badges ) {
+	$b = $villeda_appt_badges[ $it['status'] ] ?? array( 'vl-badge', $it['status'] );
 	?>
-      <div class="vl-stack"><h2 class="vl-h3">Mis citas</h2>
+        <article class="vl-store-row<?php echo $it['manage'] ? ' is-active' : ''; ?>"><div class="vl-stack" style="gap: .4rem"><span class="vl-eyebrow"><?php echo esc_html( $it['long'] ); ?></span><h3 class="vl-h3"><?php echo esc_html( $it['store'] ); ?></h3><?php if ( '' !== $it['ref'] ) : ?><p class="vl-meta">Para probar: <?php echo esc_html( $it['ref'] ); ?></p><?php endif; ?></div><span class="<?php echo esc_attr( $b[0] ); ?>"><?php echo esc_html( $b[1] ); ?></span>
+<?php if ( $it['manage'] ) : ?>
+          <div class="vl-store-row__actions"><a class="vl-btn vl-btn--sm vl-btn--secondary" href="<?php echo esc_url( villeda_core_manage_url( $it['id'], 'reprogramar' ) ); ?>">Reprogramar</a><a class="vl-link" href="<?php echo esc_url( $it['waze'] ); ?>" rel="noopener">Cómo llegar con Waze</a><a class="vl-link" href="<?php echo esc_url( villeda_core_manage_url( $it['id'], 'cancelar' ) ); ?>" data-vl-cancel="<?php echo (int) $it['id']; ?>" style="color: #A3432F">Cancelar</a></div>
+<?php endif; ?>
+        </article>
+	<?php
+};
+$villeda_appointments = function ( $full ) use ( $villeda_a, $villeda_book_url, $villeda_appts, $villeda_appt_row ) {
+	$up   = $villeda_appts['upcoming'];
+	$past = $villeda_appts['past'];
+	$all  = count( $up ) + count( $past );
+	$show = $full ? $up : array_slice( $up, 0, 1 );
+	?>
+      <div class="vl-stack" data-vl-appts data-vl-api="<?php echo esc_url( rest_url( 'villeda/v1/' ) ); ?>" data-vl-nonce="<?php echo esc_attr( wp_create_nonce( 'wp_rest' ) ); ?>"><div class="vl-between"><h2 class="vl-h3">Mis citas</h2><?php if ( ! $full && $all > count( $show ) ) : ?><a class="vl-link" href="<?php echo esc_url( wc_get_account_endpoint_url( 'mis-citas' ) ); ?>">Ver todas</a><?php endif; ?></div>
+<?php if ( $show ) : foreach ( $show as $it ) { $villeda_appt_row( $it ); } else : ?>
         <div class="vl-state" style="padding-block: 1.5rem; justify-items: start; text-align: left"><p class="vl-meta"><?php echo esc_html( $villeda_a['apptEmpty'] ); ?></p><a class="vl-btn vl-btn--secondary vl-btn--sm" href="<?php echo esc_url( $villeda_book_url ); ?>">Agendar visita</a></div>
+<?php endif; ?>
+<?php if ( $full && $past ) : ?>
+        <h3 class="vl-h3" style="margin-top: 1.5rem">Anteriores</h3>
+<?php foreach ( $past as $it ) { $villeda_appt_row( $it ); } endif; ?>
       </div>
 	<?php
 };
@@ -121,23 +188,23 @@ if ( '' === $villeda_ep ) :
 	?>
       <div class="vl-account__cards vl-stagger">
         <div class="vl-account__card"><span class="vl-eyebrow">Pedidos</span><b><?php echo count( $villeda_orders ); ?></b><span class="vl-meta"><?php echo esc_html( $villeda_open ? $villeda_open . ' en curso' : 'Ninguno en curso' ); ?></span></div>
-        <div class="vl-account__card"><span class="vl-eyebrow">Próxima cita</span><b style="font-size: 1.6rem">Sin citas</b><a class="vl-meta" href="<?php echo esc_url( $villeda_book_url ); ?>">Agendar visita</a></div>
+        <div class="vl-account__card"><span class="vl-eyebrow">Próxima cita</span><?php if ( $villeda_appts['upcoming'] ) : ?><b style="font-size: 1.6rem"><?php echo esc_html( $villeda_appts['upcoming'][0]['short'] ); ?></b><span class="vl-meta"><?php echo esc_html( $villeda_appts['upcoming'][0]['store'] ); ?></span><?php else : ?><b style="font-size: 1.6rem">Sin citas</b><a class="vl-meta" href="<?php echo esc_url( $villeda_book_url ); ?>">Agendar visita</a><?php endif; ?></div>
         <div class="vl-account__card"><span class="vl-eyebrow">Lista de deseos</span><b data-vl-wishlist-count>0</b><span class="vl-meta">piezas guardadas</span></div>
       </div>
       <div class="vl-stack"><div class="vl-between"><h2 class="vl-h3">Pedidos recientes</h2><a class="vl-link" href="<?php echo esc_url( wc_get_account_endpoint_url( 'orders' ) ); ?>">Ver todos</a></div>
 		<?php if ( $villeda_orders ) : ?>
 			<?php $villeda_orders_table( array_slice( $villeda_orders, 0, 3 ) ); ?>
 		<?php else : ?>
-        <p class="vl-meta">Aún no tienes pedidos. <a class="vl-link" href="<?php echo esc_url( wc_get_page_permalink( 'shop' ) ); ?>" style="min-height: auto">Ver relojes</a></p>
+        <p class="vl-meta">Aún no tienes pedidos. <a class="vl-link vl-link--inline" href="<?php echo esc_url( wc_get_page_permalink( 'shop' ) ); ?>">Ver relojes</a></p>
 		<?php endif; ?>
       </div>
-	<?php $villeda_appointments(); ?>
+	<?php $villeda_appointments( false ); ?>
 	<?php $villeda_wishlist( 3, true ); ?>
 <?php elseif ( 'orders' === $villeda_ep ) : ?>
 	<?php $villeda_all = wc_get_orders( array( 'customer_id' => get_current_user_id(), 'limit' => -1, 'orderby' => 'date', 'order' => 'DESC' ) ); ?>
 	<?php if ( $villeda_all ) { $villeda_orders_table( $villeda_all ); } else { echo '<p class="vl-meta">Aún no tienes pedidos.</p>'; } ?>
 <?php elseif ( 'mis-citas' === $villeda_ep ) : ?>
-	<?php $villeda_appointments(); ?>
+	<?php $villeda_appointments( true ); ?>
 <?php elseif ( 'lista-de-deseos' === $villeda_ep ) : ?>
 	<?php $villeda_wishlist( 48, false ); ?>
 <?php else : ?>

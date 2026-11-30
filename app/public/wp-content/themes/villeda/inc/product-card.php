@@ -76,6 +76,10 @@ function villeda_product_card( $product ) {
  * @return string Unescaped URL.
  */
 function villeda_product_whatsapp_url( $product ) {
+	if ( ! $product->is_purchasable() || '' === (string) $product->get_price() ) { // A showcase piece (same rule as the product page): no price to quote (HANDOFF §2).
+		$text = sprintf( 'Hola, me interesa la pieza %s (ref. %s) que vi en el sitio web. ¿Está disponible?', $product->get_name(), $product->get_sku() );
+		return 'https://wa.me/50253444405?text=' . rawurlencode( $text );
+	}
 	$text = sprintf(
 		'Hola, me interesa el %s %s (Q %s) que vi en el sitio web. ¿Está disponible?',
 		villeda_product_brand( $product->get_id() ),
