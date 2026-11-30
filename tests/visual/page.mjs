@@ -1038,6 +1038,243 @@ export const PAGES = {
       await page.close();
     },
   },
+  portal: {
+    url: '/portal/',
+    board: 'Staff',
+    creds: null,
+    wp(args, input) { return execFileSync(path.join(HERE, '..', '..', 'bin', 'wp'), args, { encoding: 'utf8', input }).trim(); },
+    cleanup() {
+      this.wp(['eval', `
+        foreach (get_posts(array('post_type' => array('vl_appointment', 'vl_lead'), 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids', 'meta_key' => 'vl_portal_test', 'meta_value' => '1')) as $id) { wp_delete_post($id, true); }
+        foreach (wc_get_orders(array('limit' => -1, 'meta_key' => '_vl_portal_test', 'meta_value' => '1', 'return' => 'ids')) as $o) { wc_get_order($o)->delete(true); }
+        require_once ABSPATH . 'wp-admin/includes/user.php';
+        foreach (get_users(array('search' => 'vl-portal-test-*', 'search_columns' => array('user_login'), 'fields' => 'ID')) as $u) { wp_delete_user($u); }`]);
+    },
+    // Seed: users (random passwords on stdin), appointments today / yesterday / tomorrow in Oakland Place and C.C. Miraflores, 2 leads, 1 order.
+    seed() {
+      this.cleanup();
+      const pw = () => randomBytes(12).toString('hex');
+      this.creds = { adv: pw(), mgr: pw(), cust: pw() };
+      this.data = JSON.parse(this.wp(['eval', `
+        $pw = json_decode(file_get_contents('php://stdin'), true);
+        $st = function ($t) { return get_posts(array('post_type' => 'vl_store', 'title' => $t, 'numberposts' => 1))[0]->ID; };
+        $oak = $st('Oakland Place'); $mira = $st('C.C. Miraflores');
+        $mu = function ($login, $role, $pass, $name, $stores) { $id = wp_insert_user(array('user_login' => $login, 'user_email' => $login . '@example.com', 'display_name' => $name, 'role' => $role, 'user_pass' => $pass)); if ($stores) { update_user_meta($id, 'vl_stores', $stores); } return $id; };
+        $adv = $mu('vl-portal-test-adv', 'vl_advisor', $pw['adv'], 'Asesor Portaltest', array($oak));
+        $mgr = $mu('vl-portal-test-mgr', 'vl_manager', $pw['mgr'], 'Gerente Portaltest', array());
+        $cus = $mu('vl-portal-test-cust', 'customer', $pw['cust'], 'Cliente Portaltest', array());
+        $today = villeda_core_format(villeda_core_now());
+        $day = function ($off) use ($today) { return gmdate('Y-m-d', strtotime($today . ' ' . $off . ' day')); };
+        $pid = wc_get_product_id_by_sku('SKW6851');
+        $mk = function ($key, $name, $store, $date, $time, $status, $o = array()) {
+          $id = wp_insert_post(array('post_type' => 'vl_appointment', 'post_status' => 'publish', 'post_title' => 'vl portal test ' . $key));
+          $m = array_merge(array('vl_portal_test' => '1', 'vl_store_id' => $store, 'vl_date' => $date, 'vl_time' => $time, 'vl_status' => $status, 'vl_client_name' => $name, 'vl_client_whatsapp' => '50255501234', 'vl_client_email' => 'vl-portal-test@example.com', 'vl_interest' => 'watches', 'vl_source' => 'booking_form', 'vl_created' => time()), $o);
+          foreach ($m as $k => $v) { update_post_meta($id, $k, $v); }
+          return $id;
+        };
+        $A = array();
+        $A['a1'] = $mk('a1', 'Ana Oaktest Sinasignar', $oak, $today, '10:00', 'pending', array('vl_product_ref' => 'Referencia libre OAK-1'));
+        $A['a2'] = $mk('a2', 'Beatriz Oaktest Venta', $oak, $today, '11:00', 'confirmed', array('vl_product_id' => $pid, 'vl_assigned_advisor' => $adv));
+        $A['a3'] = $mk('a3', 'Carla Oaktest Llego', $oak, $today, '12:00', 'arrived', array('vl_assigned_advisor' => $adv));
+        $A['a4'] = $mk('a4', 'Diana Oaktest Compro', $oak, $today, '13:00', 'purchased', array('vl_assigned_advisor' => $adv));
+        $A['a5'] = $mk('a5', 'Elena Oaktest Reprograma', $oak, $today, '15:00', 'confirmed', array('vl_assigned_advisor' => $adv));
+        $A['m1'] = $mk('m1', 'Fabiola Miratest Pendiente', $mira, $today, '10:30', 'pending');
+        $A['m2'] = $mk('m2', 'Gloria Miratest Noasistio', $mira, $today, '11:30', 'no-show');
+        $A['m3'] = $mk('m3', 'Hilda Miratest Compro', $mira, $today, '14:00', 'purchased');
+        $A['o2'] = $mk('o2', 'Irma Oaktest Manana', $oak, $day(1), '10:00', 'confirmed');
+        $A['m4'] = $mk('m4', 'Julia Miratest Manana', $mira, $day(1), '12:00', 'pending');
+        $A['m5'] = $mk('m5', 'Karla Miratest Manana', $mira, $day(1), '13:00', 'pending');
+        foreach (array(array('watches', 'Lead Portaltest uno'), array('jewelry', 'Lead Portaltest dos')) as $l) { $id = villeda_core_create_lead(array('topic' => $l[0], 'answers' => array('nota' => $l[1]), 'product_id' => 0, 'source_page' => '', 'name' => $l[1], 'whatsapp' => '50255509999', 'email' => '')); update_post_meta($id, 'vl_portal_test', '1'); }
+        $o = wc_create_order(); $o->add_product(wc_get_product($pid), 1); $o->calculate_totals(); $o->update_meta_data('_vl_portal_test', '1'); $o->save();
+        echo wp_json_encode(array('A' => $A, 'oak' => $oak, 'mira' => $mira, 'order' => $o->get_id(), 'today' => $today, 'adv' => $adv));`], JSON.stringify(this.creds)));
+    },
+    // Expected numbers straight from the database for a set of stores (null = all): KPIs of today and the week's counts per day and store.
+    expected(storeIds) {
+      return JSON.parse(this.wp(['eval', `
+        $ids = json_decode(file_get_contents('php://stdin'), true);
+        $today = villeda_core_format(villeda_core_now());
+        $d = new DateTimeImmutable($today, villeda_core_tz());
+        $from = $d->modify('monday this week')->format('Y-m-d'); $to = $d->modify('sunday this week')->format('Y-m-d');
+        $k = array('total' => 0, 'pend' => 0, 'came' => 0, 'noshow' => 0, 'sold' => 0); $week = array();
+        foreach (get_posts(array('post_type' => 'vl_appointment', 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids', 'meta_key' => 'vl_date', 'meta_value' => array($from, $to), 'meta_compare' => 'BETWEEN')) as $id) {
+          $s = (int) get_post_meta($id, 'vl_store_id', true); if (null !== $ids && !in_array($s, $ids, true)) { continue; }
+          $st = get_post_meta($id, 'vl_status', true); if ('cancelled' === $st) { continue; }
+          $date = get_post_meta($id, 'vl_date', true);
+          $week[$date][get_the_title($s)] = ($week[$date][get_the_title($s)] ?? 0) + 1;
+          if ($date !== $today) { continue; }
+          $k['total']++; $k['pend'] += 'pending' === $st; $k['came'] += in_array($st, array('arrived', 'purchased'), true); $k['noshow'] += 'no-show' === $st; $k['sold'] += 'purchased' === $st;
+        }
+        echo wp_json_encode(array('k' => $k, 'week' => $week));`], JSON.stringify(storeIds)));
+    },
+    teardown() { this.cleanup(); this.data = null; },
+    meta(id, key) { return this.wp(['post', 'meta', 'get', String(id), key]); },
+    async login(page, user, pass) {
+      await page.goto(`${WP}/portal/`);
+      await page.fill('input[name="log"]', user);
+      await page.fill('input[name="pwd"]', pass);
+      await Promise.all([page.waitForURL(/\/portal\//), page.click('form[action*="wp-login.php"] [type="submit"]')]);
+    },
+    async setup(ctx) {
+      if (!this.data) this.seed();
+      const p = await ctx.newPage();
+      await this.login(p, 'vl-portal-test-mgr', this.creds.mgr);
+      await p.close();
+    },
+    async behaviour(ctx, check) {
+      const T = this;
+      const browser = ctx.browser();
+      const fresh = () => browser.newContext({ ...CONTEXT, viewport: { width: 1440, height: 1000 } });
+      const ready = (p) => p.waitForSelector('[data-vl-block="portal-asesores"][data-vl-ready="true"]');
+      const names = (p) => p.$$eval('.vl-appt .vl-appt__who b', (els) => els.map((e) => e.textContent.trim()).sort());
+      const kpis = (p) => p.$$eval('.vl-kpi b', (els) => els.map((e) => e.textContent.trim()));
+      const weekItems = async (p) => {
+        await p.getByRole('tab', { name: 'Semana' }).click();
+        await p.waitForSelector('.vl-week');
+        return p.$$eval('.vl-week__day', (days) => days.map((d) => ({ day: d.querySelector('.vl-week__label b').textContent.trim(), items: [...d.querySelectorAll('.vl-week__item')].map((i) => i.textContent.replace(/\s+/g, ' ').trim()) })));
+      };
+      const weekOk = (got, exp) => {
+        const want = []; for (const [date, stores] of Object.entries(exp.week)) for (const [s, n] of Object.entries(stores)) want.push(`${Number(date.slice(8))}|${n} ${n === 1 ? 'cita' : 'citas'} · ${s}`);
+        const have = []; for (const d of got) for (const i of d.items) have.push(`${Number(d.day)}|${i.replace(/ \(hoy\)$/, '')}`);
+        return { ok: want.length > 0 && JSON.stringify(want.sort()) === JSON.stringify(have.sort()), detail: `want ${want.sort().join('; ')} / have ${have.sort().join('; ')}` };
+      };
+      const kpiOk = (got, e) => {
+        const conv = e.k.came ? `${Math.round((e.k.sold / e.k.came) * 100)}%` : '—';
+        const want = [e.k.total, e.k.pend, e.k.came, e.k.sold].map(String); want.push(conv);
+        return { ok: JSON.stringify(got) === JSON.stringify(want), detail: `have ${got} want ${want}` };
+      };
+      try {
+        T.seed();
+        const D = T.data;
+        const clientNames = Object.keys(D.A).length ? ['Oaktest', 'Miratest', 'Lead Portaltest'] : [];
+        // ---- Access ------------------------------------------------------------------------------------------------
+        let c = await fresh(); let p = await open(c, `${WP}/portal/`);
+        await check('signed out: the sign-in form (redirecting back to /portal/), no appointment data', async () => {
+          const html = await p.content();
+          const redirect = await p.locator('form[action*="wp-login.php"] input[name="redirect_to"]').getAttribute('value');
+          const api = await p.evaluate(async (u) => (await fetch(u)).status, `${WP}/wp-json/villeda/v1/staff/appointments`);
+          return { ok: (await p.locator('input[name="log"]').count()) === 1 && /\/portal\/?$/.test(redirect) && clientNames.every((n) => !html.includes(n)) && (await p.locator('.vl-appt').count()) === 0 && api === 401, detail: `redirect ${redirect}; api ${api}` };
+        });
+        const robots = await p.locator('meta[name="robots"]').getAttribute('content');
+        const cc = (await p.request.get(`${WP}/portal/`)).headers()['cache-control'] || '';
+        await check('the page is noindex and not cacheable', async () => ({ ok: /noindex/.test(robots || '') && /no-store|no-cache/.test(cc), detail: `robots "${robots}"; cache-control "${cc}"` }));
+        await c.close();
+        c = await fresh(); p = await c.newPage();
+        await T.login(p, 'vl-portal-test-cust', T.creds.cust);
+        await check('customer: polite "no access", no data', async () => {
+          const html = await p.content(); const t = await p.locator('main').innerText();
+          return { ok: /no tienes acceso/i.test(t) && clientNames.every((n) => !html.includes(n)) && (await p.locator('.vl-appt, .vl-kpi').count()) === 0, detail: t.replace(/\s+/g, ' ').slice(0, 120) };
+        });
+        await c.close();
+        // ---- Advisor ------------------------------------------------------------------------------------------------
+        c = await fresh(); p = await c.newPage();
+        await T.login(p, 'vl-portal-test-adv', T.creds.adv); await ready(p);
+        const expAdv = T.expected([D.oak]);
+        await check('advisor: only Oakland Place appointments, never a Miraflores client', async () => {
+          const n = await names(p); const html = await p.content();
+          return { ok: n.length === 5 && n.every((x) => /Oaktest/.test(x)) && !html.includes('Miratest') && (await p.locator('select#stf').count()) === 0, detail: n.join(', ') };
+        });
+        await check('advisor: numbers match the data (today, to confirm, arrived, sales, conversion)', async () => { const g = await kpis(p); return kpiOk(g, expAdv); });
+        await check('advisor: week view counts per day and store match', async () => weekOk(await weekItems(p), expAdv));
+        await p.getByRole('tab', { name: 'Hoy' }).click();
+        await check('tablist is wired (role tab, aria-selected) and actions announce in a live region', async () => {
+          const sel = await p.$$eval('[role="tablist"] [role="tab"]', (t) => t.map((x) => x.getAttribute('aria-selected')));
+          return { ok: sel.join() === 'true,false' && (await p.locator('[role="status"]').count()) >= 1, detail: sel.join() };
+        });
+        const pick = (id) => p.locator(`.vl-appt[data-id="${id}"]`).click();
+        await check('advisor claims an unassigned appointment ("Tomar esta cita")', async () => {
+          await pick(D.A.a1);
+          await p.getByRole('button', { name: 'Tomar esta cita' }).click();
+          await p.waitForFunction(() => !([...document.querySelectorAll('.vl-detail button')].some((b) => /Tomar esta cita/.test(b.textContent))));
+          const who = T.meta(D.A.a1, 'vl_assigned_advisor'); const live = await p.locator('[role="status"]').first().innerText();
+          return { ok: who === String(D.adv) && live.trim() !== '', detail: `assigned ${who}; live "${live.trim()}"` };
+        });
+        await check('advisor confirms', async () => {
+          await p.locator('.vl-detail').getByRole('button', { name: 'Confirmada', exact: true }).click();
+          await p.waitForFunction(() => /Confirmada/.test(document.querySelector('.vl-detail .vl-status').textContent));
+          const s = T.meta(D.A.a1, 'vl_status'); return { ok: s === 'confirmed', detail: s };
+        });
+        await check('WhatsApp confirm link: the client number and the written message', async () => {
+          const h = await p.getByRole('link', { name: 'Confirmar por WhatsApp' }).getAttribute('href');
+          const u = new URL(h); const msg = u.searchParams.get('text') || '';
+          return { ok: u.hostname === 'wa.me' && u.pathname === '/50255501234' && /Ana/.test(msg) && /Villeda/.test(msg) && /10:00/.test(msg) && /Oakland Place/.test(msg), detail: h };
+        });
+        await check('the piece to prepare: a free-text reference, and a product with a link', async () => {
+          const t1 = await p.locator('.vl-detail').innerText();
+          await pick(D.A.a2); await p.waitForFunction(() => /Beatriz/.test(document.querySelector('.vl-detail h2').textContent));
+          const link = await p.locator('.vl-detail__product a[href*="/producto/"], .vl-detail__product a[href*="product"]').count();
+          return { ok: /Referencia libre OAK-1/.test(t1) && /5550-1234|5550 1234/.test(t1) && link === 1, detail: `product links ${link}` };
+        });
+        await check('advisor marks arrived, then sold with an order ID', async () => {
+          await p.locator('.vl-detail').getByRole('button', { name: 'Llegó', exact: true }).click();
+          await p.waitForFunction(() => /Llegó/.test(document.querySelector('.vl-detail .vl-status').textContent));
+          const arrived = T.meta(D.A.a2, 'vl_status');
+          await p.locator('.vl-detail').getByRole('button', { name: 'Registrar venta' }).click();
+          await p.getByLabel('Número de pedido').fill(String(D.order));
+          await p.getByRole('button', { name: 'Guardar venta' }).click();
+          await p.waitForFunction(() => /Compró/.test(document.querySelector('.vl-detail .vl-status').textContent));
+          const st = T.meta(D.A.a2, 'vl_status'); const oid = T.meta(D.A.a2, 'vl_order_id');
+          return { ok: arrived === 'arrived' && st === 'purchased' && oid === String(D.order), detail: `${arrived} -> ${st}, order ${oid}` };
+        });
+        await check('advisor cannot cancel (no "Cancelar cita"); the API refuses it too', async () => {
+          const nonce = await p.locator('[data-vl-block="portal-asesores"]').getAttribute('data-vl-nonce');
+          const code = await p.evaluate(async ([u, n, id]) => (await fetch(u + id, { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': n }, body: JSON.stringify({ status: 'cancelled' }) })).status, [`${WP}/wp-json/villeda/v1/staff/appointments/`, nonce, D.A.a3]);
+          return { ok: (await p.getByRole('button', { name: 'Cancelar cita' }).count()) === 0 && code === 400, detail: `status ${code}` };
+        });
+        await check('advisor reschedules to a free slot of the store', async () => {
+          await pick(D.A.a5);
+          await p.locator('.vl-detail').getByRole('button', { name: 'Reprogramar cita' }).click();
+          const target = await p.evaluate((t) => { const d = new Date(t + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + 2); return d.toISOString().slice(0, 10); }, D.today);
+          await p.getByLabel('Nueva fecha').fill(target);
+          await p.waitForFunction(() => document.querySelectorAll('select[aria-label="Nueva hora"] option[value]:not([value=""]), #vl-resch-time option[value]:not([value=""])').length > 0);
+          const time = await p.locator('#vl-resch-time option[value]:not([value=""])').first().getAttribute('value');
+          await p.locator('#vl-resch-time').selectOption(time);
+          await p.getByRole('button', { name: 'Guardar reprogramación' }).click();
+          await p.waitForFunction(() => /reprogramada para/.test(document.querySelector('[role="status"]').textContent));
+          const d = T.meta(D.A.a5, 'vl_date'), t = T.meta(D.A.a5, 'vl_time');
+          return { ok: d === target && t === time, detail: `${d} ${t} (wanted ${target} ${time})` };
+        });
+        await check('advisor cannot act on a Miraflores appointment: forced PATCH gets 403', async () => {
+          const nonce = await p.locator('[data-vl-block="portal-asesores"]').getAttribute('data-vl-nonce');
+          const code = await p.evaluate(async ([u, n]) => (await fetch(u, { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': n }, body: JSON.stringify({ status: 'confirmed' }) })).status, [`${WP}/wp-json/villeda/v1/staff/appointments/${D.A.m1}`, nonce]);
+          return { ok: code === 403 && T.meta(D.A.m1, 'vl_status') === 'pending', detail: `status ${code}` };
+        });
+        await c.close();
+        // ---- Manager ------------------------------------------------------------------------------------------------
+        c = await fresh(); p = await c.newPage();
+        await T.login(p, 'vl-portal-test-mgr', T.creds.mgr); await ready(p);
+        const expMgr = T.expected(null);
+        await check('manager: sees both stores and the store filter', async () => {
+          const n = await names(p);
+          return { ok: n.some((x) => /Oaktest/.test(x)) && n.some((x) => /Miratest/.test(x)) && (await p.locator('select#stf option').count()) === 8, detail: `${n.length} appointments` };
+        });
+        await check('manager: numbers match the data', async () => kpiOk(await kpis(p), expMgr));
+        await check('manager: the store filter narrows the day', async () => {
+          await p.selectOption('#stf', { label: 'C.C. Miraflores' });
+          await p.waitForFunction(() => ![...document.querySelectorAll('.vl-appt b')].some((b) => /Oaktest/.test(b.textContent)));
+          const n = await names(p); await p.selectOption('#stf', 'all'); await p.waitForSelector('.vl-appt .vl-appt__who b:text("Oaktest")');
+          return { ok: n.length === 3 && n.every((x) => /Miratest/.test(x)), detail: n.join(', ') };
+        });
+        await check('manager: week view counts match; "Cancelar cita" is offered', async () => {
+          const w = weekOk(await weekItems(p), expMgr);
+          await p.getByRole('tab', { name: 'Hoy' }).click(); await p.locator('.vl-appt').first().click();
+          return { ok: w.ok && (await p.getByRole('button', { name: 'Cancelar cita' }).count()) === 1, detail: w.detail };
+        });
+        await check('manager: next day shows tomorrow\'s appointments; the leads inbox lists the test leads', async () => {
+          await p.getByRole('button', { name: 'Día siguiente' }).click();
+          await p.waitForSelector('.vl-appt b:text("Julia")');
+          const n = await names(p); const leads = await p.locator('.vl-leads').innerText();
+          return { ok: n.length === 3 && /Lead Portaltest uno/.test(leads) && /Lead Portaltest dos/.test(leads), detail: n.join(', ') };
+        });
+        await c.close();
+      } finally {
+        T.cleanup(); T.data = null;
+        await check('cleanup: no test users, appointments, leads or orders left', async () => {
+          const left = T.wp(['eval', `echo count(get_posts(array('post_type' => array('vl_appointment', 'vl_lead'), 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids', 'meta_key' => 'vl_portal_test', 'meta_value' => '1'))) + count(get_users(array('search' => 'vl-portal-test-*', 'search_columns' => array('user_login')))) + count(wc_get_orders(array('limit' => -1, 'meta_key' => '_vl_portal_test', 'meta_value' => '1', 'return' => 'ids')));`]);
+          return { ok: left === '0', detail: `${left} left` };
+        });
+      }
+    },
+  },
 };
 
 // ---- Runner (helpers for shop pages first)
@@ -1061,6 +1298,7 @@ export async function runPages(browser, names) {
   buildBoards([...new Set(names.map((n) => PAGES[n].board))]);
   for (const name of names) {
     const def = PAGES[name];
+    try {
     const out = path.join(HERE, 'out', 'pages', name);
     fs.mkdirSync(out, { recursive: true });
     for (const width of WIDTHS) {
@@ -1084,6 +1322,9 @@ export async function runPages(browser, names) {
     }
     const ctx = await browser.newContext({ ...CONTEXT, viewport: { width: 1440, height: 1000 } });
     try { await def.behaviour(ctx, check); } finally { await ctx.close(); }
+    } finally {
+      if (def.teardown) def.teardown(); // test data created by setup(), also when setup or a screenshot throws
+    }
   }
   return results;
 }

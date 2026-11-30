@@ -1,0 +1,33 @@
+/* portal-asesores-extra — hand-written (not ported from the design CSS): what the Staff boards leave out. */
+.vl-staff__side { min-height: 100vh; }
+.vl-staff__side .vl-staff__who { display: grid; gap: .25rem; font-size: .8125rem; color: #CFBFB0; }
+.vl-staff__side .vl-staff__who b { color: var(--wp--preset--color--ivory); }
+.vl-staff__side .vl-staff__who a { color: var(--wp--preset--color--champagne); text-decoration: underline; min-height: 44px; display: inline-flex; align-items: center; }
+.vl-staff__nav a:focus-visible, .vl-staff__nav button:focus-visible { outline: 2px solid var(--wp--preset--color--champagne); outline-offset: -2px; }
+.vl-status--cancelada { --_bg: #E9E4DC; --_fg: #57534B; }
+.vl-status--reprogramada { --_bg: #DDE9EE; --_fg: #2A5566; }
+.vl-staff__live { min-height: 1.4em; margin: 0; }
+.vl-staff__live.is-error { color: #8A3A2B; font-weight: 600; }
+.vl-staff__date { display: flex; align-items: center; gap: .35rem; }
+.vl-staff__date .vl-btn { min-width: 44px; padding: 0 .75rem; }
+.vl-staff__date .vl-input { width: auto; min-height: 44px; }
+.vl-detail__form { display: grid; gap: .75rem; padding: .9rem; border: 1px solid var(--vl-line-light); background: var(--wp--preset--color--ivory); }
+.vl-detail__form[hidden] { display: none; }
+.vl-detail button.vl-link { background-color: transparent; border: 0; justify-self: start; cursor: pointer; font: inherit; }
+.vl-detail h2:focus { outline: none; }
+.vl-appt:focus-visible, .vl-week__label:focus-visible { outline: 2px solid var(--wp--preset--color--gold-deep); outline-offset: 2px; }
+.vl-prep li > span, .vl-leads li > * { min-width: 0; overflow-wrap: anywhere; }
+.vl-staff__empty { padding: 1.5rem 1.25rem; color: var(--wp--preset--color--stone); }
+.vl-staff__gate { display: grid; place-content: center; min-height: 100vh; padding: 2rem 1.25rem; background: #F3EEE7; }
+.vl-staff__gate-card { width: min(100%, 460px); display: grid; gap: 1.1rem; padding: 2rem; background: var(--wp--preset--color--white); border: 1px solid var(--vl-line-light); }
+.vl-staff__nav a { text-decoration: none; }
+@container site (max-width: 1080px) {
+  .vl-staff__side { min-height: 0; }
+  .vl-staff__main { padding-top: 1.25rem; }
+}
+@container site (max-width: 640px) {
+  .vl-staff__top .vl-row { width: 100%; }
+  .vl-staff__top .vl-select { width: 100% !important; }
+  .vl-detail__actions { grid-template-columns: 1fr 1fr; }
+  .vl-panel__head .vl-row { display: none; }
+}
