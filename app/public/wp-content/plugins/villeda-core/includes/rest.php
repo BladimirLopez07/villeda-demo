@@ -276,7 +276,8 @@ function villeda_core_rest_product_search( $request ) {
 			continue;
 		}
 		$product = wc_get_product( $id );
-		if ( ! $product ) {
+		// WooCommerce's own "hidden from search" (catalog visibility hidden or catalog only) is respected here too.
+		if ( ! $product || ! in_array( $product->get_catalog_visibility(), array( 'visible', 'search' ), true ) ) {
 			continue;
 		}
 		$brand = wp_get_object_terms( $id, 'pa_marca', array( 'fields' => 'names' ) );

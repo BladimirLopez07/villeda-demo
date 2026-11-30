@@ -503,13 +503,14 @@ try {
 	$c_joy = $term( 'joyeria', 'Joyería' );
 	$c_oro = $term( 'oro', 'Oro', $c_joy );
 	$c_bod = $term( 'boda-y-compromiso', 'Boda y compromiso' );
-	$mk    = function ( $name, $sku, $cats, $avail, $status = 'publish' ) {
+	// Test products are "search only": found by search, kept out of the shop and /relojes/ (like the showcase pieces).
+	$mk    = function ( $name, $sku, $cats, $avail, $status = 'publish', $visibility = 'search' ) {
 		$p = new WC_Product_Simple();
 		$p->set_name( $name );
 		$p->set_sku( $sku );
 		$p->set_status( $status );
 		$p->set_category_ids( $cats );
-		$p->set_catalog_visibility( 'hidden' );
+		$p->set_catalog_visibility( $visibility );
 		$p->save();
 		if ( null !== $avail ) {
 			update_post_meta( $p->get_id(), '_vl_store_availability', $avail );
@@ -525,12 +526,18 @@ try {
 	$w4 = $mk( 'vl-core-test Reloj Borrador', 'VLTEST-DRAFT-4', array( $c_rel ), array( $sa_slug => 'stock' ), 'draft' );
 	$j1 = $mk( 'vl-core-test Cadena Oro', 'VLTEST-J-1', array( $c_oro ), array( $sa_slug => 'order' ) );
 	$b1 = $mk( 'vl-core-test Anillo Boda', 'VLTEST-B-1', array( $c_bod ), array( $sa_slug => 'ask' ) );
+	$h1 = $mk( 'vl-core-test Reloj Oculto', 'VLTEST-HID-1', array( $c_rel ), array( $sa_slug => 'stock' ), 'publish', 'hidden' );
+	$h2 = $mk( 'vl-core-test Reloj Solo Catalogo', 'VLTEST-CAT-1', array( $c_rel ), array( $sa_slug => 'stock' ), 'publish', 'catalog' );
 	$ids_of = function ( $params ) {
 		list( $code, $d ) = t_req( 'GET', '/products/search', $params, false );
 		return array( $code, is_array( $d ) && isset( $d[0] ) ? wp_list_pluck( $d, 'id' ) : $d );
 	};
 	list( $code, $got ) = $ids_of( array( 'q' => 'vl-core-test', 'store' => $sa_slug, 'interest' => 'watches' ) );
 	t( 'products/search watches at store A: the published watch there and the one with no map; not the other store, not the draft, not jewelry', 200 === $code && array( $w1, $w3 ) === ( is_array( $got ) ? array_values( array_intersect( $got, array( $w1, $w2, $w3, $w4, $j1, $b1 ) ) ) : array() ) && ! in_array( $w2, (array) $got, true ) && ! in_array( $w4, (array) $got, true ) && ! in_array( $j1, (array) $got, true ), wp_json_encode( $got ) );
+	t( 'products/search: a published product hidden from search (visibility hidden or catalog only) never shows', ! array_intersect( (array) $got, array( $h1, $h2 ) ), wp_json_encode( $got ) );
+	list( , $got ) = $ids_of( array( 'q' => 'VLTEST-HID', 'store' => $sa_slug, 'interest' => 'watches' ) );
+	list( , $got2 ) = $ids_of( array( 'q' => '', 'store' => $sa_slug, 'interest' => 'watches' ) );
+	t( 'products/search: hidden products stay out by SKU and with an empty query too', array() === $got && ! array_intersect( (array) $got2, array( $h1, $h2 ) ), wp_json_encode( array( $got, $got2 ) ) );
 	list( , $got ) = $ids_of( array( 'q' => 'vl-core-test', 'store' => $sb_slug, 'interest' => 'watches' ) );
 	t( 'products/search watches at store B: Beta and Gama', array( $w2, $w3 ) === array_values( array_intersect( (array) $got, array( $w1, $w2, $w3 ) ) ) );
 	list( , $got ) = $ids_of( array( 'q' => 'vl-core-test', 'store' => $sa_slug, 'interest' => 'jewelry' ) );

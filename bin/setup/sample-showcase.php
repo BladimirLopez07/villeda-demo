@@ -10,7 +10,7 @@
  *
  * - A1: 6 jewelry pieces (category joyeria > oro | plata | diamantes, SKU J-...) and 6 wedding pieces (category
  *   boda-y-compromiso, SKU B-...). HANDOFF §2: showcase only: no price, not purchasable, `_vl_buy_online` false, catalog
- *   visibility `hidden` (not in the shop, product search or /relojes/). Each has a featured image rendered from the
+ *   visibility `search` (search only: not in the shop or /relojes/, found by the booking search). Each has a featured image rendered from the
  *   board's jewelry SVGs. Re-running updates them by SKU; nothing is duplicated.
  * - A2: `_vl_store_availability` (store slug => stock|ask|order; a store that is absent = the product is not there) for the
  *   6 sample watches and the 12 pieces. Fixed seed, so re-running gives the same map. Every product is at 2 or more stores
@@ -100,7 +100,7 @@ foreach ( $pieces as $i => $p ) {
 	$product->set_name( $name );
 	$product->set_sku( $sku );
 	$product->set_status( 'publish' );
-	$product->set_catalog_visibility( 'hidden' ); // Showcase only: not in the shop, the product search or /relojes/.
+	$product->set_catalog_visibility( 'search' ); // Showcase only: search only, so not in the shop or /relojes/; found by the booking search.
 	$product->set_regular_price( '' );            // No price.
 	$product->set_price( '' );
 	$product->set_manage_stock( false );
@@ -156,4 +156,4 @@ foreach ( $all as $k => $pid ) {
 	$count[] = count( $map );
 }
 
-WP_CLI::success( sprintf( '%d sample pieces (hidden, no price) and availability for %d products (%d-%d stores each). SAMPLE DATA.', count( $piece_ids ), count( $all ), min( $count ), max( $count ) ) );
+WP_CLI::success( sprintf( '%d sample pieces (search only, no price) and availability for %d products (%d-%d stores each). SAMPLE DATA.', count( $piece_ids ), count( $all ), min( $count ), max( $count ) ) );
