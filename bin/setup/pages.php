@@ -4,6 +4,7 @@
  * - "Agendar visita" at /agendar-cita/ (Agendar board, template page-agendar-cita, block villeda/agendar-cita).
  * - "Portal de asesores" at /portal/ (Staff boards, template page-portal, block villeda/portal; staff sign-in required, noindex).
  * - "Tiendas" at /tiendas/ (Tiendas board, template page-tiendas, block villeda/tiendas; needs villeda-core's stores).
+ * - "Boda y compromiso" at /boda-y-compromiso/ (Boda board, template page-boda-y-compromiso, block villeda/boda-y-compromiso; its form posts a lead).
  * - "Joyería" at /joyeria/ (Joyería board, template page-joyeria, block villeda/joyeria) and its child pages /joyeria/oro/,
  *   /joyeria/plata/ and /joyeria/diamantes/ (the same template; the block opens with that material selected).
  *
@@ -16,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$pages = array( array( 'Agendar visita', 'agendar-cita' ), array( 'Tiendas', 'tiendas' ), array( 'Joyería', 'joyeria' ), array( 'Portal de asesores', 'portal' ) );
+$pages = array( array( 'Agendar visita', 'agendar-cita' ), array( 'Tiendas', 'tiendas' ), array( 'Joyería', 'joyeria' ), array( 'Boda y compromiso', 'boda-y-compromiso' ), array( 'Portal de asesores', 'portal' ) );
 foreach ( $pages as $page ) {
 	$existing = get_page_by_path( $page[1], OBJECT, 'page' );
 	if ( $existing ) {

@@ -196,7 +196,16 @@ button.vl-map__pin { padding: 0; border: 0; background: none; font: inherit; col
 .vl-jewel-card[hidden] { display: none; }
 
 /* Sand contrast on the showcase pages (flag 31 pattern, accepted 2026-11-25): the light hero's eyebrow (gold-deep 3.55:1),
- * and the sand showcase section's intro and the jewel cards' notes (stone 3.92:1) are mixed with ink to >= 4.5:1.
+ * and the sand sections' intro, jewel-card notes, tile texts and FAQ answers (stone 3.92:1) are mixed with ink to >= 4.5:1.
  * TODO: darker sand-text tokens in the design CSS. */
 .vl-page-hero--light .vl-eyebrow { color: color-mix(in srgb, var(--wp--preset--color--gold-deep) 70%, var(--wp--preset--color--ink)); }
-.vl-section--sand :is(.vl-section-head > .vl-meta, .vl-jewel-card__note) { color: color-mix(in srgb, var(--wp--preset--color--stone) 70%, var(--wp--preset--color--ink)); }
+.vl-section--sand :is(.vl-section-head > .vl-meta, .vl-jewel-card__note, .vl-tile__body .vl-meta, .vl-faq__answer p) { color: color-mix(in srgb, var(--wp--preset--color--stone) 70%, var(--wp--preset--color--ink)); }
+.vl-section--sand .vl-tile__body .vl-eyebrow { color: color-mix(in srgb, var(--wp--preset--color--gold-deep) 70%, var(--wp--preset--color--ink)); }
+
+/* Boda y compromiso form (blocks/boda-y-compromiso) — HAND-WRITTEN: the board has no error or alert state. The form-level alert
+ * (rate limit, expired session, no connection) uses the same error red as .vl-field.is-error; [hidden] must win over display.
+ *
+ * TODO: move into the design CSS source (css/vl-pages.css) and delete this block.
+ */
+.vl-form-alert { color: #A3432F; font-size: .875rem; }
+.vl-form-alert[hidden] { display: none; }

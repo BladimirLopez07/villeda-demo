@@ -74,7 +74,7 @@ async function internalLinksOk(page) {
   }
   return { ok: bad.length === 0, detail: bad.join('; ') || `${hrefs.length} links` };
 }
-const SHOWCASE_JSON = (cat) => `$out = array(); foreach (wc_get_products(array('limit' => -1, 'status' => 'publish', 'category' => array('${cat}'), 'visibility' => 'search', 'orderby' => 'menu_order title', 'order' => 'ASC')) as $p) { $t = get_the_terms($p->get_id(), 'product_cat'); $names = array(); foreach ($t as $x) { if ('${cat}' !== $x->slug) $names[] = $x->name; } $out[] = array('name' => $p->get_name(), 'sku' => $p->get_sku(), 'cat' => $names ? $names[0] : '${cat}'); } echo wp_json_encode($out);`;
+const SHOWCASE_JSON = (cat) => `$out = array(); foreach (wc_get_products(array('limit' => -1, 'status' => 'publish', 'category' => array('${cat}'), 'visibility' => 'search', 'orderby' => 'menu_order title', 'order' => 'ASC')) as $p) { $t = get_the_terms($p->get_id(), 'product_cat'); $names = array(); foreach ($t as $x) { if ('${cat}' !== $x->slug) $names[] = $x->name; } $root = get_term_by('slug', '${cat}', 'product_cat'); $out[] = array('name' => $p->get_name(), 'sku' => $p->get_sku(), 'cat' => $names ? $names[0] : $root->name); } echo wp_json_encode($out);`;
 
 export const PAGES = {
   catalogo: {
@@ -1545,6 +1545,168 @@ export const PAGES = {
         await p.close();
         return { ok: n > 0 && jew === 0, detail: `${n} watches` };
       });
+    },
+  },
+
+  boda: {
+    url: '/boda-y-compromiso/',
+    board: 'Boda',
+    async behaviour(ctx, check) {
+      const board = boardWaMessages('Boda');
+      const src = boardSrc('Boda');
+      const MARK = 'Prueba Boda Autom';
+      const API = `${WP}/wp-json/villeda/v1`;
+      const clearRateLimits = () => wpCli(['eval', `global $wpdb; $wpdb->query("DELETE FROM {$wpdb->options} WHERE option_name LIKE '%vl_rl_%'");`]);
+      const leads = () => JSON.parse(wpCli(['eval', `$o = array(); foreach (get_posts(array('post_type' => 'vl_lead', 'post_status' => 'any', 'numberposts' => -1, 'meta_key' => 'vl_client_name', 'meta_value' => '${MARK}')) as $p) { $o[] = array('id' => $p->ID, 'topic' => get_post_meta($p->ID, 'vl_topic', true), 'answers' => json_decode(get_post_meta($p->ID, 'vl_answers', true), true), 'wa' => get_post_meta($p->ID, 'vl_client_whatsapp', true), 'src' => get_post_meta($p->ID, 'vl_source_page', true), 'status' => get_post_meta($p->ID, 'vl_status', true)); } echo wp_json_encode($o);`]));
+      const cleanup = () => wpCli(['eval', `foreach (get_posts(array('post_type' => 'vl_lead', 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids', 'meta_key' => 'vl_client_name', 'meta_value' => '${MARK}')) as $i) { wp_delete_post($i, true); }`]);
+      const pieces = JSON.parse(wpCli(['eval', SHOWCASE_JSON('boda-y-compromiso')]));
+      const stores = JSON.parse(wpCli(['eval', `$o = array(); foreach (get_posts(array('post_type' => 'vl_store', 'post_status' => 'publish', 'numberposts' => -1, 'orderby' => 'menu_order title', 'order' => 'ASC')) as $p) { $o[] = $p->post_title; } echo wp_json_encode($o);`]));
+      clearRateLimits(); cleanup();
+      try {
+        let page = await open(ctx, `${WP}/boda-y-compromiso/`);
+        const form = page.locator('#cita form');
+        await check('one h1 "El anillo que va a contar su historia", the board\'s <title>, eyebrow, lead and two buttons (#cita, #guia)', async () => {
+          const got = await page.evaluate(() => ({ h1: [...document.querySelectorAll('h1')].map((h) => h.textContent.replace(/\s+/g, ' ').trim()), title: document.title, lead: document.querySelector('.vl-page-hero .vl-lead').textContent.trim(), btns: [...document.querySelectorAll('.vl-page-hero__copy .vl-row a')].map((a) => a.textContent.trim() + '>' + new URL(a.href).hash) }));
+          return { ok: got.h1.length === 1 && got.h1[0] === 'El anillo que va a contar su historia' && /^Boda y compromiso — /.test(got.title) && /^Desde la pregunta hasta el sí en el altar/.test(got.lead) && JSON.stringify(got.btns) === JSON.stringify(['Agenda una cita privada>#cita', 'Guía para elegir>#guia']), detail: JSON.stringify(got) };
+        });
+        await check('the board\'s sections: 4 steps, 2 tiles, the 4 C of a diamond, 3 questions, bracketed placeholders kept', async () => {
+          const got = await page.evaluate(() => ({ steps: [...document.querySelectorAll('.vl-feature-list h3')].map((e) => e.textContent.trim()), tiles: [...document.querySelectorAll('.vl-tile .vl-h2')].map((e) => e.textContent.trim()), guide: [...document.querySelectorAll('.vl-guide__item b')].map((e) => e.textContent.trim()), faq: document.querySelectorAll('.vl-faq details').length, text: document.querySelector('main').textContent, ids: ['guia', 'cita'].map((i) => !!document.getElementById(i)) }));
+          return { ok: JSON.stringify(got.steps) === JSON.stringify(['El compromiso', 'Las argollas', 'La cita privada', 'Ajuste y grabado']) && JSON.stringify(got.tiles) === JSON.stringify(['Anillos de compromiso', 'Argollas de matrimonio']) && JSON.stringify(got.guide) === JSON.stringify(['Corte', 'Color', 'Claridad', 'Quilates']) && got.faq === 3 && got.ids.every(Boolean) && /\[Servicio a confirmar\]/.test(got.text) && /\[Servicio de grabado y tiempos a confirmar con Villeda\.\]/.test(got.text) && /\[Condiciones a confirmar\]/.test(got.text), detail: JSON.stringify({ ...got, text: undefined }) };
+        });
+        await check('every WhatsApp message equals the board\'s (tiles, form), the dock carries the board\'s message, pieces use the template', async () => {
+          const hrefs = await waHrefs(page);
+          const msgs = hrefs.map(waMsg);
+          const tpl = (name, mat) => `Hola, me interesa la pieza “${name}” (${mat}) que vi en el sitio. ¿Me pueden dar información y precio?`;
+          const missing = board.filter((m) => !msgs.includes(m));
+          const dock = waMsg(await page.locator('.vl-dock__bar a[href*="wa.me"]').getAttribute('href'));
+          const cardMsgs = (await page.$$eval('.vl-jewel-card a.vl-btn--whatsapp', (as) => as.map((a) => a.getAttribute('href')))).map(waMsg);
+          const wrong = pieces.filter((p) => !cardMsgs.includes(tpl(p.name, p.cat)));
+          return { ok: missing.length === 0 && board.length === 3 && dock === 'Hola, quiero agendar una cita privada para anillos de compromiso / argollas.' && pieces.length === 6 && cardMsgs.length === 6 && wrong.length === 0 && hrefs.every((h) => h.startsWith(`https://wa.me/${WA_NUMBER}?text=`)), detail: `board ${board.length}, missing ${JSON.stringify(missing)}, pieces ${cardMsgs.length}, wrong ${wrong.length}` };
+        });
+        await check('"Algunas de nuestras piezas": exactly the wedding showcase pieces (category boda-y-compromiso, search only), no price', async () => {
+          const titles = await page.$$eval('.vl-jewel-card__title', (els) => els.map((e) => e.textContent.trim()));
+          const priced = await page.locator('.vl-jewel-card .price, .vl-jewel-card .amount').count();
+          return { ok: JSON.stringify([...titles].sort()) === JSON.stringify(pieces.map((p) => p.name).sort()) && priced === 0, detail: `${titles.length} cards` };
+        });
+        await check('FAQ accordion: the first answer is open, a click opens another and a second click closes it', async () => {
+          const open = () => page.$$eval('.vl-faq details', (els) => els.map((e) => e.open));
+          const before = await open();
+          await page.locator('.vl-faq summary').nth(1).click();
+          const mid = await open();
+          await page.locator('.vl-faq summary').nth(1).click();
+          const after = await open();
+          return { ok: JSON.stringify(before) === '[true,false,false]' && mid[1] === true && after[1] === false, detail: `${before} ${mid} ${after}` };
+        });
+        await check('form: the board\'s 6 fields (name, WhatsApp, the 7 stores, date, interest, budget), a honeypot, and the WhatsApp alternative', async () => {
+          const got = await form.evaluate((f) => ({ labels: [...f.querySelectorAll('label.vl-label')].map((l) => l.textContent.trim()), stores: [...f.querySelectorAll('#bt option')].map((o) => o.textContent.trim()), interest: [...f.querySelectorAll('#bi option')].map((o) => o.textContent.trim()), budget: [...f.querySelectorAll('#bp option')].map((o) => o.textContent.trim()), hp: !!f.querySelector('input[name="website"]'), submit: f.querySelector('button[type="submit"]').textContent.trim(), wa: f.querySelector('a.vl-btn--whatsapp').textContent.trim() }));
+          const boardStores = [...src.matchAll(/<option>([^<]+)<\/option>/g)].map((m) => m[1]);
+          return { ok: JSON.stringify(got.labels) === JSON.stringify(['Nombre', 'WhatsApp', 'Tienda', 'Fecha preferida', 'Me interesa', 'Presupuesto aproximado']) && JSON.stringify(got.stores) === JSON.stringify(stores) && stores.length === 7 && JSON.stringify(boardStores.slice(0, 7).sort()) === JSON.stringify([...stores].sort()) && got.interest.join('|') === 'Anillo de compromiso|Argollas de matrimonio|Ambos' && got.budget.join('|') === 'Prefiero conversarlo|Menos de Q10,000|Q10,000 – Q25,000|Más de Q25,000' && got.hp && got.submit === 'Solicitar cita privada' && got.wa === 'Prefiero escribir por WhatsApp', detail: JSON.stringify(got) };
+        });
+        // ---- States of the form --------------------------------------------------------------------------------------
+        const sent = [];
+        await page.route('**/wp-json/villeda/v1/leads', async (route) => { sent.push(route.request().postDataJSON()); await route.continue(); });
+        await check('error state: an empty submit shows Spanish errors on name and WhatsApp, marks them, focuses the first, and sends nothing', async () => {
+          await form.getByRole('button', { name: 'Solicitar cita privada' }).click();
+          const got = await page.evaluate(() => ({ errs: [...document.querySelectorAll('#cita .vl-field.is-error')].map((f) => f.querySelector('.vl-help')?.textContent.trim()), invalid: [...document.querySelectorAll('#cita [aria-invalid="true"]')].map((e) => e.id), focus: document.activeElement.id, described: document.getElementById('bn').getAttribute('aria-describedby') }));
+          return { ok: JSON.stringify(got.errs) === JSON.stringify(['Escribe tu nombre.', 'Escribe un número de WhatsApp válido (8 dígitos o con código de país).']) && got.invalid.join() === 'bn,bw' && got.focus === 'bn' && !!got.described && sent.length === 0, detail: JSON.stringify(got) };
+        });
+        await check('error state: a short WhatsApp number is refused, the name error clears once fixed', async () => {
+          await page.fill('#bn', 'Prueba Boda Autom');
+          await page.fill('#bw', '123');
+          await form.getByRole('button', { name: 'Solicitar cita privada' }).click();
+          const errs = await page.$$eval('#cita .vl-field.is-error .vl-help', (els) => els.map((e) => e.textContent.trim()));
+          return { ok: errs.length === 1 && /WhatsApp válido/.test(errs[0]) && sent.length === 0, detail: errs.join(' | ') };
+        });
+        await page.unroute('**/wp-json/villeda/v1/leads');
+        await check('server errors are shown in Spanish: field errors (400), rate limit (429), expired session (403), no connection', async () => {
+          const cases = [
+            [400, { code: 'villeda_invalid', message: 'Revisa los datos marcados.', data: { status: 400, fields: { whatsapp: 'Escribe un número de WhatsApp válido (8 dígitos o con código de país).' } } }, /WhatsApp válido/, '#bw'],
+            [429, { code: 'villeda_rate_limited', message: 'Hiciste demasiados intentos. Espera unos minutos e inténtalo de nuevo.', data: { status: 429 } }, /demasiados intentos/, null],
+            [403, { code: 'villeda_bad_nonce', message: 'Tu sesión del formulario venció. Recarga la página e inténtalo de nuevo.', data: { status: 403 } }, /sesión del formulario venció/, null],
+          ];
+          const out = [];
+          let ok = true;
+          await page.fill('#bw', '5555-1234');
+          for (const [status, body, re, field] of cases) {
+            await page.route('**/wp-json/villeda/v1/leads', (route) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) }));
+            await form.getByRole('button', { name: 'Solicitar cita privada' }).click();
+            await page.locator('#cita [role="alert"], #cita .vl-field.is-error .vl-help').first().waitFor();
+            const t = await page.locator('#cita').innerText();
+            const btn = await form.locator('button[type="submit"]').isEnabled();
+            ok = ok && re.test(t) && btn && (await form.locator('input[name="bn"], #bn').inputValue()) === 'Prueba Boda Autom';
+            out.push(`${status}:${re.test(t)}`);
+            await page.unroute('**/wp-json/villeda/v1/leads');
+          }
+          await page.route('**/wp-json/villeda/v1/leads', (route) => route.abort());
+          await form.getByRole('button', { name: 'Solicitar cita privada' }).click();
+          await page.locator('#cita [role="alert"]').waitFor();
+          const net = /No pudimos conectar/.test(await page.locator('#cita [role="alert"]').innerText());
+          await page.unroute('**/wp-json/villeda/v1/leads');
+          return { ok: ok && net, detail: `${out.join(' ')} network:${net}` };
+        });
+        await check('sending: the button is disabled while the request is in flight (one request per click)', async () => {
+          let n = 0;
+          await page.route('**/wp-json/villeda/v1/leads', async (route) => { n++; await new Promise((r) => setTimeout(r, 600)); await route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ code: 'villeda_create_failed', message: 'No pudimos guardar tu mensaje. Inténtalo de nuevo.', data: { status: 500 } }) }); });
+          const btn = form.locator('button[type="submit"]');
+          await btn.click();
+          const disabled = await btn.isDisabled();
+          await btn.click({ force: true, timeout: 500 }).catch(() => null);
+          await page.locator('#cita [role="alert"]').waitFor();
+          await page.unroute('**/wp-json/villeda/v1/leads');
+          return { ok: disabled && n === 1 && (await btn.isEnabled()), detail: `disabled ${disabled}, requests ${n}` };
+        });
+        await check('API protections still hold for this form: no nonce = 403, honeypot filled = 400, no lead created', async () => {
+          const r1 = await fetch(`${API}/leads`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ topic: 'wedding', name: MARK, whatsapp: '55551234' }) });
+          const nonce = await page.evaluate(() => JSON.parse(document.querySelector('#cita [data-vl-config]').getAttribute('data-vl-config')).nonce);
+          const r2 = await fetch(`${API}/leads`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': nonce }, body: JSON.stringify({ topic: 'wedding', name: MARK, whatsapp: '55551234', website: 'http://spam.example' }) });
+          return { ok: r1.status === 403 && r2.status === 400 && leads().length === 0, detail: `${r1.status}, ${r2.status}, leads ${leads().length}` };
+        });
+        await check('success state: a real post creates the lead (topic wedding, answers, page) and shows the confirmation instead of the form', async () => {
+          clearRateLimits();
+          await page.fill('#bn', MARK);
+          await page.fill('#bw', '5555-1234');
+          await page.selectOption('#bt', { label: stores[3] });
+          await page.fill('#bf', '2026-12-20');
+          await page.selectOption('#bi', { label: 'Ambos' });
+          await page.selectOption('#bp', { label: 'Q10,000 – Q25,000' });
+          await form.getByRole('button', { name: 'Solicitar cita privada' }).click();
+          await page.locator('#cita .vl-confirm').waitFor();
+          const t = await page.locator('#cita .vl-confirm').innerText();
+          const focus = await page.evaluate(() => document.activeElement?.closest('.vl-confirm') !== null);
+          const formGone = (await page.locator('#cita form').count()) === 0;
+          const l = leads();
+          const a = l[0]?.answers ?? {};
+          return { ok: l.length === 1 && l[0].topic === 'wedding' && l[0].wa === '50255551234' && l[0].status === 'new' && /boda-y-compromiso/.test(l[0].src) && a.store === stores[3] && a.date === '2026-12-20' && a.interest === 'Ambos' && a.budget === 'Q10,000 – Q25,000' && /Recibimos tu solicitud/.test(t) && formGone && focus, detail: `${l.length} lead(s): ${JSON.stringify(l[0])}; "${t.replace(/\s+/g, ' ').slice(0, 80)}"` };
+        });
+        await check('success state keeps the WhatsApp alternative; every internal link answers 200', async () => {
+          const r = await internalLinksOk(page);
+          return { ok: r.ok && (await page.locator('#cita a.vl-btn--whatsapp').count()) >= 1, detail: r.detail };
+        });
+        await page.close();
+        // the form with the visit banner? no: the wedding page has no stores banner; the 390 state of the confirmation is in the axe/overflow sweep below.
+        await check('mobile (390): the form errors and the success state fit the screen (no overflow) and are axe clean', async () => {
+          const m = await ctx.browser().newContext({ ...CONTEXT, viewport: { width: 390, height: 844 } });
+          try {
+            clearRateLimits();
+            const p = await open(m, `${WP}/boda-y-compromiso/`);
+            await p.locator('#cita form button[type="submit"]').click();
+            const w1 = await p.evaluate(() => document.documentElement.scrollWidth);
+            const v1 = await axe(p);
+            await p.fill('#bn', MARK);
+            await p.fill('#bw', '5555-1234');
+            await p.locator('#cita form button[type="submit"]').click();
+            await p.locator('#cita .vl-confirm').waitFor();
+            const w2 = await p.evaluate(() => document.documentElement.scrollWidth);
+            const v2 = await axe(p);
+            await p.close();
+            return { ok: w1 <= 390 && w2 <= 390 && v1.length === 0 && v2.length === 0, detail: `${w1}/${w2}; axe ${v1.concat(v2).join(' | ') || 0}` };
+          } finally { await m.close(); }
+        });
+      } finally {
+        cleanup();
+        clearRateLimits();
+        await check('cleanup: no test leads left', async () => ({ ok: leads().length === 0, detail: `${leads().length} left` }));
+      }
     },
   },
 
