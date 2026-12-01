@@ -28,7 +28,7 @@
 				"url": { "type": "string", "vlLabel": "Enlace (relativo al sitio)", "vlField": "url" }
 			},
 			"default": [
-				{ "label": "Relojes deportivos", "url": "/relojes/?categoria=deportivos" },
+				{ "label": "Relojes de buceo", "url": "/relojes/?categoria=deportivos-y-buceo" },
 				{ "label": "Longines HydroConquest", "url": "/relojes/?q=HydroConquest" },
 				{ "label": "Automáticos", "url": "/relojes/?categoria=automaticos" },
 				{ "label": "Raymond Weil", "url": "/relojes/?marca=raymond-weil" }

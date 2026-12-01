@@ -2096,6 +2096,15 @@ export const PAGES = {
               await snap();
               await p.fill('#cn', MARK);
               await p.fill('#ce', 'prueba@example.com');
+              // The form-level alert (server error) is a state too (final check 2026-12-01: its contrast was 4.20:1).
+              await p.route('**/wp-json/villeda/v1/leads', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ code: 'villeda_create_failed', message: 'No pudimos guardar tu mensaje. Inténtalo de nuevo.', data: { status: 500 } }) }));
+              await p.locator('#contacto form button[type="submit"]').click();
+              await p.locator('#contacto [data-vl-alert]:not([hidden])').waitFor();
+              await snap();
+              await p.unroute('**/wp-json/villeda/v1/leads');
+              // The stubbed 500 above is logged by the browser; it is the one expected console error.
+              const stubbed = errors.findIndex((e) => /status of 500/.test(e));
+              if (stubbed >= 0) errors.splice(stubbed, 1);
               await p.locator('#contacto form button[type="submit"]').click();
               await p.locator('#contacto .vl-confirm').waitFor();
               await snap();
@@ -2264,7 +2273,8 @@ export const PAGES = {
         const lab = await page.locator('.vl-state-panel .vl-row .vl-meta').first().textContent();
         await page.close();
         const bad = [];
-        for (const c of chips) { const h = await (await fetch(c.href)).text(); if (!/vl-product-card__brand/.test(h)) bad.push(c.t); }
+        // A real card, not the inlined CSS (final check 2026-12-01: the old regex matched the stylesheet).
+        for (const c of chips) { const h = await (await fetch(c.href)).text(); if (!/<li class="vl-product-card[ "]/.test(h)) bad.push(c.t); }
         return { ok: lab.trim() === 'Prueba con:' && chips.length === 4 && chips.every((c) => c.href.startsWith(`${WP}/relojes/?`)) && bad.length === 0, detail: chips.map((c) => c.t).join(' | ') + `; bad ${bad.join() || 0}` };
       });
       await check('empty search: WhatsApp "Pregúntanos por WhatsApp" carries the board\'s message with the real query, URL-encoded (accents, &, quotes, spaces)', async () => {
