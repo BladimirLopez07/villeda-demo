@@ -2108,6 +2108,101 @@ export const PAGES = {
       }
     },
   },
+  marca: {
+    url: '/marca/longines/',
+    board: 'Marca',
+    async behaviour(ctx, check) {
+      const src = boardSrc('Marca');
+      const board = boardWaMessages('Marca');
+      // The 9 brands the header and footer link to, with their real published watches (category relojes).
+      const brands = JSON.parse(wpCli(['eval', `$o = array(); foreach (get_terms(array('taxonomy' => 'pa_marca', 'hide_empty' => false, 'orderby' => 'term_id')) as $t) { $q = new WP_Query(array('post_type' => 'product', 'post_status' => 'publish', 'posts_per_page' => -1, 'fields' => 'ids', 'tax_query' => array('relation' => 'AND', array('taxonomy' => 'pa_marca', 'field' => 'slug', 'terms' => $t->slug), array('taxonomy' => 'product_cat', 'field' => 'slug', 'terms' => 'relojes')))); $o[] = array('slug' => $t->slug, 'name' => $t->name, 'n' => $q->found_posts); } echo wp_json_encode($o);`]));
+      const linked = ['ferragamo', 'fossil', 'guess', 'longines', 'movado', 'raymond-weil', 'skagen', 'tissot', 'versace'];
+      const withWatches = brands.filter((b) => b.n > 0);
+      const without = brands.filter((b) => b.n === 0);
+      const page = await open(ctx, `${WP}/marca/longines/`);
+      await check('the 9 brands linked from the header and footer exist as terms; some have watches and some have none (both states get swept below)', async () => ({ ok: linked.every((l) => brands.some((b) => b.slug === l)) && withWatches.length >= 1 && without.length >= 1, detail: brands.map((b) => `${b.slug}:${b.n}`).join(' ') }));
+      await check('/marca/longines/: one h1 "Longines", <title> "Longines — Joyerías Villeda", breadcrumb Inicio > Relojes > Longines, the board\'s lead', async () => {
+        const got = await page.evaluate(() => ({ h1: [...document.querySelectorAll('h1')].map((h) => h.textContent.trim()), title: document.title, crumb: [...document.querySelectorAll('.vl-breadcrumb li')].map((l) => l.textContent.trim() + '>' + (l.querySelector('a')?.getAttribute('href') ?? '')), lead: document.querySelector('.vl-page-hero .vl-lead').textContent.trim() }));
+        return { ok: got.h1.join() === 'Longines' && got.title === 'Longines — Joyerías Villeda' && got.crumb.join('|') === `Inicio>${WP}/|Relojes>${WP}/relojes/|Longines>` && src.includes(got.lead), detail: JSON.stringify(got) };
+      });
+      await check('brand facts: 1832 Saint-Imier, Suiza, and the store where it is tried (as on the board); "La casa" copy and the bracketed note are the board\'s', async () => {
+        const got = await page.evaluate(() => ({ facts: [...document.querySelectorAll('.vl-brand-facts > div')].map((d) => d.innerText.replace(/\s+/g, ' ').trim()), story: document.querySelector('[data-vl-block="historia-marca"]').innerText.replace(/\s+/g, ' ').trim() }));
+        return { ok: got.facts.length === 3 && got.facts[0] === '1832 Fundada en Saint-Imier, Suiza' && got.facts[1] === 'Suiza Relojería con movimientos suizos' && /^(\d+ tiendas|[A-Za-zÁ-ú. ]+) Pruébalos en tienda$/.test(got.facts[2]) && src.includes('Elegancia <em>como actitud</em>') && got.story.includes('Desde su taller en el valle de Saint-Imier') && got.story.includes('[Texto de marca a validar con los lineamientos del distribuidor.]'), detail: JSON.stringify(got) };
+      });
+      await check('"Encuentra tu Longines": tiles are real categories of the brand\'s watches; each link lists only that brand\'s watches (200, at least one card)', async () => {
+        const tiles = await page.$$eval('[data-vl-block="colecciones"] .vl-tile', (as) => as.map((a) => ({ href: a.href, h3: a.querySelector('h3').textContent.trim(), meta: a.querySelector('.vl-meta').textContent.trim(), img: !!a.querySelector('img')?.getAttribute('src') })));
+        const head = await text(page, '[data-vl-block="colecciones"] .vl-h2');
+        const bad = [];
+        for (const t of tiles) {
+          const html = await (await fetch(t.href)).text();
+          const brandsOnPage = [...html.matchAll(/vl-product-card__brand">([^<]+)</g)].map((m) => m[1]);
+          if (!brandsOnPage.length || brandsOnPage.some((b) => b !== 'Longines') || !t.img || !/^\d+ reloj(es)?$/.test(t.meta) || !/marca=longines/.test(t.href)) bad.push(t.href);
+        }
+        return { ok: head === 'Encuentra tu Longines' && tiles.length >= 1 && tiles.length <= 4 && bad.length === 0, detail: `${head}; ${tiles.map((t) => t.h3 + '/' + t.meta).join(', ')}; bad ${bad.join(' ') || 0}` };
+      });
+      await check('"Relojes Longines": one shared product card per watch of the brand, all Longines; chips link to the catalog filtered by brand; "Ver todos los Longines" -> /relojes/?marca=longines', async () => {
+        const got = await page.evaluate(() => ({ h2: document.querySelector('[data-vl-block="carrusel-productos"] .vl-h2').textContent.trim(), brands: [...document.querySelectorAll('[data-vl-block="carrusel-productos"] .vl-product-card__brand')].map((e) => e.textContent.trim()), chips: [...document.querySelectorAll('[data-vl-block="carrusel-productos"] .vl-section-head .vl-chip')].map((c) => c.textContent.trim() + '>' + (c.getAttribute('aria-current') ?? c.getAttribute('href'))), more: document.querySelector('[data-vl-block="carrusel-productos"] > .vl-container > div:last-child a')?.getAttribute('href') }));
+        const n = brands.find((b) => b.slug === 'longines').n;
+        return { ok: got.h2 === 'Relojes Longines' && got.brands.length === n && got.brands.every((b) => b === 'Longines') && got.chips[0] === 'Todos>page' && got.chips.slice(1).every((c) => c.includes(`${WP}/relojes/?marca=longines`)) && got.more === `${WP}/relojes/?marca=longines`, detail: JSON.stringify(got) };
+      });
+      await check('visit banner: "Longines en <store>" with "Agendar visita" -> /agendar-cita/', async () => {
+        const got = await page.evaluate(() => ({ t: document.querySelector('.vl-cta-band .vl-h2').textContent.trim(), e: document.querySelector('.vl-cta-band .vl-eyebrow').textContent.trim(), a: [...document.querySelectorAll('.vl-cta-band a')].map((a) => a.textContent.trim() + '>' + a.href) }));
+        return { ok: /^Longines en .+/.test(got.t) && got.e === 'Pruébatelo en tienda' && got.a.join() === `Agendar visita>${WP}/agendar-cita/`, detail: JSON.stringify(got) };
+      });
+      await check('WhatsApp: the dock carries the board\'s message exactly, with the real brand name; every wa.me link goes to the Villeda number', async () => {
+        const hrefs = await waHrefs(page);
+        const dock = waMsg(await page.locator('.vl-dock__bar a[href*="wa.me"]').getAttribute('href'));
+        return { ok: board.length === 1 && dock === board[0] && hrefs.every((h) => h.startsWith(`https://wa.me/${WA_NUMBER}?text=`)), detail: dock };
+      });
+      await check('every internal link of the page answers 200', async () => internalLinksOk(page));
+      await page.close();
+      await check('all 9 header/footer brand links answer 200 with one h1 = the brand name, the header on "Relojes", and one card per real watch (the empty ones show the empty state instead, with a WhatsApp message naming the brand)', async () => {
+        const out = [];
+        let ok = true;
+        for (const slug of linked) {
+          const b = brands.find((x) => x.slug === slug);
+          const p = await open(ctx, `${WP}/marca/${slug}/`);
+          const got = await p.evaluate(() => ({ h1: [...document.querySelectorAll('h1')].map((h) => h.textContent.trim()), cards: document.querySelectorAll('[data-vl-block="carrusel-productos"] .vl-product-card').length, empty: document.querySelector('.vl-brand-empty')?.innerText.replace(/\s+/g, ' ').trim() ?? null, emptyWa: decodeURIComponent((document.querySelector('.vl-brand-empty a[href*="wa.me"]')?.getAttribute('href') ?? '').split('text=')[1] ?? ''), tiles: document.querySelectorAll('[data-vl-block="colecciones"] .vl-tile').length, dock: decodeURIComponent(document.querySelector('.vl-dock__bar a[href*="wa.me"]').getAttribute('href').split('text=')[1]), nav: document.querySelector('.vl-header [aria-current="page"]')?.textContent.trim() }));
+          await p.close();
+          const msg = `Hola, me interesan los relojes ${b.name} que vi en el sitio.`;
+          const good = got.h1.join() === b.name && got.dock === msg && /^Relojes/.test(got.nav ?? '') && (b.n > 0 ? got.cards === b.n && got.empty === null && got.tiles >= 1 : got.cards === 0 && got.tiles === 0 && /^No tenemos relojes/.test(got.empty ?? '') && got.emptyWa === msg);
+          ok = ok && good;
+          out.push(`${slug}:${b.n}${good ? '' : ' BAD ' + JSON.stringify(got)}`);
+        }
+        return { ok, detail: out.join(' ') };
+      });
+      await check('a brand that does not exist, or one with markup in the URL, is a 404 in Spanish and nothing is echoed', async () => {
+        const out = [];
+        for (const u of ['/marca/no-existe/', '/marca/%3Cscript%3Ealert(1)%3C%2Fscript%3E/']) {
+          const r = await fetch(WP + u);
+          const t = await r.text();
+          out.push(`${r.status}${/<script>alert\(1\)/.test(t) ? ' ECHOED' : ''}`);
+        }
+        return { ok: out.join() === '404,404', detail: out.join() };
+      });
+      // ---- Every state at 1440 / 834 / 390: a brand with watches (swept by the runner above), a brand without, and the 404 ----
+      for (const width of WIDTHS) {
+        await check(`${width}: a brand without watches and an unknown brand (404) fit the screen (no overflow), axe clean, no console errors`, async () => {
+          const m = await ctx.browser().newContext({ ...CONTEXT, viewport: { width, height: 900 } });
+          try {
+            const errors = [];
+            const widths = [];
+            const viol = [];
+            for (const slug of [without[0]?.slug ?? 'ferragamo', 'no-existe']) {
+              const errs = [];
+              const p = await open(m, `${WP}/marca/${slug}/`, errs);
+              widths.push(await p.evaluate(() => document.documentElement.scrollWidth));
+              viol.push(...(await axe(p)));
+              await p.close();
+              // The browser logs the 404 document itself as a console error; that is the only one allowed, and only on the 404.
+              errors.push(...errs.filter((e) => !(slug === 'no-existe' && /Failed to load resource: the server responded with a status of 404/.test(e))));
+            }
+            return { ok: widths.every((w) => w <= width) && viol.length === 0 && errors.length === 0, detail: `${widths}; axe ${[...new Set(viol)].join(' | ') || 0}; errors ${errors.join(' | ') || 0}` };
+          } finally { await m.close(); }
+        });
+      }
+    },
+  },
 };
 
 // ---- Runner (helpers for shop pages first)

@@ -1,0 +1,83 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "villeda/marca",
+	"title": "Marca",
+	"category": "villeda",
+	"description": "Archivo de marca /marca/<marca>/ (tablero Marca): encabezado de la marca, «La casa», «Encuentra tu <marca>» (categorías reales de sus relojes), sus relojes con las tarjetas de producto, el banner de visita con sus tiendas y el WhatsApp de la marca. Una marca sin relojes muestra un estado vacío. El texto de cada marca va en «Textos por marca»; las marcas sin texto usan los textos generales (lo que está entre corchetes es por confirmar con Villeda).",
+	"textdomain": "villeda",
+	"supports": {
+		"html": false,
+		"inserter": false,
+		"multiple": false
+	},
+	"attributes": {
+		"brands": {
+			"type": "array",
+			"vlItemLabel": "Marca",
+			"vlFields": {
+				"slug": { "type": "string", "vlLabel": "Marca (identificador, como en la URL: longines)" },
+				"lead": { "type": "string", "vlLabel": "Encabezado: texto de apoyo", "vlField": "textarea" },
+				"year": { "type": "string", "vlLabel": "Dato 1: valor" },
+				"yearNote": { "type": "string", "vlLabel": "Dato 1: nota" },
+				"country": { "type": "string", "vlLabel": "Dato 2: valor" },
+				"countryNote": { "type": "string", "vlLabel": "Dato 2: nota" },
+				"storyTitle": { "type": "string", "vlLabel": "La casa: título (se permite <em>)" },
+				"story": { "type": "string", "vlLabel": "La casa: texto", "vlField": "textarea" },
+				"storyNote": { "type": "string", "vlLabel": "La casa: nota" }
+			},
+			"default": [
+				{
+					"slug": "longines",
+					"lead": "Relojería suiza desde 1832. Elegancia clásica y precisión deportiva, ahora en Joyerías Villeda.",
+					"year": "1832",
+					"yearNote": "Fundada en Saint-Imier, Suiza",
+					"country": "Suiza",
+					"countryNote": "Relojería con movimientos suizos",
+					"storyTitle": "Elegancia <em>como actitud</em>",
+					"story": "Desde su taller en el valle de Saint-Imier, Longines ha unido tradición relojera y deporte durante casi dos siglos. Sus colecciones van del reloj de buceo al clásico de vestir, siempre con la misma búsqueda de equilibrio entre precisión y estilo.",
+					"storyNote": "[Texto de marca a validar con los lineamientos del distribuidor.]"
+				}
+			]
+		},
+		"defaultLead": { "type": "string", "default": "Relojes {marca} en Joyerías Villeda. Pruébalos en tienda o escríbenos por WhatsApp.", "vlLabel": "Marcas sin texto: texto de apoyo ({marca} = nombre de la marca)", "vlField": "textarea" },
+		"defaultYear": { "type": "string", "default": "[Año]", "vlLabel": "Marcas sin texto: dato 1, valor" },
+		"defaultYearNote": { "type": "string", "default": "[Fundación por confirmar]", "vlLabel": "Marcas sin texto: dato 1, nota" },
+		"defaultCountry": { "type": "string", "default": "[País]", "vlLabel": "Marcas sin texto: dato 2, valor" },
+		"defaultCountryNote": { "type": "string", "default": "[Origen por confirmar]", "vlLabel": "Marcas sin texto: dato 2, nota" },
+		"defaultStoryTitle": { "type": "string", "default": "Conoce <em>{marca}</em>", "vlLabel": "Marcas sin texto: título de «La casa» ({marca} = nombre de la marca)" },
+		"defaultStory": { "type": "string", "default": "En Joyerías Villeda encuentras una selección de relojes {marca} y puedes probártelos con calma en tienda.", "vlLabel": "Marcas sin texto: texto de «La casa» ({marca} = nombre de la marca)", "vlField": "textarea" },
+		"defaultStoryNote": { "type": "string", "default": "[Texto de marca a validar con los lineamientos del distribuidor.]", "vlLabel": "Marcas sin texto: nota de «La casa»" },
+		"storyEyebrow": { "type": "string", "default": "La casa", "vlLabel": "La casa: sobretítulo" },
+		"storeNote": { "type": "string", "default": "Pruébalos en tienda", "vlLabel": "Dato 3 (tienda): nota" },
+		"collectionsEyebrow": { "type": "string", "default": "Colecciones", "vlLabel": "Encuentra tu marca: sobretítulo" },
+		"collectionsTitle": { "type": "string", "default": "Encuentra tu {marca}", "vlLabel": "Encuentra tu marca: título ({marca} = nombre de la marca)" },
+		"productsEyebrow": { "type": "string", "default": "Disponibles en Villeda", "vlLabel": "Relojes: sobretítulo" },
+		"productsTitle": { "type": "string", "default": "Relojes {marca}", "vlLabel": "Relojes: título ({marca} = nombre de la marca)" },
+		"allLabel": { "type": "string", "default": "Todos", "vlLabel": "Relojes: filtro «Todos»" },
+		"moreLabel": { "type": "string", "default": "Ver todos los {marca}", "vlLabel": "Relojes: botón ({marca} = nombre de la marca)" },
+		"emptyTitle": { "type": "string", "default": "No tenemos relojes {marca} en línea por ahora", "vlLabel": "Sin relojes: título ({marca} = nombre de la marca)" },
+		"emptyText": { "type": "string", "default": "Estamos preparando la selección. Escríbenos por WhatsApp y te ayudamos a encontrar el modelo que buscas, o mira el resto de nuestros relojes.", "vlLabel": "Sin relojes: texto", "vlField": "textarea" },
+		"emptyWaLabel": { "type": "string", "default": "Pregúntanos por WhatsApp", "vlLabel": "Sin relojes: botón de WhatsApp" },
+		"emptyAllLabel": { "type": "string", "default": "Ver todos los relojes", "vlLabel": "Sin relojes: enlace al catálogo" },
+		"waMessage": { "type": "string", "default": "Hola, me interesan los relojes {marca} que vi en el sitio.", "vlLabel": "WhatsApp: mensaje ({marca} = nombre de la marca)", "vlField": "textarea" },
+		"ctaEyebrow": { "type": "string", "default": "Pruébatelo en tienda", "vlLabel": "Banner: sobretítulo" },
+		"ctaTitle": { "type": "string", "default": "{marca} en {tienda}", "vlLabel": "Banner: título ({marca}, {tienda})" },
+		"ctaAllStores": { "type": "string", "default": "nuestras tiendas", "vlLabel": "Banner: cuando está en varias tiendas" },
+		"ctaSomeStores": { "type": "string", "default": "{n} de nuestras tiendas", "vlLabel": "Banner: cuando está en algunas tiendas ({n} = cuántas)" },
+		"ctaText": { "type": "string", "default": "Reserva el modelo que te gustó y pruébatelo con calma.", "vlLabel": "Banner: texto", "vlField": "textarea" },
+		"ctaLabel": { "type": "string", "default": "Agendar visita", "vlLabel": "Banner: botón" },
+		"heroImage": {
+			"type": "object",
+			"vlField": "image",
+			"vlLabel": "Encabezado: imagen",
+			"default": {
+				"id": 0,
+				"url": "assets/img/watch-gold-dark-bg.svg",
+				"alt": "Reloj automático sobre fondo oscuro"
+			}
+		}
+	},
+	"render": "file:./render.php",
+	"viewScript": [ "villeda-product-cards", "file:./view.js" ]
+}

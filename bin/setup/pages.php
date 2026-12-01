@@ -12,6 +12,8 @@
  *   "Contacto" at /contacto/ (the same template and block; the page opens at the contact section).
  * - "Joyería" at /joyeria/ (Joyería board, template page-joyeria, block villeda/joyeria) and its child pages /joyeria/oro/,
  *   /joyeria/plata/ and /joyeria/diamantes/ (the same template; the block opens with that material selected).
+ * - The brand archive /marca/<marca>/ (Marca board, template taxonomy-pa_marca, block villeda/marca): turns on the archive of the
+ *   WooCommerce attribute "Marca" (pa_marca), which is private by default, and flushes the rewrite rules.
  *
  *   bin/wp eval-file bin/setup/pages.php
  *
@@ -54,4 +56,26 @@ foreach ( array( array( 'Joyería de oro', 'oro' ), array( 'Joyería de plata', 
 	}
 	update_post_meta( $id, '_wp_page_template', 'page-joyeria' );
 	WP_CLI::log( 'joyeria/' . $page[1] . '=' . $id );
+}
+
+// /marca/<marca>/: the "Marca" attribute's archive on (WooCommerce's own switch; its rewrite slug is "marca"), then the rules.
+$attr_id = function_exists( 'wc_attribute_taxonomy_id_by_name' ) ? wc_attribute_taxonomy_id_by_name( 'marca' ) : 0;
+if ( $attr_id ) {
+	// WooCommerce's own (unused, empty) "Brands" taxonomy takes the translated slug "marca" in Spanish and would shadow ours: move its base.
+	update_option( 'woocommerce_brand_permalink', 'brand' );
+	$res = wc_update_attribute( $attr_id, array( 'name' => 'Marca', 'slug' => 'marca', 'type' => 'select', 'order_by' => 'menu_order', 'has_archives' => true ) );
+	if ( is_wp_error( $res ) ) {
+		WP_CLI::error( $res->get_error_message() );
+	}
+	delete_transient( 'wc_attribute_taxonomies' );
+	WP_CLI::log( 'marca archive=on' );
+	// The taxonomies of this process were registered before these settings: register them again, then write the rules.
+	if ( class_exists( 'WC_Brands' ) && taxonomy_exists( 'product_brand' ) ) {
+		unregister_taxonomy( 'product_brand' );
+		WC_Brands::init_taxonomy();
+	}
+	unregister_taxonomy( 'pa_marca' );
+	WC_Post_Types::register_taxonomies();
+	flush_rewrite_rules( false );
+	delete_option( 'woocommerce_queue_flush_rewrite_rules' ); // wc_update_attribute() queued a flush for the next request: done here.
 }
