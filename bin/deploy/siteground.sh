@@ -40,13 +40,13 @@ code() {
 	local sha tmp
 	sha=$(git rev-parse --short HEAD)
 	tmp=$(mktemp -d)
-	trap 'rm -rf "$tmp"' RETURN
 	git archive HEAD app/public/wp-content/themes/villeda app/public/wp-content/plugins/villeda-core | tar -x -C "$tmp"
 	printf '%s %s %s\n' "$sha" "$(git rev-parse --abbrev-ref HEAD)" "$(date -u +%Y-%m-%dT%H:%MZ)" > "$tmp/app/public/wp-content/themes/villeda/.deployed"
 	echo "== Code: commit $sha ${dry:+(dry run)}"
 	for part in themes/villeda plugins/villeda-core; do
 		rsync -az --delete $dry --itemize-changes -e "$RSYNC_SSH" "$tmp/app/public/wp-content/$part/" "$SG_USER@$SG_HOST:$SG_PATH/wp-content/$part/" | sed -n '1,40p'
 	done
+	rm -rf "$tmp"
 	[ -n "$dry" ] && return 0
 	remote 'wp plugin is-active villeda-core || wp plugin activate villeda-core; wp theme is-active villeda || wp theme activate villeda
 		wp rewrite flush --quiet; wp cache flush --quiet; (wp sg purge >/dev/null 2>&1 || true); echo "deployed: $(cat wp-content/themes/villeda/.deployed)"'
