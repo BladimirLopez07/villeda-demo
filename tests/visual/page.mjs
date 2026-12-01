@@ -2299,6 +2299,45 @@ export const PAGES = {
         await b.close();
         return { ok: hit.panel === 0 && hit.cards === 1 && empty.panel === 0 && empty.t === 'No encontramos relojes con esos filtros' && empty.clear, detail: JSON.stringify({ hit, empty }) };
       });
+      // ---- Loading skeletons (board section 03): the one grid filled by a request, the wishlist (/mi-cuenta/lista-de-deseos/) -----------
+      const wishIds = JSON.parse(wpCli(['eval', `echo wp_json_encode(array_map('wc_get_product_id_by_sku', array('SKW6851', '2239-PC5-00509', 'FS5380', 'L3.781.4.96.6')));`]));
+      const wishPage = async (c, ids, delay, errs) => {
+        const page = await c.newPage();
+        if (errs) { page.on('console', (m) => { if (m.type() === 'error') errs.push(`console: ${m.text()}`); }); page.on('pageerror', (e) => errs.push(`pageerror: ${e.message}`)); }
+        await page.addInitScript((v) => localStorage.setItem('villeda:wishlist', JSON.stringify(v)), ids);
+        if (delay === 'fail') await page.route('**/villeda/v1/tarjetas*', (r) => r.abort());
+        else if (delay) await page.route('**/villeda/v1/tarjetas*', async (r) => { await new Promise((x) => setTimeout(x, delay)); await r.continue(); });
+        await page.goto(`${WP}/mi-cuenta/lista-de-deseos/`, { waitUntil: 'domcontentloaded' });
+        return page;
+      };
+      const skel = (page) => page.evaluate(() => { const g = document.querySelector('ul[data-vl-wishlist]'); return { busy: g.getAttribute('aria-busy'), items: g.querySelectorAll('li.vl-product-skeleton').length, blocks: g.querySelectorAll('.vl-skeleton').length, hidden: [...g.querySelectorAll('li.vl-product-skeleton')].every((l) => l.getAttribute('aria-hidden') === 'true'), cards: g.querySelectorAll('.vl-product-card').length, empty: !document.querySelector('[data-vl-wishlist-empty]').hidden }; });
+      await check('skeletons: while the wishlist request is in flight the grid shows up to 3 board skeleton cards (aria-hidden, aria-busy), never a card or the empty message', async () => {
+        const page = await wishPage(ctx, wishIds, 1500);
+        await page.waitForSelector('ul[data-vl-wishlist] .vl-skeleton');
+        const during = await skel(page);
+        await page.waitForSelector('ul[data-vl-wishlist] .vl-product-card');
+        const after = await skel(page);
+        await page.close();
+        return { ok: during.items === 3 && during.blocks === 12 && during.hidden && during.busy === 'true' && during.cards === 0 && !during.empty && after.items === 0 && after.cards === 4 && after.busy !== 'true' && !after.empty, detail: JSON.stringify({ during, after }) };
+      });
+      await check('skeletons: one saved watch shows one skeleton (the grid does not jump); the 4 board blocks have the board\'s sizes', async () => {
+        const page = await wishPage(ctx, [wishIds[0]], 1500);
+        await page.waitForSelector('ul[data-vl-wishlist] .vl-skeleton');
+        const got = await page.evaluate(() => ({ n: document.querySelectorAll('ul[data-vl-wishlist] li.vl-product-skeleton').length, st: [...document.querySelectorAll('ul[data-vl-wishlist] li.vl-product-skeleton:first-child .vl-skeleton')].map((e) => e.getAttribute('style').replace(/\s/g, '')) }));
+        await page.close();
+        return { ok: got.n === 1 && got.st.join('|') === 'aspect-ratio:1|height:10px;width:35%|height:18px;width:80%|height:12px;width:30%', detail: JSON.stringify(got) };
+      });
+      await check('skeletons: nothing saved = no skeleton, the empty message at once; a failed request removes the skeletons and shows the empty message', async () => {
+        const a = await wishPage(ctx, [], 0);
+        await a.waitForSelector('[data-vl-wishlist-empty]:not([hidden])');
+        const none = await skel(a);
+        await a.close();
+        const b = await wishPage(ctx, wishIds, 'fail');
+        await b.waitForSelector('[data-vl-wishlist-empty]:not([hidden])');
+        const failed = await skel(b);
+        await b.close();
+        return { ok: none.items === 0 && none.empty && failed.items === 0 && failed.cards === 0 && failed.empty && failed.busy !== 'true', detail: JSON.stringify({ none, failed }) };
+      });
       // ---- Every state at 1440 / 834 / 390 ---------------------------------------------------------------------------------
       for (const width of WIDTHS) {
         await check(`${width}: the empty search (plain and with markup in the query) fits the screen (no overflow), axe clean, no console errors`, async () => {
@@ -2314,6 +2353,20 @@ export const PAGES = {
               await p.close();
             }
             return { ok: widths.every((w) => w <= width) && viol.length === 0 && errs.length === 0, detail: `${widths}; axe ${[...new Set(viol)].join(' | ') || 0}; errors ${errs.join(' | ') || 0}` };
+          } finally { await m.close(); }
+        });
+      }
+      for (const width of WIDTHS) {
+        await check(`${width}: the loading skeletons fit the screen (no overflow), axe clean, no console errors`, async () => {
+          const m = await ctx.browser().newContext({ ...CONTEXT, viewport: { width, height: 900 } });
+          try {
+            const errs = [];
+            const p = await wishPage(m, wishIds, 4000, errs);
+            await p.waitForSelector('ul[data-vl-wishlist] .vl-skeleton');
+            const w = await p.evaluate(() => document.documentElement.scrollWidth);
+            const viol = await axe(p);
+            await p.close();
+            return { ok: w <= width && viol.length === 0 && errs.length === 0, detail: `${w}; axe ${viol.join(' | ') || 0}; errors ${errs.join(' | ') || 0}` };
           } finally { await m.close(); }
         });
       }

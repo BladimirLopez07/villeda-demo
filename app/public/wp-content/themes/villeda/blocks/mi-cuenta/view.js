@@ -2,7 +2,8 @@
  * villeda/mi-cuenta — vanilla, no dependencies besides assets/js/product-cards.js. Fills each wishlist grid
  * (ul[data-vl-wishlist], data-limit cards) from the browser's wishlist (localStorage, via window.villedaProductCards.ids)
  * with server-rendered cards from /wp-json/villeda/v1/tarjetas, shows the empty message when there are none and
- * updates the panel's count; the hearts on those cards then work as everywhere else.
+ * updates the panel's count; the hearts on those cards then work as everywhere else. While the request is in flight the grid shows
+ * the board's loading skeleton cards (aria-busy on the grid, the cards themselves aria-hidden).
  */
 ( function () {
 	'use strict';
@@ -53,14 +54,26 @@
 				empty.hidden = false;
 				return;
 			}
+			// Loading skeletons (Estados board, section 03): up to 3 placeholder cards (the grid's columns), one per saved watch, until the cards arrive.
+			var skeletons = '';
+			for ( var i = 0; i < Math.min( ids.length, limit, 3 ); i++ ) {
+				skeletons += '<li class="vl-stack vl-product-skeleton" style="gap: .75rem" aria-hidden="true"><div class="vl-skeleton" style="aspect-ratio: 1"></div><div class="vl-skeleton" style="height: 10px; width: 35%"></div><div class="vl-skeleton" style="height: 18px; width: 80%"></div><div class="vl-skeleton" style="height: 12px; width: 30%"></div></li>';
+			}
+			grid.innerHTML = skeletons; // static markup, no user data
+			grid.setAttribute( 'aria-busy', 'true' );
 			window.fetch( api + 'villeda/v1/tarjetas?ids=' + ids.slice( -limit ).reverse().join( ',' ), { credentials: 'same-origin' } )
 				.then( function ( r ) { return r.ok ? r.json() : { html: '', count: 0 }; } )
 				.then( function ( d ) {
 					grid.innerHTML = d.html; // server-rendered card markup (escaped in inc/product-card.php)
+					grid.removeAttribute( 'aria-busy' );
 					empty.hidden = d.count > 0;
 					window.villedaProductCards.init( grid );
 				} )
-				.catch( function () { empty.hidden = false; } );
+				.catch( function () {
+					grid.innerHTML = '';
+					grid.removeAttribute( 'aria-busy' );
+					empty.hidden = false;
+				} );
 		} );
 	} );
 }() );
