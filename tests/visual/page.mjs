@@ -1259,7 +1259,7 @@ export const PAGES = {
         $A['o2'] = $mk('o2', 'Irma Oaktest Manana', $oak, $day(1), '10:00', 'confirmed');
         $A['m4'] = $mk('m4', 'Julia Miratest Manana', $mira, $day(1), '12:00', 'pending');
         $A['m5'] = $mk('m5', 'Karla Miratest Manana', $mira, $day(1), '13:00', 'pending');
-        foreach (array(array('watches', 'Lead Portaltest uno'), array('jewelry', 'Lead Portaltest dos')) as $l) { $id = villeda_core_create_lead(array('topic' => $l[0], 'answers' => array('nota' => $l[1]), 'product_id' => 0, 'source_page' => '', 'name' => $l[1], 'whatsapp' => '50255509999', 'email' => '')); update_post_meta($id, 'vl_portal_test', '1'); }
+        foreach (array(array('watches', 'Lead Portaltest uno', '50255509999', ''), array('jewelry', 'Lead Portaltest dos', '', 'portaltest-dos@example.com')) as $l) { $id = villeda_core_create_lead(array('topic' => $l[0], 'answers' => array('nota' => $l[1]), 'product_id' => 0, 'source_page' => '', 'name' => $l[1], 'whatsapp' => $l[2], 'email' => $l[3])); update_post_meta($id, 'vl_portal_test', '1'); }
         $o = wc_create_order(); $o->add_product(wc_get_product($pid), 1); $o->calculate_totals(); $o->update_meta_data('_vl_portal_test', '1'); $o->save();
         echo wp_json_encode(array('A' => $A, 'oak' => $oak, 'mira' => $mira, 'order' => $o->get_id(), 'today' => $today, 'adv' => $adv));`], JSON.stringify(this.creds)));
     },
@@ -1438,11 +1438,12 @@ export const PAGES = {
           await p.getByRole('tab', { name: 'Hoy' }).click(); await p.locator('.vl-appt').first().click();
           return { ok: w.ok && (await p.getByRole('button', { name: 'Cancelar cita' }).count()) === 1, detail: w.detail };
         });
-        await check('manager: next day shows tomorrow\'s appointments; the leads inbox lists the test leads', async () => {
+        await check('manager: next day shows tomorrow\'s appointments; the leads inbox lists the test leads with their WhatsApp or email', async () => {
           await p.getByRole('button', { name: 'Día siguiente' }).click();
           await p.waitForSelector('.vl-appt b:text("Julia")');
           const n = await names(p); const leads = await p.locator('.vl-leads').innerText();
-          return { ok: n.length === 3 && /Lead Portaltest uno/.test(leads) && /Lead Portaltest dos/.test(leads), detail: n.join(', ') };
+          // An email-only lead must show its email, or nobody can answer it (final check 2026-12-01).
+          return { ok: n.length === 3 && /Lead Portaltest uno/.test(leads) && /WhatsApp \+50255509999/.test(leads) && /Lead Portaltest dos/.test(leads) && /portaltest-dos@example\.com/.test(leads), detail: `${n.join(', ')} | ${leads.replace(/\s+/g, ' ').slice(0, 300)}` };
         });
         await c.close();
       } finally {
