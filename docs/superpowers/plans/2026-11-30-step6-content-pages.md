@@ -55,3 +55,6 @@ HANDOFF §8 step 6. Owner: "build away and test after a whole page is completed"
 
 ## Owner steps
 None expected on Local. For staging and production: re-run `wp eval-file bin/setup/pages.php` and `wp rewrite flush`.
+
+## Status (2026-12-01)
+- [x] Tasks 1–8 verified (batch verifiers + final Opus attempt 2). Report: `docs/superpowers/reports/2026-12-01-step6-content-pages.md`.
