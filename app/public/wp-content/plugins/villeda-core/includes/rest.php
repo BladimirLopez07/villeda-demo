@@ -400,6 +400,14 @@ function villeda_core_rest_create_lead( $request ) {
 	}
 	$contact = villeda_core_contact_fields( $request, false );
 	$errors  = $contact['errors'];
+	// A lead needs a name and at least one way to answer: a valid WhatsApp or a valid email (flag 65).
+	if ( mb_strlen( $contact['values']['name'] ) < 2 ) {
+		$errors['name'] = 'Escribe tu nombre.';
+	}
+	if ( ! isset( $errors['whatsapp'] ) && ! isset( $errors['email'] ) && '' === $contact['values']['whatsapp'] && '' === $contact['values']['email'] ) {
+		$errors['whatsapp'] = 'Escribe un WhatsApp o un correo para que podamos responderte.';
+		$errors['email']    = $errors['whatsapp'];
+	}
 	$topic   = villeda_core_text_param( $request, 'topic', 20 );
 	if ( ! isset( villeda_core_lead_topics()[ $topic ] ) ) {
 		$errors['topic'] = 'Elige un tema válido.';

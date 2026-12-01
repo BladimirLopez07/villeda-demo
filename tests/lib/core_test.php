@@ -325,12 +325,32 @@ try {
 	t( 'POST /leads: 201, stored with JSON answers, status new', 201 === $code && 'new' === get_post_meta( $lid, 'vl_status', true ) && array( 'pieza' => 'anillo', 'cuando' => 'en 3 meses' ) === json_decode( get_post_meta( $lid, 'vl_answers', true ), true ) && 'wedding' === get_post_meta( $lid, 'vl_topic', true ) );
 	list( $code, $d ) = t_req( 'POST', '/leads', array( 'topic' => 'nope', 'email' => 'mal' ) );
 	t( 'POST /leads validation in Spanish', 400 === $code && 'Elige un tema válido.' === $d['data']['fields']['topic'] && 'Escribe un correo válido.' === $d['data']['fields']['email'] );
+	// Flag 65: a lead needs a name and at least one valid contact (WhatsApp or email).
+	t_ip( '203.0.113.42' );
+	$leads_before = t_count( 'vl_lead' );
+	list( $code, $d ) = t_req( 'POST', '/leads', array( 'topic' => 'contact' ) );
+	t( 'POST /leads without name or contact: 400 with Spanish field errors', 400 === $code && 'Escribe tu nombre.' === ( $d['data']['fields']['name'] ?? '' ) && 'Escribe un WhatsApp o un correo para que podamos responderte.' === ( $d['data']['fields']['whatsapp'] ?? '' ) && 'Escribe un WhatsApp o un correo para que podamos responderte.' === ( $d['data']['fields']['email'] ?? '' ) );
+	list( $code, $d ) = t_req( 'POST', '/leads', array( 'topic' => 'contact', 'name' => 'Lead Sin Contacto' ) );
+	t( 'POST /leads with a name but no contact: 400', 400 === $code && ! isset( $d['data']['fields']['name'] ) && isset( $d['data']['fields']['whatsapp'] ) );
+	list( $code, $d ) = t_req( 'POST', '/leads', array( 'topic' => 'contact', 'whatsapp' => '55550000' ) );
+	t( 'POST /leads with a contact but no name: 400 on name only', 400 === $code && 'Escribe tu nombre.' === ( $d['data']['fields']['name'] ?? '' ) && 1 === count( $d['data']['fields'] ) );
+	list( $code, $d ) = t_req( 'POST', '/leads', array( 'topic' => 'contact', 'name' => 'Lead Mal', 'whatsapp' => '123' ) );
+	t( 'POST /leads with a bad WhatsApp and nothing else: 400 on WhatsApp', 400 === $code && isset( $d['data']['fields']['whatsapp'] ) );
+	t( 'POST /leads rejected requests create no lead', t_count( 'vl_lead' ) === $leads_before );
+	t_ip( '203.0.113.43' );
+	list( $code, $d ) = t_req( 'POST', '/leads', array( 'topic' => 'contact', 'name' => 'Lead Solo Correo', 'email' => 'solo@example.com' ) );
+	$GLOBALS['t_posts'][] = $d['id'] ?? 0;
+	t( 'POST /leads with a name and only an email: 201', 201 === $code );
+	list( $code, $d ) = t_req( 'POST', '/leads', array( 'topic' => 'contact', 'name' => 'Lead Solo WhatsApp', 'whatsapp' => '5555-0000' ) );
+	$GLOBALS['t_posts'][] = $d['id'] ?? 0;
+	t( 'POST /leads with a name and only a WhatsApp (the Boda form): 201', 201 === $code );
+	t_ip( '203.0.113.40' );
 	list( $code ) = t_req( 'POST', '/leads', array( 'topic' => 'contact', 'website' => 'x' ) );
 	t( 'POST /leads honeypot rejects', 400 === $code );
 	t_ip( '203.0.113.41' );
 	$codes = array();
 	for ( $i = 0; $i < 6; $i++ ) {
-		list( $c, $d ) = t_req( 'POST', '/leads', array( 'topic' => 'contact', 'name' => 'Lead RL' ) );
+		list( $c, $d ) = t_req( 'POST', '/leads', array( 'topic' => 'contact', 'name' => 'Lead RL', 'email' => 'rl@example.com' ) );
 		$codes[] = $c;
 		if ( ! empty( $d['id'] ) ) {
 			$GLOBALS['t_posts'][] = $d['id'];
