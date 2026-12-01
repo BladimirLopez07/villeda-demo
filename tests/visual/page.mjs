@@ -1710,6 +1710,135 @@ export const PAGES = {
     },
   },
 
+  regalos: {
+    url: '/regalos/',
+    board: 'Regalos',
+    async behaviour(ctx, check) {
+      const src = boardSrc('Regalos');
+      const S = JSON.parse(/const S = (\[.*?\]);\n/s.exec(src)[1]);
+      const board = boardWaMessages('Regalos');
+      const giftWatches = JSON.parse(wpCli(['eval', `$o = array(); foreach (wc_get_products(array('status' => 'publish', 'limit' => 4, 'category' => array('relojes'), 'orderby' => 'menu_order', 'order' => 'ASC')) as $p) { $o[] = array('sku' => $p->get_sku(), 'name' => $p->get_name()); } echo wp_json_encode($o);`]));
+      const imgName = (u) => (u.match(/([^/]+)\.svg/) || [])[1];
+      let page = await open(ctx, `${WP}/regalos/`);
+      const hero = (pg) => pg.evaluate(() => ({ eyebrow: document.querySelector('.vl-page-hero .vl-eyebrow').textContent.trim(), h1: [...document.querySelectorAll('h1')].map((h) => h.textContent.replace(/\s+/g, ' ').trim()), lead: document.querySelector('.vl-page-hero .vl-lead').textContent.trim(), img: document.querySelector('.vl-page-hero__media img').getAttribute('src'), selected: [...document.querySelectorAll('.vl-page-hero [role="tab"]')].filter((t) => t.getAttribute('aria-selected') === 'true').map((t) => t.textContent.trim()) }));
+      await check('default view (Navidad): one h1, <title>, eyebrow, lead, buttons "Ver ideas" (#ideas) and "Asesoría en tienda" (/agendar-cita/)', async () => {
+        const h = await hero(page);
+        const btns = await page.$$eval('.vl-page-hero__copy .vl-row a', (as) => as.map((a) => a.textContent.trim() + '>' + a.getAttribute('href')));
+        const title = await page.title();
+        return { ok: h.h1.length === 1 && h.h1[0] === S[0].title && h.eyebrow === 'Guía de regalos · Navidad' && h.lead === S[0].sub && h.selected.join() === 'Navidad' && /^Regalos — /.test(title) && btns.join() === `Ver ideas>#ideas,Asesoría en tienda>${WP}/agendar-cita/` && (await page.locator('#ideas').count()) === 1, detail: JSON.stringify({ ...h, btns, title }) };
+      });
+      await check('season tabs: all 6 (board order), each click changes the eyebrow, h1, lead and image to the board\'s and moves aria-selected', async () => {
+        const labels = await page.$$eval('.vl-page-hero [role="tab"]', (els) => els.map((e) => e.textContent.trim()));
+        const bad = [];
+        for (const sea of S) {
+          await page.locator('.vl-page-hero [role="tab"]', { hasText: new RegExp(`^${sea.label}$`) }).click();
+          const h = await hero(page);
+          if (h.eyebrow !== `Guía de regalos · ${sea.label}` || h.h1.join() !== sea.title || h.lead !== sea.sub || h.selected.join() !== sea.label || h.h1.length !== 1) bad.push(sea.id + ': ' + JSON.stringify(h));
+        }
+        return { ok: JSON.stringify(labels) === JSON.stringify(S.map((x) => x.label)) && bad.length === 0, detail: bad.join('; ') || labels.join(', ') };
+      });
+      await check('season tabs: the hero image follows the season (same picture as the board\'s)', async () => {
+        const manifest = fs.readFileSync(path.join(HERE, '..', '..', 'assets', 'img', 'MANIFEST.tsv'), 'utf8').split('\n').map((l) => l.split('\t'));
+        const out = [];
+        let ok = true;
+        for (const sea of S) {
+          await page.locator('.vl-page-hero [role="tab"]', { hasText: new RegExp(`^${sea.label}$`) }).click();
+          const got = imgName(await page.locator('.vl-page-hero__media img').getAttribute('src'));
+          const want = imgName((manifest.find((r) => r[0] === sea.img.replace('/_blob/', '')) || [])[1] || '');
+          ok = ok && !!want && got === want;
+          out.push(`${sea.id}:${got}`);
+        }
+        return { ok, detail: out.join(' ') };
+      });
+      await check('season tabs: arrow keys, Home and End move the selection (tablist keyboard pattern)', async () => {
+        await page.locator('.vl-page-hero [role="tab"]').first().click();
+        await page.keyboard.press('ArrowRight');
+        const a = (await hero(page)).selected.join();
+        await page.keyboard.press('End');
+        const b = (await hero(page)).selected.join();
+        await page.keyboard.press('ArrowRight');
+        const c = (await hero(page)).selected.join();
+        await page.keyboard.press('Home');
+        const d = (await hero(page)).selected.join();
+        return { ok: a === S[1].label && b === S[5].label && c === S[0].label && d === S[0].label, detail: [a, b, c, d].join(' / ') };
+      });
+      await check('"Por presupuesto": 4 ranges, each link opens the catalog with that price range (only watches inside it)', async () => {
+        const items = await page.$$eval('.vl-budget a', (as) => as.map((a) => ({ t: a.innerText.replace(/\s+/g, ' ').trim(), h: a.href })));
+        const want = [['Hasta Q2,500', 0, 2500], ['Hasta Q5,000', 0, 5000], ['Entre Q5,000 – Q15,000', 5000, 15000], ['Piezas Especiales', 0, 1e9]];
+        const out = [];
+        let ok = items.length === 4;
+        for (let i = 0; i < items.length && i < 4; i++) {
+          const p = await open(ctx, items[i].h);
+          const prices = await p.$$eval('.vl-shop__grid .vl-product-card .price', (els) => els.map((e) => Number(e.textContent.replace(/[^0-9.]/g, ''))));
+          ok = ok && items[i].t.toLowerCase().startsWith(want[i][0].toLowerCase().split(' q')[0]) && items[i].h.startsWith(`${WP}/relojes/`) && prices.every((v) => v >= want[i][1] && v <= want[i][2]);
+          out.push(`${items[i].t} -> ${new URL(items[i].h).search || '/relojes/'} (${prices.length} watches)`);
+          await p.close();
+        }
+        return { ok, detail: out.join('; ') };
+      });
+      await check('"¿Para quién es?": 4 tiles (ella, él, parejas, graduados) link to the matching catalog filter or the wedding page', async () => {
+        const items = await page.$$eval('.vl-grid-4 .vl-tile', (as) => as.map((a) => ({ t: a.querySelector('.vl-h3').textContent.trim(), h: a.href })));
+        const wantT = ['Para ella', 'Para él', 'Para parejas', 'Para graduados'];
+        const wantH = [`${WP}/relojes/?genero=mujer`, `${WP}/relojes/?genero=hombre`, `${WP}/boda-y-compromiso/`, `${WP}/relojes/`];
+        return { ok: JSON.stringify(items.map((x) => x.t)) === JSON.stringify(wantT) && JSON.stringify(items.map((x) => x.h)) === JSON.stringify(wantH), detail: JSON.stringify(items) };
+      });
+      await check('"Relojes para regalar": the real watches through the shared product cards (brand, ref, price, wishlist heart)', async () => {
+        const cards = await page.$$eval('.vl-product-grid.products .vl-product-card', (els) => els.map((e) => ({ ref: e.querySelector('.vl-product-card__ref').textContent.trim(), price: e.querySelector('.price').textContent.trim(), brand: e.querySelector('.vl-product-card__brand').textContent.trim(), heart: !!e.querySelector('.vl-product-card__wish[data-product-id]') })));
+        return { ok: cards.length === 4 && JSON.stringify(cards.map((c) => c.ref)) === JSON.stringify(giftWatches.map((w) => 'Ref. ' + w.sku)) && cards.every((c) => /^Q\s?[\d,]+\.\d\d$/.test(c.price) && c.brand && c.heart), detail: JSON.stringify(cards.map((c) => c.ref + ' ' + c.price)) };
+      });
+      await check('the wishlist heart on a gift watch toggles (shared product-cards.js)', async () => {
+        const h = page.locator('.vl-product-grid.products .vl-product-card__wish').first();
+        const before = await h.getAttribute('aria-pressed');
+        await h.click();
+        const mid = await h.getAttribute('aria-pressed');
+        await h.click();
+        return { ok: before === 'false' && mid === 'true' && (await h.getAttribute('aria-pressed')) === 'false', detail: `${before} ${mid}` };
+      });
+      await check('"¿Prefieres regalar joyería?": untouched, the message is the board\'s (with ___)', async () => {
+        const msgs = (await waHrefs(page)).map(waMsg);
+        const dock = waMsg(await page.locator('.vl-dock__bar a[href*="wa.me"]').getAttribute('href'));
+        const cta = waMsg(await page.locator('.vl-wa-cta a.vl-btn--whatsapp').getAttribute('href'));
+        return { ok: board.every((m) => msgs.includes(m)) && board.length === 2 && cta === 'Hola, busco joyería para regalar. Es para: ___ · Presupuesto: ___' && dock === 'Hola, busco un regalo y me gustaría asesoría.', detail: `board ${board.length}; ${cta}` };
+      });
+      await check('the guide builds the message with the client\'s answers: every "Es para" and budget, one or both, and back to ___', async () => {
+        const persons = await page.$$eval('#vl-gift-who option[value]:not([value=""])', (o) => o.map((x) => x.textContent.trim()));
+        const budgets = await page.$$eval('#vl-gift-budget option[value]:not([value=""])', (o) => o.map((x) => x.textContent.trim()));
+        const href = async () => waMsg(await page.locator('.vl-wa-cta a.vl-btn--whatsapp').getAttribute('href'));
+        const bad = [];
+        for (const w of persons) { await page.selectOption('#vl-gift-who', { label: w }); const m = await href(); if (m !== `Hola, busco joyería para regalar. Es para: ${w} · Presupuesto: ___`) bad.push(m); }
+        await page.selectOption('#vl-gift-who', '');
+        for (const b of budgets) { await page.selectOption('#vl-gift-budget', { label: b }); const m = await href(); if (m !== `Hola, busco joyería para regalar. Es para: ___ · Presupuesto: ${b}`) bad.push(m); }
+        await page.selectOption('#vl-gift-who', { label: persons[0] });
+        await page.selectOption('#vl-gift-budget', { label: budgets[1] });
+        const both = await href();
+        await page.selectOption('#vl-gift-who', '');
+        await page.selectOption('#vl-gift-budget', '');
+        const back = await href();
+        return { ok: persons.length === 4 && budgets.length === 4 && bad.length === 0 && both === `Hola, busco joyería para regalar. Es para: ${persons[0]} · Presupuesto: ${budgets[1]}` && back === 'Hola, busco joyería para regalar. Es para: ___ · Presupuesto: ___', detail: `${persons} | ${budgets} | ${both} | bad ${bad.length}` };
+      });
+      await check('the home links /regalos/?para=ella and ?para=el open the guide with that person selected', async () => {
+        const out = [];
+        let ok = true;
+        for (const [q, label] of [['ella', 'Ella'], ['el', 'Él']]) {
+          const p = await open(ctx, `${WP}/regalos/?para=${q}`);
+          const sel = await p.locator('#vl-gift-who').evaluate((s) => s.selectedOptions[0].textContent.trim());
+          const m = waMsg(await p.locator('.vl-wa-cta a.vl-btn--whatsapp').getAttribute('href'));
+          ok = ok && sel === label && m === `Hola, busco joyería para regalar. Es para: ${label} · Presupuesto: ___`;
+          out.push(`${q}:${sel}`);
+          await p.close();
+        }
+        return { ok, detail: out.join(' ') };
+      });
+      await check('gift services: the 3 items, with the bracketed placeholder as on the board', async () => {
+        const got = await page.$$eval('[data-vl-block="servicios-regalo"] .vl-h4', (els) => els.map((e) => e.textContent.trim()));
+        const t = await page.locator('[data-vl-block="servicios-regalo"]').textContent();
+        return { ok: got.join() === 'Empaque de regalo,Ticket de regalo,Envío gratis' && /\[Disponible en tienda y en línea · a confirmar\]/.test(t) && /Cambios dentro de 30 días/.test(t), detail: got.join() };
+      });
+      await check('every internal link answers 200', async () => internalLinksOk(page));
+      await page.close();
+    },
+  },
+
 };
 
 // ---- Runner (helpers for shop pages first)

@@ -94,6 +94,7 @@ function villeda_enqueue_block_styles() {
 		'villeda/tiendas' => array( 'hero-pagina', 'tarjetas-tiendas', 'banner-cta-visita' ),
 		'villeda/joyeria' => array( 'hero-pagina', 'como-comprar-joyeria', 'joyeria-material', 'tarjeta-joya', 'carrusel-productos', 'tarjeta-producto', 'banner-cta-visita' ),
 		'villeda/boda-y-compromiso' => array( 'hero-pagina', 'recorrido-pasos', 'categorias-visuales', 'tarjeta-joya', 'carrusel-productos', 'tarjeta-producto', 'guia-diamantes', 'agendar-cita', 'acordeon-faq' ),
+		'villeda/regalos' => array( 'hero-pagina', 'regalos-presupuesto', 'regalos-persona', 'carrusel-productos', 'tarjeta-producto', 'sellos-confianza' ),
 		'villeda/portal' => array( 'portal-asesores', 'estados' ),
 		'villeda/mi-cuenta' => array( 'hero-pagina', 'mi-cuenta', 'carrito', 'tarjeta-producto', 'checkout', 'estados', 'tarjetas-tiendas' ),
 	);
@@ -166,6 +167,7 @@ function villeda_register_blocks() {
 	register_block_type( __DIR__ . '/blocks/tiendas' );
 	register_block_type( __DIR__ . '/blocks/joyeria' );
 	register_block_type( __DIR__ . '/blocks/boda-y-compromiso' );
+	register_block_type( __DIR__ . '/blocks/regalos' );
 	register_block_type( __DIR__ . '/blocks/portal' );
 }
 

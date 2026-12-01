@@ -209,3 +209,23 @@ button.vl-map__pin { padding: 0; border: 0; background: none; font: inherit; col
  */
 .vl-form-alert { color: #A3432F; font-size: .875rem; }
 .vl-form-alert[hidden] { display: none; }
+
+/* Regalos (blocks/regalos) — HAND-WRITTEN. The board writes the gift-services row as inline styles (3 fixed columns, no
+ * responsive rule); here they are a class with container-query breakpoints. The gift guide's two selects sit in the
+ * board's WhatsApp banner (the board has no selects there). Selects on sand/white need no extra contrast rule.
+ *
+ * TODO: move into the design CSS source (css/vl-pages.css) and delete this block.
+ */
+.vl-gift-services { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.vl-gift-services .vl-trust__item { padding: 2rem; display: grid; gap: .75rem; align-content: start; }
+.vl-gift-services .vl-trust__item + .vl-trust__item { border-left: 1px solid rgba(48,46,41,.14); }
+.vl-gift-services__icon { width: 48px; height: 48px; display: grid; place-items: center; border: 1px solid #C99A6E; border-radius: 50%; color: #8A6544; }
+.vl-gift-guide { gap: .75rem; margin-top: .5rem; }
+.vl-gift-guide .vl-field { min-width: 11rem; }
+@container site (max-width: 640px) {
+  .vl-gift-services { grid-template-columns: 1fr; }
+  .vl-gift-services .vl-trust__item + .vl-trust__item { border-left: 0; border-top: 1px solid rgba(48,46,41,.14); }
+}
+
+/* Gift services sit on sand: their stone text is 3.92:1 there (flag 31 pattern). */
+.vl-gift-services .vl-meta { color: color-mix(in srgb, var(--wp--preset--color--stone) 70%, var(--wp--preset--color--ink)); }
