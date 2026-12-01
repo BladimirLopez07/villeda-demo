@@ -72,6 +72,7 @@ function villeda_enqueue_block_styles() {
 	$styles = array(
 		'villeda/header' => array( 'header', 'mega-menu' ),
 		'villeda/footer' => array( 'footer' ),
+		'villeda/banner-cookies' => array( 'banner-cookies' ),
 		'villeda/hero-editorial' => array( 'hero-editorial' ),
 		'villeda/categorias-visuales' => array( 'categorias-visuales' ),
 		'villeda/carrusel-marcas' => array( 'carrusel-marcas' ),
@@ -178,6 +179,7 @@ function villeda_register_blocks() {
 	register_block_type( __DIR__ . '/blocks/faq' );
 	register_block_type( __DIR__ . '/blocks/marca' );
 	register_block_type( __DIR__ . '/blocks/estado-404' );
+	register_block_type( __DIR__ . '/blocks/banner-cookies' );
 	register_block_type( __DIR__ . '/blocks/portal' );
 }
 

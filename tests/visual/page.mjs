@@ -22,7 +22,10 @@ const require = createRequire(import.meta.url);
 const AXE = require.resolve('axe-core/axe.min.js');
 const WP = process.env.VL_WP_URL || 'http://localhost:10003';
 const WIDTHS = [1440, 834, 390];
-const CONTEXT = { deviceScaleFactor: 1, reducedMotion: 'reduce', timezoneId: 'America/Guatemala', locale: 'es-GT' };
+// The cookie banner (blocks/banner-cookies) is fixed over the page until a choice is saved: every context starts with the choice saved
+// so it never covers the pages under test. The estados tests that exercise the banner use contexts without it.
+const COOKIES_CHOSEN = { cookies: [], origins: [{ origin: WP, localStorage: [{ name: 'villeda:cookies', value: 'accepted' }] }] };
+const CONTEXT = { deviceScaleFactor: 1, reducedMotion: 'reduce', timezoneId: 'America/Guatemala', locale: 'es-GT', storageState: COOKIES_CHOSEN };
 const FIXED_TIME = new Date('2026-11-24T15:00:00-06:00');
 
 async function open(ctx, url, errors) {
@@ -2472,6 +2475,105 @@ export const PAGES = {
         clearRateLimits();
         wpCli(['post', 'delete', String(PID), '--force']);
         await check('cleanup: the out-of-stock test watch and its leads are gone', async () => ({ ok: notifyLeads().length === 0 && wpCli(['eval', `echo get_post_status(${PID}) ? 'left' : 'gone';`]) === 'gone', detail: 'checked' }));
+      }
+      // ---- Cookie banner (board section 05): once, remembered in localStorage, nothing that tracks before "Aceptar" ---------------------
+      // Every other test context starts with the choice saved (CONTEXT.storageState), so the banner never covers their pages; these do not.
+      const FRESH = { ...CONTEXT, storageState: undefined };
+      const banner = (p) => p.locator('[data-vl-block="banner-cookies"]');
+      const saved = (p) => p.evaluate(() => window.localStorage.getItem('villeda:cookies'));
+      await check('cookie banner: a first visit shows it once, on every kind of page, with the board\'s text, the policy link and the two buttons', async () => {
+        const c = await ctx.browser().newContext({ ...FRESH, viewport: { width: 1440, height: 900 } });
+        try {
+          const out = [];
+          let ok = true;
+          for (const u of ['/', '/relojes/', '/marca/longines/', '/vl-no-existe-404/', '/producto/clasico-de-vestir/', '/tiendas/']) {
+            const p = await open(c, WP + u);
+            const got = await p.evaluate(() => { const b = document.querySelectorAll('[data-vl-block="banner-cookies"]'); const d = b[0]?.querySelector('[role="dialog"]'); const r = d?.getBoundingClientRect(); return { n: b.length, shown: !!d && d.offsetParent !== null && !b[0].hidden, label: d?.getAttribute('aria-label'), text: d?.querySelector('p')?.textContent.replace(/\s+/g, ' ').trim(), link: d?.querySelector('p a')?.textContent.trim(), buttons: [...(d?.querySelectorAll('button') ?? [])].map((x) => x.textContent.trim()), inView: !!r && r.bottom <= window.innerHeight + 1 && r.left >= 0 && r.right <= window.innerWidth }; });
+            await p.close();
+            const good = got.n === 1 && got.shown && got.label === 'Uso de cookies' && got.text === 'Usamos cookies para mejorar tu experiencia y recordar tu carrito y tu lista de deseos. Política de cookies' && got.link === 'Política de cookies' && got.buttons.join() === 'Configurar,Aceptar' && got.inView;
+            ok = ok && good;
+            out.push(`${u}:${good ? 'ok' : JSON.stringify(got)}`);
+          }
+          return { ok, detail: out.join(' | ') };
+        } finally { await c.close(); }
+      });
+      await check('cookie banner: "Aceptar" saves "accepted" in localStorage, removes the banner, and it stays away on reload, on other pages and in a new tab of the same browser', async () => {
+        const c = await ctx.browser().newContext({ ...FRESH, viewport: { width: 1440, height: 900 } });
+        try {
+          const p = await open(c, `${WP}/relojes/`);
+          await banner(p).getByRole('button', { name: 'Aceptar' }).click();
+          const a = { gone: (await banner(p).count()) === 0, saved: await saved(p), html: await p.evaluate(() => document.documentElement.getAttribute('data-vl-consent')) };
+          await p.reload();
+          const b = (await banner(p).count()) === 0;
+          await p.goto(`${WP}/tiendas/`);
+          const d = (await banner(p).count()) === 0;
+          const p2 = await open(c, `${WP}/`);
+          const e = (await banner(p2).count()) === 0 && (await p2.evaluate(() => document.documentElement.getAttribute('data-vl-consent'))) === 'accepted';
+          await p.close(); await p2.close();
+          return { ok: a.gone && a.saved === 'accepted' && a.html === 'accepted' && b && d && e, detail: JSON.stringify({ a, reload: b, otherPage: d, newTab: e }) };
+        } finally { await c.close(); }
+      });
+      await check('cookie banner: "Configurar" saves "essential" (only what the shop needs) and also removes it for good; another browser (a new context) still sees it', async () => {
+        const c = await ctx.browser().newContext({ ...FRESH, viewport: { width: 1440, height: 900 } });
+        const c2 = await ctx.browser().newContext({ ...FRESH, viewport: { width: 1440, height: 900 } });
+        try {
+          const p = await open(c, `${WP}/`);
+          await banner(p).getByRole('button', { name: 'Configurar' }).click();
+          const a = { gone: (await banner(p).count()) === 0, saved: await saved(p) };
+          await p.reload();
+          const b = (await banner(p).count()) === 0;
+          const q = await open(c2, `${WP}/`);
+          const other = (await banner(q).count()) === 1;
+          await p.close(); await q.close();
+          return { ok: a.gone && a.saved === 'essential' && b && other, detail: JSON.stringify({ a, reload: b, otherBrowserSeesIt: other }) };
+        } finally { await c.close(); await c2.close(); }
+      });
+      await check('cookie banner: by keyboard, Tab reaches "Configurar" then "Aceptar" and Enter on it accepts', async () => {
+        const c = await ctx.browser().newContext({ ...FRESH, viewport: { width: 1440, height: 900 } });
+        try {
+          const p = await open(c, `${WP}/nuestra-historia/`);
+          await p.locator('[data-vl-cookie="essential"]').focus();
+          const first = await p.evaluate(() => document.activeElement.textContent.trim());
+          await p.keyboard.press('Tab');
+          const second = await p.evaluate(() => document.activeElement.textContent.trim());
+          await p.keyboard.press('Enter');
+          const got = { first, second, gone: (await banner(p).count()) === 0, saved: await saved(p) };
+          await p.close();
+          return { ok: got.first === 'Configurar' && got.second === 'Aceptar' && got.gone && got.saved === 'accepted', detail: JSON.stringify(got) };
+        } finally { await c.close(); }
+      });
+      await check('cookie banner, no tracking: before and after "Aceptar" the site requests nothing from outside localhost and has no analytics or ads script or global (HANDOFF §5 Analytics is not built), so there is nothing to hold back', async () => {
+        const c = await ctx.browser().newContext({ ...FRESH, viewport: { width: 1440, height: 900 } });
+        try {
+          const hosts = new Set();
+          const p = await c.newPage();
+          p.on('request', (r) => { const u = new URL(r.url()); if (!/^(data|blob|about):/.test(u.protocol)) hosts.add(u.host); });
+          await p.goto(`${WP}/`, { waitUntil: 'networkidle' });
+          const html = await p.content();
+          const before = { n: hosts.size, banner: (await banner(p).count()) === 1 };
+          await banner(p).getByRole('button', { name: 'Aceptar' }).click();
+          await p.goto(`${WP}/relojes/`, { waitUntil: 'networkidle' });
+          const globals = await p.evaluate(() => ['dataLayer', 'gtag', 'ga', 'fbq', '_hsq', 'clarity', 'hj'].filter((k) => k in window));
+          const tracker = /googletagmanager|google-analytics|gtag\(|fbq\(|connect\.facebook|hotjar|clarity\.ms|doubleclick|analytics\.js|pixel/i.test(html + await p.content());
+          await p.close();
+          return { ok: before.banner && [...hosts].every((h) => h === new URL(WP).host) && globals.length === 0 && !tracker, detail: `hosts ${[...hosts].join(',')}; globals ${globals.join(',') || 'none'}; tracker script ${tracker}` };
+        } finally { await c.close(); }
+      });
+      for (const width of WIDTHS) {
+        await check(`${width}: the cookie banner shown fits the screen (no overflow, inside the viewport, under half its height), axe clean, no console errors; dismissed, the page is as before`, async () => {
+          const m = await ctx.browser().newContext({ ...FRESH, viewport: { width, height: 900 } });
+          try {
+            const errs = [];
+            const p = await open(m, `${WP}/relojes/`, errs);
+            const a = await p.evaluate(() => { const r = document.querySelector('[data-vl-block="banner-cookies"] .vl-cookie').getBoundingClientRect(); return { w: document.documentElement.scrollWidth, top: Math.round(r.top), bottom: Math.round(r.bottom), h: Math.round(r.height), left: Math.round(r.left), right: Math.round(r.right), vh: window.innerHeight, vw: window.innerWidth }; });
+            const viol = await axe(p);
+            await p.getByRole('button', { name: 'Aceptar' }).click();
+            const w2 = await p.evaluate(() => document.documentElement.scrollWidth);
+            const viol2 = await axe(p);
+            await p.close();
+            return { ok: a.w <= width && w2 <= width && a.bottom <= a.vh && a.left >= 0 && a.right <= a.vw && a.h < a.vh / 2 && viol.length === 0 && viol2.length === 0 && errs.length === 0, detail: `${JSON.stringify(a)}; axe ${[...viol, ...viol2].join(' | ') || 0}; errors ${errs.join(' | ') || 0}` };
+          } finally { await m.close(); }
+        });
       }
       // ---- Every state at 1440 / 834 / 390 ---------------------------------------------------------------------------------
       for (const width of WIDTHS) {

@@ -3,13 +3,14 @@
 	"apiVersion": 3,
 	"name": "villeda/estado-404",
 	"title": "Página no encontrada (404)",
-	"category": "villeda",
+	"category": "theme",
 	"description": "Página 404 (tablero Estados, sección 01): reloj detenido, título, texto de apoyo, buscador del sitio (lleva a la búsqueda del catálogo) y los botones «Volver al inicio» y «Ver relojes».",
 	"textdomain": "villeda",
 	"supports": {
 		"html": false,
 		"inserter": false,
-		"multiple": false
+		"multiple": false,
+		"autoRegister": true
 	},
 	"attributes": {
 		"title": { "type": "string", "default": "Aquí el tiempo <em>se detuvo</em>", "vlLabel": "Título (se permite <em>)" },

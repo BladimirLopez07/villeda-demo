@@ -1,0 +1,25 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "villeda/banner-cookies",
+	"title": "Aviso de cookies",
+	"category": "theme",
+	"description": "Aviso de cookies (tablero Estados, sección 05): aparece una vez por navegador, abajo en la pantalla, y recuerda la elección en localStorage («villeda:cookies»). Va en la parte de plantilla del pie, así que sale en todas las páginas. Hoy el sitio no carga ninguna analítica ni publicidad: si se agrega, debe esperar a la elección «accepted».",
+	"textdomain": "villeda",
+	"supports": {
+		"html": false,
+		"inserter": false,
+		"multiple": false,
+		"autoRegister": true
+	},
+	"attributes": {
+		"label": { "type": "string", "default": "Uso de cookies", "vlLabel": "Etiqueta accesible del aviso" },
+		"text": { "type": "string", "default": "Usamos cookies para mejorar tu experiencia y recordar tu carrito y tu lista de deseos.", "vlLabel": "Texto", "vlField": "textarea" },
+		"policyLabel": { "type": "string", "default": "Política de cookies", "vlLabel": "Enlace a la política: texto" },
+		"policyUrl": { "type": "string", "default": "#", "vlLabel": "Enlace a la política: dirección (por confirmar)", "vlField": "url" },
+		"settingsLabel": { "type": "string", "default": "Configurar", "vlLabel": "Botón «Configurar» (solo las necesarias)" },
+		"acceptLabel": { "type": "string", "default": "Aceptar", "vlLabel": "Botón «Aceptar»" }
+	},
+	"render": "file:./render.php",
+	"viewScript": "file:./view.js"
+}

@@ -3,13 +3,14 @@
 	"apiVersion": 3,
 	"name": "villeda/marca",
 	"title": "Marca",
-	"category": "villeda",
+	"category": "theme",
 	"description": "Archivo de marca /marca/<marca>/ (tablero Marca): encabezado de la marca, «La casa», «Encuentra tu <marca>» (categorías reales de sus relojes), sus relojes con las tarjetas de producto, el banner de visita con sus tiendas y el WhatsApp de la marca. Una marca sin relojes muestra un estado vacío. El texto de cada marca va en «Textos por marca»; las marcas sin texto usan los textos generales (lo que está entre corchetes es por confirmar con Villeda).",
 	"textdomain": "villeda",
 	"supports": {
 		"html": false,
 		"inserter": false,
-		"multiple": false
+		"multiple": false,
+		"autoRegister": true
 	},
 	"attributes": {
 		"brands": {

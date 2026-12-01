@@ -36,7 +36,10 @@ const AXE = require.resolve('axe-core/axe.min.js');
 export const WP = process.env.VL_WP_URL || 'http://localhost:10003';
 export const WIDTHS = [1440, 834, 390];
 export const HEIGHT = 1000;
-export const CONTEXT = { deviceScaleFactor: 1, reducedMotion: 'reduce', timezoneId: 'America/Guatemala', locale: 'es-GT' };
+// The cookie banner (blocks/banner-cookies) is fixed over the page until a choice is saved: every context starts with the choice saved
+// so it never covers the pages under test. The estados tests that exercise the banner use contexts without it.
+const COOKIES_CHOSEN = { cookies: [], origins: [{ origin: WP, localStorage: [{ name: 'villeda:cookies', value: 'accepted' }] }] };
+export const CONTEXT = { deviceScaleFactor: 1, reducedMotion: 'reduce', timezoneId: 'America/Guatemala', locale: 'es-GT', storageState: COOKIES_CHOSEN };
 
 // page → WordPress URL and the boards that hold the reference blocks (first board holding a slug wins).
 const PAGES = {

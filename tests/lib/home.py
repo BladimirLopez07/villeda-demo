@@ -74,8 +74,8 @@ LINKS = {
 }
 # Stylesheets (assets/css/blocks/<name>.css) each block loads; default is [slug].
 CSS_FOR = {"header": ["header", "mega-menu"], "footer": ["footer"], "dock-movil": ["dock-movil", "chatbot"], "carrusel-productos": ["carrusel-productos", "tarjeta-producto"]}
-# Blocks of the page outside the Home content (template).
-TEMPLATE_BLOCKS = ["header", "footer", "dock-movil"]
+# Blocks of the page outside the Home content (template; banner-cookies is in the footer template part, Task 8, and is not on the Main board).
+TEMPLATE_BLOCKS = ["header", "footer", "dock-movil", "banner-cookies"]
 
 fails = []
 

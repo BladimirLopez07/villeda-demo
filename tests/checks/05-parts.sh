@@ -14,9 +14,9 @@ year=$(bin/wp eval 'echo wp_date("Y");' 2>/dev/null) || year=""
 # path|expected HTTP status|active nav slug (- = none)|header variant|block CSS expected
 # `/` is the front page (Task 4): overlay header block used directly in templates/front-page.html, plus the CSS of the Home blocks
 # (each step-2 task adds its slugs, in alphabetical order).
-pages='/|200|-|overlay|banner-cta-visita boda-emocional carrusel-marcas carrusel-productos categorias-visuales chatbot dock-movil footer guia-regalos header hero-editorial historia-breve joyeria-material mega-menu newsletter sellos-confianza tarjeta-producto tarjetas-tiendas visto-en-redes
-/?p=1|200|-|static|footer header mega-menu
-/vl-no-existe-404/|404|-|static|buscador estado-404 estados footer header mega-menu'
+pages='/|200|-|overlay|banner-cookies banner-cta-visita boda-emocional carrusel-marcas carrusel-productos categorias-visuales chatbot dock-movil footer guia-regalos header hero-editorial historia-breve joyeria-material mega-menu newsletter sellos-confianza tarjeta-producto tarjetas-tiendas visto-en-redes
+/?p=1|200|-|static|banner-cookies footer header mega-menu
+/vl-no-existe-404/|404|-|static|banner-cookies buscador estado-404 estados footer header mega-menu'
 
 while IFS='|' read -r path want_code active variant want_css; do
   tmp=$(mktemp)

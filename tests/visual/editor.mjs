@@ -51,6 +51,10 @@ const EXPECTED_TITLES = {
   'villeda/visto-en-redes': { title: 'Visto en redes', category: 'villeda' },
   'villeda/header': { title: 'Encabezado Villeda', category: 'theme' },
   'villeda/footer': { title: 'Pie de página Villeda', category: 'theme' },
+  // Step 6, batch C: template blocks registered client-side (supports.autoRegister), not offered in the inserter.
+  'villeda/banner-cookies': { title: 'Aviso de cookies', category: 'theme' },
+  'villeda/estado-404': { title: 'Página no encontrada (404)', category: 'theme' },
+  'villeda/marca': { title: 'Marca', category: 'theme' },
 };
 
 // Console errors that are tolerated, each with the reason. Empty: anything logged as an error fails the run.
