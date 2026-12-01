@@ -81,3 +81,9 @@ function villeda_cart_whatsapp_url() {
 	$list = $items ? implode( ', ', $items ) . ' y ' . $last : (string) $last;
 	return 'https://wa.me/50253444405?text=' . rawurlencode( 'Hola, tengo una pregunta sobre mi carrito: ' . $list . '.' );
 }
+
+/**
+ * WooCommerce order attribution (sourcebuster, sbjs_* cookies) starts off; the cookie banner turns it on only after
+ * "Aceptar" (blocks/banner-cookies/view.js calls wc_order_attribution.setOrderTracking( true )).
+ */
+add_filter( 'wc_order_attribution_allow_tracking', '__return_false' );

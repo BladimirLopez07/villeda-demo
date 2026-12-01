@@ -2559,6 +2559,21 @@ export const PAGES = {
           return { ok: before.banner && [...hosts].every((h) => h === new URL(WP).host) && globals.length === 0 && !tracker, detail: `hosts ${[...hosts].join(',')}; globals ${globals.join(',') || 'none'}; tracker script ${tracker}` };
         } finally { await c.close(); }
       });
+      // WooCommerce's order attribution (sourcebuster) sets sbjs_* cookies: only after "Aceptar" (final check, 2026-12-01).
+      await check('cookie banner: WooCommerce order attribution sets no sbjs_* cookie before "Aceptar" (catalog, product, cart) and does after it', async () => {
+        const c = await ctx.browser().newContext({ ...FRESH, viewport: { width: 1440, height: 900 } });
+        try {
+          const sbjs = async () => (await c.cookies()).filter((k) => k.name.startsWith('sbjs_')).map((k) => k.name);
+          const p = await c.newPage();
+          for (const u of ['/relojes/', '/producto/clasico-de-vestir/', '/carrito/']) await p.goto(WP + u, { waitUntil: 'networkidle' });
+          const before = await sbjs();
+          await banner(p).getByRole('button', { name: 'Aceptar' }).click();
+          await p.goto(`${WP}/relojes/`, { waitUntil: 'networkidle' });
+          const after = await sbjs();
+          await p.close();
+          return { ok: before.length === 0 && after.length > 0, detail: `before [${before}] after [${after}]` };
+        } finally { await c.close(); }
+      });
       for (const width of WIDTHS) {
         await check(`${width}: the cookie banner shown fits the screen (no overflow, inside the viewport, under half its height), axe clean, no console errors; dismissed, the page is as before`, async () => {
           const m = await ctx.browser().newContext({ ...FRESH, viewport: { width, height: 900 } });
