@@ -235,3 +235,9 @@ button.vl-map__pin { padding: 0; border: 0; background: none; font: inherit; col
  * TODO: move into the design CSS source (css/vl-pages.css) and delete this block.
  */
 .vl-team .vl-meta { color: color-mix(in srgb, var(--wp--preset--color--stone) 70%, var(--wp--preset--color--ink)); }
+
+/* Servicios (blocks/servicios) — HAND-WRITTEN. "Cómo funciona" sits on sand: its stone step text is 3.92:1 there (flag 31 pattern).
+ *
+ * TODO: move into the design CSS source (css/vl-pages.css) and delete this block.
+ */
+.vl-section--sand .vl-feature-list .vl-meta { color: color-mix(in srgb, var(--wp--preset--color--stone) 70%, var(--wp--preset--color--ink)); }

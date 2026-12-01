@@ -7,6 +7,7 @@
  * - "Boda y compromiso" at /boda-y-compromiso/ (Boda board, template page-boda-y-compromiso, block villeda/boda-y-compromiso; its form posts a lead).
  * - "Regalos" at /regalos/ (Regalos board, template page-regalos, block villeda/regalos).
  * - "Nuestra historia" at /nuestra-historia/ (Historia board, template page-nuestra-historia, block villeda/historia).
+ * - "Servicios" at /servicios/ (Servicios board, template page-servicios, block villeda/servicios).
  * - "Joyería" at /joyeria/ (Joyería board, template page-joyeria, block villeda/joyeria) and its child pages /joyeria/oro/,
  *   /joyeria/plata/ and /joyeria/diamantes/ (the same template; the block opens with that material selected).
  *
@@ -19,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$pages = array( array( 'Agendar visita', 'agendar-cita' ), array( 'Tiendas', 'tiendas' ), array( 'Joyería', 'joyeria' ), array( 'Boda y compromiso', 'boda-y-compromiso' ), array( 'Regalos', 'regalos' ), array( 'Nuestra historia', 'nuestra-historia' ), array( 'Portal de asesores', 'portal' ) );
+$pages = array( array( 'Agendar visita', 'agendar-cita' ), array( 'Tiendas', 'tiendas' ), array( 'Joyería', 'joyeria' ), array( 'Boda y compromiso', 'boda-y-compromiso' ), array( 'Regalos', 'regalos' ), array( 'Nuestra historia', 'nuestra-historia' ), array( 'Servicios', 'servicios' ), array( 'Portal de asesores', 'portal' ) );
 foreach ( $pages as $page ) {
 	$existing = get_page_by_path( $page[1], OBJECT, 'page' );
 	if ( $existing ) {

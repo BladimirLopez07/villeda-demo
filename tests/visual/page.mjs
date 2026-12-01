@@ -1874,6 +1874,43 @@ export const PAGES = {
       await page.close();
     },
   },
+  servicios: {
+    url: '/servicios/',
+    board: 'Servicios',
+    async behaviour(ctx, check) {
+      const src = boardSrc('Servicios');
+      const board = boardWaMessages('Servicios');
+      const page = await open(ctx, `${WP}/servicios/`);
+      await check('one h1 "Cuidamos tus piezas después de la compra", the board\'s <title>, breadcrumb, eyebrow and lead', async () => {
+        const got = await page.evaluate(() => ({ h1: [...document.querySelectorAll('h1')].map((h) => h.innerText.replace(/\s+/g, ' ').trim()), title: document.title, eyebrow: document.querySelector('.vl-page-hero .vl-eyebrow').textContent.trim(), lead: document.querySelector('.vl-page-hero .vl-lead').textContent.trim(), crumb: document.querySelector('.vl-breadcrumb [aria-current]').textContent.trim() }));
+        return { ok: got.h1.join() === 'Cuidamos tus piezas después de la compra' && /^Servicios — /.test(got.title) && got.eyebrow === 'Servicios' && got.crumb === 'Servicios' && src.includes(got.lead) && /^Ajuste, baterías, mantenimiento/.test(got.lead), detail: JSON.stringify(got) };
+      });
+      await check('5 service cards (board order) with time and price in brackets as on the board, then the "Agenda tu servicio" card', async () => {
+        const got = await page.$$eval('.vl-service-card:not(.vl-service-card--cta)', (els) => els.map((e) => [e.querySelector('h2').textContent.trim(), ...[...e.querySelectorAll('.vl-service-card__meta span')].map((s) => s.textContent.replace(/\s+/g, ' ').trim())]));
+        const want = [['Ajuste de pulsera', '[En el momento]', '[Precio por confirmar]'], ['Cambio de batería', '[Tiempo por confirmar]', '[Precio por confirmar]'], ['Mantenimiento de relojes', '[Tiempo por confirmar]', 'Cotización en tienda'], ['Limpieza de joyas', '[Tiempo por confirmar]', '[Precio por confirmar]'], ['Grabado', '[Tiempo por confirmar]', '[Servicio a confirmar]']];
+        const cta = await page.$$eval('.vl-service-card--cta a', (as) => as.map((a) => a.textContent.trim() + '>' + a.href));
+        return { ok: JSON.stringify(got) === JSON.stringify(want) && JSON.stringify(cta) === JSON.stringify([`Agendar visita>${WP}/agendar-cita/`]) && src.includes('Mantenimiento de relojes'), detail: JSON.stringify(got) + JSON.stringify(cta) };
+      });
+      await check('"Cómo funciona": the 4 steps i.-iv. as on the board', async () => {
+        const got = await page.$$eval('.vl-feature-list li', (els) => els.map((e) => e.querySelector('.vl-feature-list__n').textContent.trim() + ' ' + e.querySelector('h3').textContent.trim()));
+        return { ok: got.join('|') === 'i. Agenda o visítanos|ii. Revisión|iii. Te avisamos|iv. Recoges', detail: got.join('|') };
+      });
+      await check('WhatsApp: the band button and the dock carry the board\'s message exactly; the band\'s other button is /agendar-cita/', async () => {
+        const hrefs = await waHrefs(page);
+        const band = waMsg(await page.locator('.vl-cta-band a[href*="wa.me"]').getAttribute('href'));
+        const dock = waMsg(await page.locator('.vl-dock__bar a[href*="wa.me"]').getAttribute('href'));
+        const links = await page.$$eval('.vl-cta-band a', (as) => as.map((a) => a.textContent.trim() + '>' + (a.href.startsWith('https://wa.me') ? 'wa' : a.href)));
+        return { ok: board.length === 1 && band === board[0] && dock === board[0] && hrefs.every((h) => h.startsWith(`https://wa.me/${WA_NUMBER}?text=`)) && links[0] === `Agendar visita>${WP}/agendar-cita/` && links[1] === 'WhatsApp>wa', detail: JSON.stringify(links) };
+      });
+      await check('/servicios/ is not a 404 probe any more: a URL that never exists still answers 404 in Spanish', async () => {
+        const r = await fetch(`${WP}/vl-no-existe-404/`);
+        const t = await r.text();
+        return { ok: r.status === 404 && /<title>[^<]*no se encontr/i.test(t), detail: String(r.status) };
+      });
+      await check('every internal link answers 200', async () => internalLinksOk(page));
+      await page.close();
+    },
+  },
 };
 
 // ---- Runner (helpers for shop pages first)

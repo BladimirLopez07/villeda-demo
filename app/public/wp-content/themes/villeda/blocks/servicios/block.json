@@ -1,0 +1,179 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "villeda/servicios",
+	"title": "Servicios",
+	"category": "villeda",
+	"description": "Página /servicios/ (tablero Servicios): encabezado, los cinco servicios con tiempo y precio (entre corchetes = por confirmar con Villeda), «Cómo funciona» en cuatro pasos y el banner con el mensaje de WhatsApp.",
+	"textdomain": "villeda",
+	"supports": {
+		"html": false,
+		"inserter": false,
+		"multiple": false
+	},
+	"attributes": {
+		"eyebrow": {
+			"type": "string",
+			"default": "Servicios",
+			"vlLabel": "Encabezado: sobretítulo"
+		},
+		"title": {
+			"type": "string",
+			"default": "Cuidamos tus piezas <em>después de la compra</em>",
+			"vlLabel": "Título (se permite <em>)"
+		},
+		"lead": {
+			"type": "string",
+			"default": "Ajuste, baterías, mantenimiento, limpieza y grabado en nuestras tiendas, con el cuidado de quien conoce cada reloj y cada joya.",
+			"vlLabel": "Texto de apoyo",
+			"vlField": "textarea"
+		},
+		"services": {
+			"type": "array",
+			"vlItemLabel": "Servicio",
+			"vlFields": {
+				"title": {
+					"type": "string",
+					"vlLabel": "Nombre"
+				},
+				"text": {
+					"type": "string",
+					"vlLabel": "Descripción",
+					"vlField": "textarea"
+				},
+				"time": {
+					"type": "string",
+					"vlLabel": "Tiempo"
+				},
+				"price": {
+					"type": "string",
+					"vlLabel": "Precio"
+				}
+			},
+			"default": [
+				{
+					"title": "Ajuste de pulsera",
+					"text": "Ajustamos eslabones y correas para que tu reloj quede a la medida exacta de tu muñeca.",
+					"time": "[En el momento]",
+					"price": "[Precio por confirmar]"
+				},
+				{
+					"title": "Cambio de batería",
+					"text": "Cambio de batería con revisión de hermeticidad para relojes de cuarzo.",
+					"time": "[Tiempo por confirmar]",
+					"price": "[Precio por confirmar]"
+				},
+				{
+					"title": "Mantenimiento de relojes",
+					"text": "Revisión, limpieza y ajuste del mecanismo. Disponible en cualquiera de nuestras 7 tiendas.",
+					"time": "[Tiempo por confirmar]",
+					"price": "Cotización en tienda"
+				},
+				{
+					"title": "Limpieza de joyas",
+					"text": "Limpieza profesional de oro, plata y piedras. Recomendamos hacerla al menos una vez al año.",
+					"time": "[Tiempo por confirmar]",
+					"price": "[Precio por confirmar]"
+				},
+				{
+					"title": "Grabado",
+					"text": "Iniciales, fechas o un mensaje corto en relojes, argollas y dijes.",
+					"time": "[Tiempo por confirmar]",
+					"price": "[Servicio a confirmar]"
+				}
+			]
+		},
+		"cardEyebrow": {
+			"type": "string",
+			"default": "Agenda tu servicio",
+			"vlLabel": "Tarjeta final: sobretítulo"
+		},
+		"cardTitle": {
+			"type": "string",
+			"default": "Tráelo a la tienda más cercana",
+			"vlLabel": "Tarjeta final: título"
+		},
+		"cardLabel": {
+			"type": "string",
+			"default": "Agendar visita",
+			"vlLabel": "Tarjeta final: botón, texto"
+		},
+		"stepsEyebrow": {
+			"type": "string",
+			"default": "Cómo funciona",
+			"vlLabel": "Pasos: sobretítulo"
+		},
+		"stepsTitle": {
+			"type": "string",
+			"default": "Simple y sin sorpresas",
+			"vlLabel": "Pasos: título"
+		},
+		"steps": {
+			"type": "array",
+			"vlItemLabel": "Paso",
+			"vlFields": {
+				"n": {
+					"type": "string",
+					"vlLabel": "Número"
+				},
+				"title": {
+					"type": "string",
+					"vlLabel": "Título"
+				},
+				"text": {
+					"type": "string",
+					"vlLabel": "Texto",
+					"vlField": "textarea"
+				}
+			},
+			"default": [
+				{
+					"n": "i.",
+					"title": "Agenda o visítanos",
+					"text": "En cualquiera de nuestras 7 tiendas, de lunes a domingo."
+				},
+				{
+					"n": "ii.",
+					"title": "Revisión",
+					"text": "Un asesor revisa la pieza y te da una cotización antes de empezar."
+				},
+				{
+					"n": "iii.",
+					"title": "Te avisamos",
+					"text": "Te escribimos por WhatsApp cuando está lista."
+				},
+				{
+					"n": "iv.",
+					"title": "Recoges",
+					"text": "En la misma tienda, con la pieza como nueva."
+				}
+			]
+		},
+		"ctaEyebrow": {
+			"type": "string",
+			"default": "¿Dudas sobre tu pieza?",
+			"vlLabel": "Banner: sobretítulo"
+		},
+		"ctaTitle": {
+			"type": "string",
+			"default": "Escríbenos y te orientamos",
+			"vlLabel": "Banner: título"
+		},
+		"ctaLabel": {
+			"type": "string",
+			"default": "Agendar visita",
+			"vlLabel": "Banner: botón de agenda, texto"
+		},
+		"waLabel": {
+			"type": "string",
+			"default": "WhatsApp",
+			"vlLabel": "Banner: botón de WhatsApp, texto"
+		},
+		"waMessage": {
+			"type": "string",
+			"default": "Hola, tengo una consulta sobre el servicio de mi reloj o joya.",
+			"vlLabel": "Mensaje de WhatsApp (banner)"
+		}
+	},
+	"render": "file:./render.php"
+}

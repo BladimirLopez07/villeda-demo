@@ -16,7 +16,7 @@ year=$(bin/wp eval 'echo wp_date("Y");' 2>/dev/null) || year=""
 # (each step-2 task adds its slugs, in alphabetical order).
 pages='/|200|-|overlay|banner-cta-visita boda-emocional carrusel-marcas carrusel-productos categorias-visuales chatbot dock-movil footer guia-regalos header hero-editorial historia-breve joyeria-material mega-menu newsletter sellos-confianza tarjeta-producto tarjetas-tiendas visto-en-redes
 /?p=1|200|-|static|footer header mega-menu
-/servicios/|404|-|static|footer header mega-menu
+/vl-no-existe-404/|404|-|static|footer header mega-menu
 /marca/longines/|404|relojes|static|footer header mega-menu'
 
 while IFS='|' read -r path want_code active variant want_css; do
