@@ -17,6 +17,25 @@
 		"bannerCtaUrl": { "type": "string", "default": "/agendar-cita/", "vlLabel": "Banner: enlace", "vlField": "url" },
 		"emptyTitle": { "type": "string", "default": "No encontramos relojes con esos filtros", "vlLabel": "Sin resultados: título" },
 		"emptyText": { "type": "string", "default": "Prueba quitando un filtro o escríbenos: te ayudamos a encontrarlo.", "vlLabel": "Sin resultados: texto", "vlField": "textarea" },
+		"searchEmptyTitle": { "type": "string", "default": "No encontramos “{q}”", "vlLabel": "Búsqueda sin resultados: título ({q} = lo que buscó)" },
+		"searchEmptyText": { "type": "string", "default": "Revisa la ortografía o prueba con una marca, referencia o tipo de pieza. También puedes preguntarnos por WhatsApp: lo buscamos por ti.", "vlLabel": "Búsqueda sin resultados: texto", "vlField": "textarea" },
+		"searchEmptyTry": { "type": "string", "default": "Prueba con:", "vlLabel": "Búsqueda sin resultados: sobretítulo de las sugerencias" },
+		"searchEmptySuggestions": {
+			"type": "array",
+			"vlItemLabel": "Sugerencia",
+			"vlFields": {
+				"label": { "type": "string", "vlLabel": "Texto" },
+				"url": { "type": "string", "vlLabel": "Enlace (relativo al sitio)", "vlField": "url" }
+			},
+			"default": [
+				{ "label": "Relojes deportivos", "url": "/relojes/?categoria=deportivos" },
+				{ "label": "Longines HydroConquest", "url": "/relojes/?q=HydroConquest" },
+				{ "label": "Automáticos", "url": "/relojes/?categoria=automaticos" },
+				{ "label": "Raymond Weil", "url": "/relojes/?marca=raymond-weil" }
+			]
+		},
+		"searchEmptyWaLabel": { "type": "string", "default": "Pregúntanos por WhatsApp", "vlLabel": "Búsqueda sin resultados: botón de WhatsApp" },
+		"searchEmptyWaMessage": { "type": "string", "default": "Hola, busqué {q} en el sitio y no lo encontré. ¿Me pueden ayudar?", "vlLabel": "Búsqueda sin resultados: mensaje de WhatsApp ({q} = lo que buscó)", "vlField": "textarea" },
 		"futureText": { "type": "string", "default": "Filtros listos para activarse cuando el catálogo tenga especificaciones por referencia.", "vlLabel": "Filtros futuros: texto", "vlField": "textarea" }
 	},
 	"render": "file:./render.php",

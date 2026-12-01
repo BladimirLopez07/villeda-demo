@@ -252,3 +252,10 @@ button.vl-map__pin { padding: 0; border: 0; background: none; font: inherit; col
 #contacto .vl-lead, #contacto .vl-label { color: color-mix(in srgb, var(--wp--preset--color--stone) 70%, var(--wp--preset--color--ink)); }
 #contacto .vl-field.is-error .vl-help { color: #8C3322; }
 [data-vl-faq-group][hidden] { display: none; }
+
+/* Empty catalog search (Task 8, blocks/catalogo) — layout, not a11y; kept here as the only hand-written CSS file.
+ * The board's panel has no phone version: its WhatsApp button is nowrap (.vl-btn) and, at ~330 px, wider than the panel at 390 px,
+ * which widens the whole catalog column (scrollWidth 398 > 390). Letting the label wrap keeps the board's look at 1440 and 834.
+ * TODO: move into the design CSS source (css/vl.css) with the rules above.
+ */
+.vl-search-empty .vl-btn { white-space: normal; text-align: center; padding-block: .75rem; }

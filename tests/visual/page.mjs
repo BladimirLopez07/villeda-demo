@@ -155,8 +155,8 @@ export const PAGES = {
         const hidden = await page.locator('.vl-search__suggest').isHidden();
         return { ok: onTop && items.length >= 2 && /Skagen/.test(items[0]) && /Ref\. SKW6851/.test(items[0]) && /Q 2,250\.00/.test(items[0]) && /Ver todos/.test(items.at(-1)) && hidden, detail: `on top ${onTop}; ${items.join(' | ')}` };
       });
-      await check('no results: the empty state with "Limpiar filtros"', async () => {
-        await page.goto(`${WP}/relojes/?q=zzzz`);
+      await check('no results from filters alone (no search text): the empty state with "Limpiar filtros" (a search with no results has its own state, see estados)', async () => {
+        await page.goto(`${WP}/relojes/?marca=ferragamo`);
         const t = await text(page, '.vl-state');
         return { ok: /No encontramos relojes/.test(t) && (await page.locator('.vl-state a[href]').count()) === 1, detail: t.replace(/\s+/g, ' ') };
       });
@@ -2245,17 +2245,88 @@ export const PAGES = {
         }
         return { ok: out.every((o) => o === '404'), detail: out.join(', ') };
       });
+      // ---- Empty catalog search (board section 02) -------------------------------------------------------------------------------
+      const boardWaSearch = decodeURIComponent(src.match(/href="https:\/\/wa\.me\/50253444405\?text=([^"]+)"/)[1]);
+      const searchUrl = (q) => `${WP}/relojes/?q=${encodeURIComponent(q)}`;
+      await check('empty search: "No encontramos “rolex submariner”", the board\'s help text, the search field keeps the query, count 0', async () => {
+        const page = await open(ctx, searchUrl('rolex submariner'));
+        const got = await page.evaluate(() => { const panel = document.querySelector('.vl-state-panel'); return { h: panel?.querySelector('h2')?.textContent.trim(), help: panel?.querySelector('.vl-meta')?.textContent.trim(), field: document.getElementById('q').value, count: document.querySelector('.vl-shop__count b').textContent, cards: document.querySelectorAll('.vl-shop__grid .vl-product-card').length, loadmore: document.querySelectorAll('.vl-loadmore').length }; });
+        await page.close();
+        const help = src.match(/<p class="vl-meta">(Revisa la ortografía[^<]+)<\/p>/)[1];
+        return { ok: got.h === 'No encontramos “rolex submariner”' && got.help === help && got.field === 'rolex submariner' && got.count === '0' && got.cards === 0 && got.loadmore === 0, detail: JSON.stringify(got) };
+      });
+      await check('empty search: "Prueba con:" chips are the board\'s four, each a real link that finds at least one watch', async () => {
+        const page = await open(ctx, searchUrl('rolex submariner'));
+        const chips = await page.$$eval('.vl-state-panel .vl-chip', (as) => as.map((a) => ({ t: a.textContent.trim(), href: a.href })));
+        const lab = await page.locator('.vl-state-panel .vl-row .vl-meta').first().textContent();
+        await page.close();
+        const bad = [];
+        for (const c of chips) { const h = await (await fetch(c.href)).text(); if (!/vl-product-card__brand/.test(h)) bad.push(c.t); }
+        return { ok: lab.trim() === 'Prueba con:' && chips.length === 4 && chips.every((c) => c.href.startsWith(`${WP}/relojes/?`)) && bad.length === 0, detail: chips.map((c) => c.t).join(' | ') + `; bad ${bad.join() || 0}` };
+      });
+      await check('empty search: WhatsApp "Pregúntanos por WhatsApp" carries the board\'s message with the real query, URL-encoded (accents, &, quotes, spaces)', async () => {
+        const out = [];
+        let ok = true;
+        for (const q of ['rolex submariner', 'Tag Heuer & “Carrera” 100%', 'relój ñandú']) {
+          const page = await open(ctx, searchUrl(q));
+          const a = page.locator('.vl-state-panel a.vl-btn--whatsapp');
+          const href = await a.getAttribute('href');
+          const label = (await a.textContent()).trim();
+          await page.close();
+          const want = boardWaSearch.replace('rolex submariner', q);
+          const raw = href.split('text=')[1];
+          const good = label === 'Pregúntanos por WhatsApp' && href.startsWith(`https://wa.me/${WA_NUMBER}?text=`) && decodeURIComponent(raw) === want && raw === encodeURIComponent(want).replace(/[!'()*]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase());
+          ok = ok && good;
+          out.push(`${q}:${good}`);
+        }
+        return { ok: ok && boardWaSearch === 'Hola, busqué rolex submariner en el sitio y no lo encontré. ¿Me pueden ayudar?', detail: out.join(' | ') };
+      });
+      await check('empty search: markup in the query is inert (the server strips the tags, what is left is shown as text; no script or image created, no dialog), also inside the WhatsApp link', async () => {
+        const q = '<script>window.__x=1</script><img src=x onerror="window.__x=1">"\'>';
+        const page = await open(ctx, searchUrl(q));
+        let dialog = false;
+        page.on('dialog', async (d) => { dialog = true; await d.dismiss(); });
+        const got = await page.evaluate(() => ({ x: window.__x ?? 0, inert: document.querySelectorAll('.vl-state-panel script, .vl-state-panel img, .vl-state-panel [onerror]').length, h: document.querySelector('.vl-state-panel h2').textContent, field: document.getElementById('q').value, wa: decodeURIComponent(document.querySelector('.vl-state-panel a.vl-btn--whatsapp').getAttribute('href').split('text=')[1]) }));
+        await page.close();
+        return { ok: got.x === 0 && got.inert === 0 && !dialog && got.h === `No encontramos “${got.field}”` && !/[<]|onerror/.test(got.field) && got.field.includes('"\'>') && got.wa === `Hola, busqué ${got.field} en el sitio y no lo encontré. ¿Me pueden ayudar?`, detail: JSON.stringify(got).slice(0, 200) };
+      });
+      await check('a search that finds watches does not show the empty state; empty filters with no query keep the catalog\'s own empty state (no WhatsApp search message)', async () => {
+        const a = await open(ctx, searchUrl('long'));
+        const hit = { panel: await a.locator('.vl-state-panel').count(), cards: await a.locator('.vl-shop__grid .vl-product-card').count() };
+        await a.close();
+        const b = await open(ctx, `${WP}/relojes/?marca=ferragamo`);
+        const empty = await b.evaluate(() => ({ panel: document.querySelectorAll('.vl-state-panel').length, t: document.querySelector('.vl-state .vl-h3')?.textContent.trim(), clear: !!document.querySelector('.vl-state a.vl-btn--secondary') }));
+        await b.close();
+        return { ok: hit.panel === 0 && hit.cards === 1 && empty.panel === 0 && empty.t === 'No encontramos relojes con esos filtros' && empty.clear, detail: JSON.stringify({ hit, empty }) };
+      });
       // ---- Every state at 1440 / 834 / 390 ---------------------------------------------------------------------------------
+      for (const width of WIDTHS) {
+        await check(`${width}: the empty search (plain and with markup in the query) fits the screen (no overflow), axe clean, no console errors`, async () => {
+          const m = await ctx.browser().newContext({ ...CONTEXT, viewport: { width, height: 900 } });
+          try {
+            const errs = [];
+            const widths = [];
+            const viol = [];
+            for (const q of ['rolex submariner', '<img src=x onerror=alert(1)> reloj de oro rosa con esfera negra y correa de cuero muy larga']) {
+              const p = await open(m, searchUrl(q), errs);
+              widths.push(await p.evaluate(() => document.documentElement.scrollWidth));
+              viol.push(...(await axe(p)));
+              await p.close();
+            }
+            return { ok: widths.every((w) => w <= width) && viol.length === 0 && errs.length === 0, detail: `${widths}; axe ${[...new Set(viol)].join(' | ') || 0}; errors ${errs.join(' | ') || 0}` };
+          } finally { await m.close(); }
+        });
+      }
       for (const width of WIDTHS) {
         await check(`${width}: 404 fits the screen (no overflow), axe clean, no console errors besides the 404 document itself`, async () => {
           const m = await ctx.browser().newContext({ ...CONTEXT, viewport: { width, height: 900 } });
           try {
             const errs = [];
             const p = await p404('/vl-no-existe-404/', m, errs);
-            const w = await p.evaluate(() => document.documentElement.scrollWidth);
+            const widths = [await p.evaluate(() => document.documentElement.scrollWidth)];
             const viol = await axe(p);
             await p.close();
-            return { ok: w <= width && viol.length === 0 && NO404(errs).length === 0, detail: `${w}; axe ${viol.join(' | ') || 0}; errors ${NO404(errs).join(' | ') || 0}` };
+            return { ok: widths.every((w) => w <= width) && viol.length === 0 && NO404(errs).length === 0, detail: `${widths}; axe ${viol.join(' | ') || 0}; errors ${NO404(errs).join(' | ') || 0}` };
           } finally { await m.close(); }
         });
       }
