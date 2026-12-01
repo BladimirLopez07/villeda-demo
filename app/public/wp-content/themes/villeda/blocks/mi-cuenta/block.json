@@ -6,7 +6,7 @@
 	"category": "villeda",
 	"description": "Página /mi-cuenta/: ingreso y registro, panel (pedidos, citas, lista de deseos), pedidos, mis citas, lista de deseos, direcciones y detalles de la cuenta.",
 	"textdomain": "villeda",
-	"supports": { "html": false, "inserter": false },
+	"supports": { "html": false, "inserter": false, "autoRegister": true },
 	"attributes": {
 		"lead": { "type": "string", "default": "Tus pedidos, tus citas y las piezas que guardaste, en un solo lugar.", "vlLabel": "Panel: texto de apoyo", "vlField": "textarea" },
 		"guestLead": { "type": "string", "default": "Ingresa para ver tus pedidos y tus citas, o crea tu cuenta en un minuto.", "vlLabel": "Sin sesión: texto de apoyo", "vlField": "textarea" },

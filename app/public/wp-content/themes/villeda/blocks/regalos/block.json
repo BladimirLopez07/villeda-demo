@@ -9,7 +9,8 @@
 	"supports": {
 		"html": false,
 		"inserter": false,
-		"multiple": false
+		"multiple": false,
+		"autoRegister": true
 	},
 	"attributes": {
 		"eyebrow": {

@@ -6,7 +6,7 @@
 	"category": "villeda",
 	"description": "Página /relojes/: encabezado con buscador, filtros (marca, género, precio, categoría), orden, tarjetas de producto y «Cargar más».",
 	"textdomain": "villeda",
-	"supports": { "html": false, "inserter": false },
+	"supports": { "html": false, "inserter": false, "autoRegister": true },
 	"attributes": {
 		"title": { "type": "string", "default": "Relojes", "vlLabel": "Título" },
 		"lead": { "type": "string", "default": "Más de 800 relojes de nueve casas relojeras. Encuentra el tuyo y pruébatelo en cualquiera de nuestras 7 tiendas.", "vlLabel": "Texto de apoyo", "vlField": "textarea" },

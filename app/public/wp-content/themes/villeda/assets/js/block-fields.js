@@ -315,6 +315,11 @@
 						block: blockName,
 						attributes: props.attributes,
 						urlQueryArgs: postId ? { post_id: postId } : undefined,
+						// Blocks that need a cart, a product or a signed-in client render nothing in the editor.
+						EmptyResponsePlaceholder: function () {
+							return el( 'p', { className: 'vl-editor-empty', 'data-vl-preview': blockName.split( '/' )[ 1 ] },
+								( ( wp.blocks.getBlockType( blockName ) || {} ).title || blockName ) + ' — la vista previa se ve en el sitio. Edita los textos en el panel «Contenido».' );
+						},
 					} )
 				)
 			);

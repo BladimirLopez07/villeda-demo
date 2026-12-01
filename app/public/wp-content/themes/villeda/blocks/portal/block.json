@@ -6,7 +6,7 @@
 	"category": "villeda",
 	"description": "Página /portal/: agenda de citas por tienda para gerentes y asesores (día y semana, detalle de la cita, piezas a preparar y leads). Pide ingreso con un rol del personal.",
 	"textdomain": "villeda",
-	"supports": { "html": false, "inserter": false },
+	"supports": { "html": false, "inserter": false, "autoRegister": true },
 	"attributes": {},
 	"render": "file:./render.php",
 	"viewScript": "file:./view.js"

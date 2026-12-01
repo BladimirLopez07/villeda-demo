@@ -26,7 +26,7 @@ function villeda_wc_steps( $current ) {
  * @param bool $continue_link Add "Seguir comprando" to success messages (the cart's "Agregaste …" message).
  */
 function villeda_wc_notices( $continue_link = false ) {
-	if ( ! function_exists( 'wc_get_notices' ) ) {
+	if ( ! function_exists( 'wc_get_notices' ) || ! WC()->session ) { // No shopper session (e.g. the editor's block preview).
 		return;
 	}
 	$all = wc_get_notices();
