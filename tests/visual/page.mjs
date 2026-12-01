@@ -2203,6 +2203,64 @@ export const PAGES = {
       }
     },
   },
+  estados: {
+    // The empty catalog search (board section 02) is the page the runner screenshots; the other states are swept in behaviour().
+    url: '/relojes/?q=rolex%20submariner',
+    board: 'Estados',
+    async behaviour(ctx, check) {
+      const src = boardSrc('Estados');
+      const NO404 = (errs) => errs.filter((e) => !/Failed to load resource: the server responded with a status of 404/.test(e));
+      // ---- 404 (board section 01) ---------------------------------------------------------------------------------------
+      const p404 = async (url = '/vl-no-existe-404/', c = ctx, errs) => open(c, WP + url, errs);
+      await check('404: answers 404 with one h1 "Aquí el tiempo se detuvo", the board\'s lead, the Spanish <title>, header and footer', async () => {
+        const r = await fetch(`${WP}/vl-no-existe-404/`);
+        const page = await p404();
+        const got = await page.evaluate(() => ({ h1: [...document.querySelectorAll('h1')].map((h) => h.innerText.replace(/\s+/g, ' ').trim()), title: document.title, num: document.querySelector('.vl-state__num')?.textContent.trim(), numHidden: document.querySelector('.vl-state__num')?.getAttribute('aria-hidden'), watch: document.querySelectorAll('svg.vl-stopped-watch[aria-hidden="true"]').length, lead: document.querySelector('.vl-state .vl-lead')?.textContent.trim(), header: !!document.querySelector('.vl-header'), footer: !!document.querySelector('.vl-footer') }));
+        await page.close();
+        const lead = src.match(/<p class="vl-lead" style="text-align: center">([^<]+)<\/p>/)[1];
+        return { ok: r.status === 404 && got.h1.join() === 'Aquí el tiempo se detuvo' && got.title === 'No se encontró la página — Joyerías Villeda' && got.num === '404' && got.numHidden === 'true' && got.watch === 1 && got.lead === lead && got.header && got.footer, detail: JSON.stringify(got) };
+      });
+      await check('404: the search field is labelled "Buscar", placeholder "Buscar en el sitio", and searching goes to the catalog search (/relojes/?q=…)', async () => {
+        const page = await p404();
+        const f = await page.evaluate(() => { const i = document.querySelector('.vl-state input[type="search"]'); const form = i?.closest('form'); return { label: document.querySelector(`label[for="${i?.id}"]`)?.textContent.trim(), ph: i?.placeholder, name: i?.name, action: form?.action, method: form?.method, role: form?.getAttribute('role') }; });
+        await page.fill('.vl-state input[type="search"]', 'longines');
+        await Promise.all([page.waitForURL(/\/relojes\/\?q=longines/), page.press('.vl-state input[type="search"]', 'Enter')]);
+        await page.close();
+        return { ok: f.label === 'Buscar' && f.ph === 'Buscar en el sitio' && f.name === 'q' && f.action === `${WP}/relojes/` && f.method === 'get' && f.role === 'search', detail: JSON.stringify(f) };
+      });
+      await check('404: "Volver al inicio" -> home and "Ver relojes" -> /relojes/, both answer 200', async () => {
+        const page = await p404();
+        const links = await page.$$eval('.vl-state .vl-row a', (as) => as.map((a) => a.textContent.trim() + '>' + a.href));
+        await page.close();
+        const codes = [];
+        for (const l of links) codes.push((await fetch(l.split('>')[1])).status);
+        return { ok: links.join() === `Volver al inicio>${WP}/,Ver relojes>${WP}/relojes/` && codes.every((c) => c === 200), detail: links.join() + ' ' + codes };
+      });
+      await check('404: other unknown URLs (a product, a page, a brand, markup in the URL) use the same page and echo nothing', async () => {
+        const out = [];
+        for (const u of ['/producto/no-existe/', '/no-existe/otra/', '/marca/no-existe/', '/%3Cscript%3Ealert(1)%3C%2Fscript%3E/', '/?s=%3Cscript%3Ealert(1)%3C%2Fscript%3E&p=999999']) {
+          const r = await fetch(WP + u);
+          const t = await r.text();
+          out.push(`${r.status}${/Aquí el tiempo <em>se detuvo/.test(t) ? '' : ' NOPAGE'}${/<script>alert\(1\)/.test(t) ? ' ECHOED' : ''}`);
+        }
+        return { ok: out.every((o) => o === '404'), detail: out.join(', ') };
+      });
+      // ---- Every state at 1440 / 834 / 390 ---------------------------------------------------------------------------------
+      for (const width of WIDTHS) {
+        await check(`${width}: 404 fits the screen (no overflow), axe clean, no console errors besides the 404 document itself`, async () => {
+          const m = await ctx.browser().newContext({ ...CONTEXT, viewport: { width, height: 900 } });
+          try {
+            const errs = [];
+            const p = await p404('/vl-no-existe-404/', m, errs);
+            const w = await p.evaluate(() => document.documentElement.scrollWidth);
+            const viol = await axe(p);
+            await p.close();
+            return { ok: w <= width && viol.length === 0 && NO404(errs).length === 0, detail: `${w}; axe ${viol.join(' | ') || 0}; errors ${NO404(errs).join(' | ') || 0}` };
+          } finally { await m.close(); }
+        });
+      }
+    },
+  },
 };
 
 // ---- Runner (helpers for shop pages first)
