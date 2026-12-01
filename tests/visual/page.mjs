@@ -1911,6 +1911,203 @@ export const PAGES = {
       await page.close();
     },
   },
+  faq: {
+    url: '/preguntas-frecuentes/',
+    board: 'FAQ',
+    async behaviour(ctx, check) {
+      const src = boardSrc('FAQ');
+      const board = boardWaMessages('FAQ');
+      const MARK = 'Prueba Contacto Autom';
+      const API = `${WP}/wp-json/villeda/v1`;
+      const clearRateLimits = () => wpCli(['eval', `global $wpdb; $wpdb->query("DELETE FROM {$wpdb->options} WHERE option_name LIKE '%vl_rl_%'");`]);
+      const leadsQ = `$o = array(); foreach (get_posts(array('post_type' => 'vl_lead', 'post_status' => 'any', 'numberposts' => -1, 'meta_key' => 'vl_client_name', 'meta_value' => '${MARK}')) as $p) { $o[] = array('id' => $p->ID, 'topic' => get_post_meta($p->ID, 'vl_topic', true), 'answers' => json_decode(get_post_meta($p->ID, 'vl_answers', true), true), 'wa' => get_post_meta($p->ID, 'vl_client_whatsapp', true), 'email' => get_post_meta($p->ID, 'vl_client_email', true), 'src' => get_post_meta($p->ID, 'vl_source_page', true), 'status' => get_post_meta($p->ID, 'vl_status', true)); } echo wp_json_encode($o);`;
+      const leads = () => JSON.parse(wpCli(['eval', leadsQ]));
+      const cleanup = () => wpCli(['eval', `foreach (get_posts(array('post_type' => 'vl_lead', 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids', 'meta_key' => 'vl_client_name', 'meta_value' => '${MARK}')) as $i) { wp_delete_post($i, true); }`]);
+      const stores = JSON.parse(wpCli(['eval', `$o = array(); foreach (get_posts(array('post_type' => 'vl_store', 'post_status' => 'publish', 'numberposts' => -1)) as $p) { $o[] = $p->ID; } echo wp_json_encode($o);`]));
+      clearRateLimits(); cleanup();
+      try {
+        let page = await open(ctx, `${WP}/preguntas-frecuentes/`);
+        const form = page.locator('#contacto form');
+        const send = form.getByRole('button', { name: 'Enviar mensaje' });
+        await check('one h1 "¿En qué podemos ayudarte?", the board\'s <title>, breadcrumb and labelled search field', async () => {
+          const got = await page.evaluate(() => ({ h1: [...document.querySelectorAll('h1')].map((h) => h.innerText.replace(/\s+/g, ' ').trim()), title: document.title, crumb: document.querySelector('.vl-breadcrumb [aria-current]').textContent.trim(), label: document.querySelector('label[for="fq"]')?.textContent.trim(), ph: document.getElementById('fq')?.placeholder }));
+          return { ok: got.h1.join() === '¿En qué podemos ayudarte?' && got.title === 'Preguntas frecuentes y contacto — Joyerías Villeda' && got.crumb === 'Preguntas frecuentes y contacto' && got.label === 'Buscar en preguntas frecuentes' && got.ph === 'Busca: envíos, cambios, garantía…', detail: JSON.stringify(got) };
+        });
+        await check('topics nav and the 7 questions are the board\'s (5 topics, first answer of each topic open, policies from HANDOFF §2, bracketed placeholders kept)', async () => {
+          const got = await page.evaluate(() => ({ nav: [...document.querySelectorAll('.vl-faq-nav a')].map((a) => a.textContent.trim() + '>' + a.getAttribute('href')), groups: [...document.querySelectorAll('.vl-faq-layout h2.vl-h3')].map((h) => h.textContent.trim()), qs: [...document.querySelectorAll('.vl-faq summary')].map((s) => s.textContent.replace(/\s+/g, ' ').trim()), open: [...document.querySelectorAll('.vl-faq details')].map((d) => d.open), text: document.querySelector('.vl-faq-layout').textContent, ids: [...document.querySelectorAll('.vl-faq-layout [id]')].map((e) => e.id) }));
+          const boardQs = [...src.matchAll(/<summary>([^<]+?) <svg/g)].map((m) => m[1].trim());
+          const t = got.text;
+          return { ok: got.nav.join() === 'Envíos>#envios,Cambios y devoluciones>#cambios,Formas de pago>#pagos,Servicio y garantía>#servicio,Cuidado de joyas>#cuidado' && got.groups.join() === 'Envíos,Cambios y devoluciones,Formas de pago,Servicio y garantía,Cuidado de joyas' && boardQs.length === 7 && JSON.stringify(got.qs) === JSON.stringify(boardQs) && got.open.join() === 'true,false,true,true,true,false,true' && ['envios', 'cambios', 'pagos', 'servicio', 'cuidado'].every((i) => got.ids.includes(i)) && /gratis y llega en 24 a 48 horas/.test(t) && /entre Q40 y Q60/.test(t) && /dentro de los 30 días/.test(t) && /Plata 925:/.test(t) && t.includes('[Confirmar con Villeda]') && t.includes('[Confirmar pago con tarjeta en línea y ccuotas]'.replace('cc', 'c')) && t.includes('[Garantía por marca a confirmar con Villeda.]'), detail: JSON.stringify({ qs: got.qs.length, open: got.open }) };
+        });
+        await check('accordion: a click opens a closed answer and a second click closes it (and the list items of an answer render)', async () => {
+          const st = () => page.$$eval('.vl-faq details', (els) => els.map((e) => e.open));
+          const before = await st();
+          await page.locator('.vl-faq summary').nth(1).click();
+          const mid = await st();
+          await page.locator('.vl-faq summary').nth(1).click();
+          const after = await st();
+          const li = await page.locator('#cuidado .vl-faq__answer li').count();
+          const li2 = await page.locator('#cambios .vl-faq__answer li').count();
+          return { ok: before[1] === false && mid[1] === true && after[1] === false && li === 3 && li2 === 3, detail: `${before} ${mid} ${after} li ${li}/${li2}` };
+        });
+        await check('topics nav: a click moves aria-current and the URL hash', async () => {
+          await page.locator('.vl-faq-nav a', { hasText: 'Formas de pago' }).click();
+          const cur = await page.$$eval('.vl-faq-nav a', (as) => as.filter((a) => a.getAttribute('aria-current') === 'true').map((a) => a.textContent.trim()));
+          const hash = new URL(page.url()).hash;
+          return { ok: cur.join() === 'Formas de pago' && hash === '#pagos', detail: `${cur} ${hash}` };
+        });
+        await check('search: typing filters the questions (title and answer), hides empty topics, says so when nothing matches, and clearing restores all', async () => {
+          const vis = () => page.$$eval('.vl-faq details', (els) => els.filter((e) => !e.hidden && e.offsetParent !== null).length);
+          const groups = () => page.$$eval('.vl-faq-layout h2.vl-h3', (els) => els.filter((e) => e.offsetParent !== null).map((e) => e.textContent.trim()));
+          await page.fill('#fq', 'garantía');
+          const a = await vis(); const ga = await groups();
+          await page.fill('#fq', 'zzzz');
+          const b = await vis();
+          const msg = await page.locator('[data-vl-faq-empty]').isVisible();
+          await page.fill('#fq', '');
+          const c = await vis(); const gc = await groups();
+          return { ok: a === 1 && ga.join() === 'Servicio y garantía' && b === 0 && msg && c === 7 && gc.length === 5 && !(await page.locator('[data-vl-faq-empty]').isVisible()), detail: `${a} ${ga} | ${b} ${msg} | ${c} ${gc.length}` };
+        });
+        await check('contact section: the board\'s 5 fields, the 5 reasons, a honeypot, WhatsApp button, and the contact card (WhatsApp, phone, email, hours, 7 stores link)', async () => {
+          const got = await page.evaluate(() => { const f = document.querySelector('#contacto form'); return { labels: [...f.querySelectorAll('label.vl-label')].map((l) => l.textContent.trim()), reasons: [...f.querySelectorAll('#cs option')].map((o) => o.textContent.trim()), hp: !!f.querySelector('input[name="website"]'), card: document.querySelector('.vl-contact__card').innerText.replace(/\s+/g, ' ').trim(), links: [...document.querySelectorAll('.vl-contact__card a')].map((a) => a.getAttribute('href')) }; });
+          return { ok: got.labels.join() === 'Nombre,Correo electrónico,Teléfono,Motivo,Mensaje' && got.reasons.join('|') === 'Información de un producto|Pedido en línea|Servicio o garantía|Boda y compromiso|Otro' && got.hp && /\(\+502\) 5344-4405/.test(got.card) && /\(\+502\) 6671-9200/.test(got.card) && /info@joyeriasvilleda\.com/.test(got.card) && /Lunes a domingo, 10:00 – 20:00/.test(got.card) && got.links.includes('tel:+50266719200') && got.links.includes('mailto:info@joyeriasvilleda.com') && got.links.includes(`${WP}/tiendas/`) && /ver las 7 tiendas/i.test(got.card), detail: JSON.stringify(got) };
+        });
+        await check('WhatsApp: the form button and the dock carry the board\'s message, the card link the board\'s other one, all exact', async () => {
+          const hrefs = await waHrefs(page);
+          const msgs = hrefs.map(waMsg);
+          const btn = waMsg(await page.locator('#contacto a.vl-btn--whatsapp').getAttribute('href'));
+          const card = waMsg(await page.locator('.vl-contact__card a[href*="wa.me"]').getAttribute('href'));
+          const dock = waMsg(await page.locator('.vl-dock__bar a[href*="wa.me"]').getAttribute('href'));
+          return { ok: board.length === 2 && board.every((m) => msgs.includes(m)) && btn === 'Hola, vengo del sitio web de Villeda y tengo una consulta.' && dock === btn && card === 'Hola, vengo del sitio web de Villeda.' && hrefs.every((h) => h.startsWith(`https://wa.me/${WA_NUMBER}?text=`)), detail: JSON.stringify(board) };
+        });
+        // ---- States of the form --------------------------------------------------------------------------------------
+        const sent = [];
+        await page.route('**/wp-json/villeda/v1/leads', async (route) => { sent.push(route.request().postDataJSON()); await route.continue(); });
+        await check('error state: an empty submit shows Spanish errors on name and on the contact (email and phone), marks them, focuses the first, sends nothing', async () => {
+          await send.click();
+          const got = await page.evaluate(() => ({ errs: [...document.querySelectorAll('#contacto .vl-field.is-error')].map((f) => f.querySelector('input,select,textarea').id + ':' + f.querySelector('.vl-help')?.textContent.trim()), invalid: [...document.querySelectorAll('#contacto [aria-invalid="true"]')].map((e) => e.id), focus: document.activeElement.id, described: document.getElementById('cn').getAttribute('aria-describedby') }));
+          return { ok: got.errs.join('|') === 'cn:Escribe tu nombre.|ce:Escribe un teléfono o un correo para que podamos responderte.|ct:Escribe un teléfono o un correo para que podamos responderte.' && got.invalid.join() === 'cn,ce,ct' && got.focus === 'cn' && !!got.described && sent.length === 0, detail: JSON.stringify(got) };
+        });
+        await check('error state: a bad email and a short phone are refused with their own messages; a valid email alone is enough once the name is there', async () => {
+          await page.fill('#cn', MARK);
+          await page.fill('#ce', 'mal');
+          await page.fill('#ct', '123');
+          await send.click();
+          const errs = await page.$$eval('#contacto .vl-field.is-error', (els) => els.map((f) => f.querySelector('input').id + ':' + f.querySelector('.vl-help').textContent.trim()));
+          const focus = await page.evaluate(() => document.activeElement.id);
+          return { ok: errs.join('|') === 'ce:Escribe un correo válido.|ct:Escribe un teléfono válido (8 dígitos o con código de país).' && focus === 'ce' && sent.length === 0, detail: errs.join('|') + ' focus ' + focus };
+        });
+        await page.unroute('**/wp-json/villeda/v1/leads');
+        await check('server errors are shown in Spanish: field errors (400, on the matching field), rate limit (429), expired session (403), no connection; the form keeps what was typed', async () => {
+          const cases = [
+            [400, { code: 'villeda_invalid', message: 'Revisa los datos marcados.', data: { status: 400, fields: { whatsapp: 'Escribe un número de WhatsApp válido (8 dígitos o con código de país).' } } }, /número de WhatsApp válido/, '#ct'],
+            [429, { code: 'villeda_rate_limited', message: 'Hiciste demasiados intentos. Espera unos minutos e inténtalo de nuevo.', data: { status: 429 } }, /demasiados intentos/, null],
+            [403, { code: 'villeda_bad_nonce', message: 'Tu sesión del formulario venció. Recarga la página e inténtalo de nuevo.', data: { status: 403 } }, /sesión del formulario venció/, null],
+          ];
+          const out = [];
+          let ok = true;
+          await page.fill('#ce', 'prueba@example.com');
+          await page.fill('#ct', '5555-1234');
+          for (const [status, body, re, field] of cases) {
+            await page.route('**/wp-json/villeda/v1/leads', (route) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) }));
+            await send.click();
+            await page.locator('#contacto [role="alert"]:not([hidden]), #contacto .vl-field.is-error .vl-help').first().waitFor();
+            const t = await page.locator('#contacto').innerText();
+            const focusOk = field ? (await page.evaluate(() => document.activeElement.id)) === field.slice(1) : true;
+            ok = ok && re.test(t) && (await send.isEnabled()) && (await page.inputValue('#cn')) === MARK && focusOk;
+            out.push(`${status}:${re.test(t)}`);
+            await page.unroute('**/wp-json/villeda/v1/leads');
+          }
+          await page.route('**/wp-json/villeda/v1/leads', (route) => route.abort());
+          await send.click();
+          await page.locator('#contacto [role="alert"]:not([hidden])').waitFor();
+          const net = /No pudimos conectar/.test(await page.locator('#contacto [role="alert"]').innerText());
+          await page.unroute('**/wp-json/villeda/v1/leads');
+          return { ok: ok && net, detail: `${out.join(' ')} network:${net}` };
+        });
+        await check('sending: the button is disabled while the request is in flight (one request per click)', async () => {
+          let n = 0;
+          await page.route('**/wp-json/villeda/v1/leads', async (route) => { n++; await new Promise((r) => setTimeout(r, 600)); await route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ code: 'villeda_create_failed', message: 'No pudimos guardar tu mensaje. Inténtalo de nuevo.', data: { status: 500 } }) }); });
+          await send.click();
+          const disabled = await send.isDisabled();
+          await send.click({ force: true, timeout: 500 }).catch(() => null);
+          await page.locator('#contacto [role="alert"]:not([hidden])').waitFor();
+          await page.unroute('**/wp-json/villeda/v1/leads');
+          return { ok: disabled && n === 1 && (await send.isEnabled()), detail: `disabled ${disabled}, requests ${n}` };
+        });
+        await check('API protections hold: no nonce = 403, honeypot filled = 400, a lead with no name or no contact = 400 in Spanish, no lead created', async () => {
+          const nonce = await page.evaluate(() => JSON.parse(document.querySelector('#contacto [data-vl-config]').getAttribute('data-vl-config')).nonce);
+          const post = (body, withNonce = true) => fetch(`${API}/leads`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(withNonce ? { 'X-WP-Nonce': nonce } : {}) }, body: JSON.stringify(body) });
+          const r1 = await post({ topic: 'contact', name: MARK, email: 'a@example.com' }, false);
+          const r2 = await post({ topic: 'contact', name: MARK, email: 'a@example.com', website: 'http://spam.example' });
+          const r3 = await post({ topic: 'contact', name: MARK });
+          const j3 = await r3.json();
+          const r4 = await post({ topic: 'contact', email: 'a@example.com' });
+          return { ok: r1.status === 403 && r2.status === 400 && r3.status === 400 && /correo/.test(j3.data.fields.email) && r4.status === 400 && leads().length === 0, detail: `${r1.status} ${r2.status} ${r3.status} ${r4.status}, leads ${leads().length}` };
+        });
+        await check('success state: a real post creates the lead (topic contact, reason and message in answers, phone as WhatsApp, page) and shows the confirmation instead of the form', async () => {
+          clearRateLimits();
+          await page.fill('#cn', MARK);
+          await page.fill('#ce', 'prueba@example.com');
+          await page.fill('#ct', '5555-1234');
+          await page.selectOption('#cs', { label: 'Servicio o garantía' });
+          await page.fill('#cm', 'Mensaje de prueba automática.');
+          await send.click();
+          await page.locator('#contacto .vl-confirm').waitFor();
+          const t = await page.locator('#contacto .vl-confirm').innerText();
+          const focus = await page.evaluate(() => document.activeElement?.closest('.vl-confirm') !== null);
+          const formGone = (await page.locator('#contacto form').count()) === 0;
+          const l = leads();
+          const a = l[0]?.answers ?? {};
+          return { ok: l.length === 1 && l[0].topic === 'contact' && l[0].wa === '50255551234' && l[0].email === 'prueba@example.com' && l[0].status === 'new' && /preguntas-frecuentes/.test(l[0].src) && a.reason === 'Servicio o garantía' && a.message === 'Mensaje de prueba automática.' && /Recibimos tu mensaje/.test(t) && formGone && focus, detail: `${l.length} lead(s): ${JSON.stringify(l[0])}; "${t.replace(/\s+/g, ' ').slice(0, 80)}"` };
+        });
+        await check('success state keeps the WhatsApp alternative; every internal link answers 200', async () => {
+          const r = await internalLinksOk(page);
+          return { ok: r.ok && (await page.locator('#contacto a.vl-btn--whatsapp').count()) >= 1, detail: r.detail };
+        });
+        await page.close();
+        await check('/contacto/ answers 200 with the same page (one h1) and opens at the contact section', async () => {
+          const p = await open(ctx, `${WP}/contacto/`);
+          const got = await p.evaluate(() => ({ h1: document.querySelectorAll('h1').length, form: !!document.querySelector('#contacto form'), faq: document.querySelectorAll('.vl-faq details').length, top: Math.round(document.getElementById('contacto').getBoundingClientRect().top), vh: window.innerHeight }));
+          const r = await fetch(`${WP}/contacto/`);
+          await p.close();
+          return { ok: r.status === 200 && got.h1 === 1 && got.form && got.faq === 7 && got.top >= -2 && got.top < got.vh / 2, detail: JSON.stringify(got) };
+        });
+        // ---- Every state at 1440 / 834 / 390: accordion all open, search with no results, form errors, success -------------
+        for (const width of WIDTHS) {
+          await check(`${width}: accordion all open, empty search, form errors and the success state fit the screen (no overflow) and are axe clean`, async () => {
+            const m = await ctx.browser().newContext({ ...CONTEXT, viewport: { width, height: 900 } });
+            try {
+              clearRateLimits();
+              const errors = [];
+              const p = await open(m, `${WP}/preguntas-frecuentes/`, errors);
+              const widths = [];
+              const viol = [];
+              const snap = async () => { widths.push(await p.evaluate(() => document.documentElement.scrollWidth)); viol.push(...(await axe(p))); };
+              await p.$$eval('.vl-faq details', (els) => els.forEach((e) => { e.open = true; }));
+              await snap();
+              await p.fill('#fq', 'zzzz');
+              await snap();
+              await p.fill('#fq', '');
+              await p.locator('#contacto form button[type="submit"]').click();
+              await snap();
+              await p.fill('#cn', MARK);
+              await p.fill('#ce', 'prueba@example.com');
+              await p.locator('#contacto form button[type="submit"]').click();
+              await p.locator('#contacto .vl-confirm').waitFor();
+              await snap();
+              await p.close();
+              return { ok: widths.every((w) => w <= width) && viol.length === 0 && errors.length === 0, detail: `${widths}; axe ${[...new Set(viol)].join(' | ') || 0}; errors ${errors.join(' | ') || 0}` };
+            } finally { await m.close(); cleanup(); }
+          });
+        }
+      } finally {
+        cleanup();
+        clearRateLimits();
+        await check('cleanup: no test leads left', async () => ({ ok: leads().length === 0, detail: `${leads().length} left` }));
+      }
+    },
+  },
 };
 
 // ---- Runner (helpers for shop pages first)

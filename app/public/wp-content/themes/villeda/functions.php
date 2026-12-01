@@ -97,6 +97,7 @@ function villeda_enqueue_block_styles() {
 		'villeda/regalos' => array( 'hero-pagina', 'regalos-presupuesto', 'regalos-persona', 'carrusel-productos', 'tarjeta-producto', 'sellos-confianza' ),
 		'villeda/historia' => array( 'hero-pagina', 'linea-de-tiempo', 'mision-vision-valores', 'equipo', 'cita-editorial', 'banner-cta-visita' ),
 		'villeda/servicios' => array( 'hero-pagina', 'servicios', 'recorrido-pasos', 'banner-cta-visita' ),
+		'villeda/faq' => array( 'hero-pagina', 'buscador', 'acordeon-faq', 'contacto', 'agendar-cita' ),
 		'villeda/portal' => array( 'portal-asesores', 'estados' ),
 		'villeda/mi-cuenta' => array( 'hero-pagina', 'mi-cuenta', 'carrito', 'tarjeta-producto', 'checkout', 'estados', 'tarjetas-tiendas' ),
 	);
@@ -172,6 +173,7 @@ function villeda_register_blocks() {
 	register_block_type( __DIR__ . '/blocks/regalos' );
 	register_block_type( __DIR__ . '/blocks/historia' );
 	register_block_type( __DIR__ . '/blocks/servicios' );
+	register_block_type( __DIR__ . '/blocks/faq' );
 	register_block_type( __DIR__ . '/blocks/portal' );
 }
 

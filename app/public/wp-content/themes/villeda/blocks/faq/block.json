@@ -1,0 +1,219 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "villeda/faq",
+	"title": "Preguntas frecuentes y contacto",
+	"category": "villeda",
+	"description": "Páginas /preguntas-frecuentes/ y /contacto/ (tablero FAQ): encabezado con buscador, temas y preguntas en acordeón (las políticas de HANDOFF §2; lo que está entre corchetes está por confirmar con Villeda) y la sección de contacto, cuyo formulario envía un lead a villeda-core (POST /villeda/v1/leads) y llega a la bandeja de leads del portal.",
+	"textdomain": "villeda",
+	"supports": {
+		"html": false,
+		"inserter": false,
+		"multiple": false
+	},
+	"attributes": {
+		"title": {
+			"type": "string",
+			"default": "¿En qué podemos <em>ayudarte?</em>",
+			"vlLabel": "Título (se permite <em>)"
+		},
+		"searchLabel": {
+			"type": "string",
+			"default": "Buscar en preguntas frecuentes",
+			"vlLabel": "Buscador: etiqueta accesible"
+		},
+		"searchPlaceholder": {
+			"type": "string",
+			"default": "Busca: envíos, cambios, garantía…",
+			"vlLabel": "Buscador: texto de ayuda"
+		},
+		"searchEmpty": {
+			"type": "string",
+			"default": "No encontramos preguntas con esa búsqueda. Escríbenos y te ayudamos.",
+			"vlLabel": "Buscador: mensaje sin resultados"
+		},
+		"topicsLabel": {
+			"type": "string",
+			"default": "Temas",
+			"vlLabel": "Temas: etiqueta accesible"
+		},
+		"groups": {
+			"type": "array",
+			"vlItemLabel": "Tema",
+			"vlFields": {
+				"id": {
+					"type": "string",
+					"vlLabel": "Identificador del ancla (sin espacios)"
+				},
+				"title": {
+					"type": "string",
+					"vlLabel": "Título del tema"
+				},
+				"items": {
+					"type": "array",
+					"vlItemLabel": "Pregunta",
+					"vlFields": {
+						"question": {
+							"type": "string",
+							"vlLabel": "Pregunta"
+						},
+						"answer": {
+							"type": "string",
+							"vlLabel": "Respuesta (un párrafo por renglón; los renglones que empiezan con «- » son una lista; se permite <b>)",
+							"vlField": "textarea"
+						}
+					},
+					"default": []
+				}
+			},
+			"default": [
+				{
+					"id": "envios",
+					"title": "Envíos",
+					"items": [
+						{
+							"question": "¿Hacen envíos? ¿Cuánto cuestan?",
+							"answer": "Sí. En Ciudad de Guatemala el envío es gratis y llega en 24 a 48 horas.\nA los departamentos enviamos por Cargo Expreso o Guatex, normalmente en 48 a 72 horas. El costo es el que cobra la transportista, por lo general entre Q40 y Q60."
+						},
+						{
+							"question": "¿Puedo recoger en tienda?",
+							"answer": "Sí, elige “Recoger en tienda” al pagar y te avisamos por WhatsApp cuando tu pedido esté listo. [Confirmar con Villeda]"
+						}
+					]
+				},
+				{
+					"id": "cambios",
+					"title": "Cambios y devoluciones",
+					"items": [
+						{
+							"question": "¿Puedo cambiar un producto?",
+							"answer": "Sí, dentro de los 30 días posteriores a la compra, presentando tu factura o ticket de regalo en cualquier tienda Villeda.\n- La pieza debe estar sin uso y en perfectas condiciones.\n- La mercadería en liquidación no tiene cambio.\n- Las devoluciones se hacen con nota de crédito."
+						}
+					]
+				},
+				{
+					"id": "pagos",
+					"title": "Formas de pago",
+					"items": [
+						{
+							"question": "¿Qué formas de pago aceptan?",
+							"answer": "Pago con Visa link, transferencia bancaria y depósito en efectivo. [Confirmar pago con tarjeta en línea y cuotas]"
+						}
+					]
+				},
+				{
+					"id": "servicio",
+					"title": "Servicio y garantía",
+					"items": [
+						{
+							"question": "¿Dónde le dan servicio a mi reloj?",
+							"answer": "En cualquiera de nuestras tiendas Joyerías Villeda."
+						},
+						{
+							"question": "¿Qué garantía tienen los relojes?",
+							"answer": "[Garantía por marca a confirmar con Villeda.]"
+						}
+					]
+				},
+				{
+					"id": "cuidado",
+					"title": "Cuidado de joyas",
+					"items": [
+						{
+							"question": "¿Cómo cuido mis joyas?",
+							"answer": "Te recomendamos una limpieza profesional al menos una vez al año.\n- <b>Plata 925:</b> límpiala con un limpiador para plata y un paño suave; evita el cloro.\n- <b>Oro:</b> usa un limpiador no abrasivo y evita el cloro de uso doméstico, que puede decolorarlo.\n- <b>Piedras:</b> protégelas de golpes, no las guardes juntas y aléjalas de perfumes, cosméticos y químicos."
+						}
+					]
+				}
+			]
+		},
+		"contactEyebrow": {
+			"type": "string",
+			"default": "Contacto",
+			"vlLabel": "Contacto: sobretítulo"
+		},
+		"contactTitle": {
+			"type": "string",
+			"default": "Escríbenos",
+			"vlLabel": "Contacto: título"
+		},
+		"contactLead": {
+			"type": "string",
+			"default": "Te respondemos en horario de tienda.",
+			"vlLabel": "Contacto: texto de apoyo"
+		},
+		"reasons": {
+			"type": "string",
+			"default": "Información de un producto\nPedido en línea\nServicio o garantía\nBoda y compromiso\nOtro",
+			"vlLabel": "Motivos (uno por renglón)",
+			"vlField": "textarea"
+		},
+		"submitLabel": {
+			"type": "string",
+			"default": "Enviar mensaje",
+			"vlLabel": "Formulario: botón de envío, texto"
+		},
+		"waLabel": {
+			"type": "string",
+			"default": "Escribir por WhatsApp",
+			"vlLabel": "Formulario: botón de WhatsApp, texto"
+		},
+		"waMessage": {
+			"type": "string",
+			"default": "Hola, vengo del sitio web de Villeda y tengo una consulta.",
+			"vlLabel": "Formulario: mensaje de WhatsApp"
+		},
+		"confirmTitle": {
+			"type": "string",
+			"default": "Recibimos tu mensaje",
+			"vlLabel": "Confirmación: título"
+		},
+		"confirmText": {
+			"type": "string",
+			"default": "Gracias por escribirnos. Te respondemos en horario de tienda, de lunes a domingo de 10:00 a 20:00, por el medio de contacto que nos dejaste.",
+			"vlLabel": "Confirmación: texto"
+		},
+		"cardEyebrow": {
+			"type": "string",
+			"default": "Joyerías Villeda",
+			"vlLabel": "Datos de contacto: sobretítulo"
+		},
+		"waCardMessage": {
+			"type": "string",
+			"default": "Hola, vengo del sitio web de Villeda.",
+			"vlLabel": "Datos de contacto: mensaje de WhatsApp"
+		},
+		"waNumberLabel": {
+			"type": "string",
+			"default": "(+502) 5344-4405",
+			"vlLabel": "Datos de contacto: WhatsApp, número"
+		},
+		"phone": {
+			"type": "string",
+			"default": "(+502) 6671-9200",
+			"vlLabel": "Datos de contacto: teléfono"
+		},
+		"phoneHref": {
+			"type": "string",
+			"default": "tel:+50266719200",
+			"vlLabel": "Datos de contacto: teléfono, enlace tel:"
+		},
+		"email": {
+			"type": "string",
+			"default": "info@joyeriasvilleda.com",
+			"vlLabel": "Datos de contacto: correo"
+		},
+		"hours": {
+			"type": "string",
+			"default": "Lunes a domingo, 10:00 – 20:00",
+			"vlLabel": "Datos de contacto: horario"
+		},
+		"storesLabel": {
+			"type": "string",
+			"default": "Ver las 7 tiendas",
+			"vlLabel": "Datos de contacto: botón de tiendas, texto"
+		}
+	},
+	"render": "file:./render.php",
+	"viewScript": "file:./view.js"
+}

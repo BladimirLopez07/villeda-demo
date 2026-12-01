@@ -8,6 +8,8 @@
  * - "Regalos" at /regalos/ (Regalos board, template page-regalos, block villeda/regalos).
  * - "Nuestra historia" at /nuestra-historia/ (Historia board, template page-nuestra-historia, block villeda/historia).
  * - "Servicios" at /servicios/ (Servicios board, template page-servicios, block villeda/servicios).
+ * - "Preguntas frecuentes y contacto" at /preguntas-frecuentes/ (FAQ board, template page-preguntas-frecuentes, block villeda/faq) and
+ *   "Contacto" at /contacto/ (the same template and block; the page opens at the contact section).
  * - "Joyería" at /joyeria/ (Joyería board, template page-joyeria, block villeda/joyeria) and its child pages /joyeria/oro/,
  *   /joyeria/plata/ and /joyeria/diamantes/ (the same template; the block opens with that material selected).
  *
@@ -20,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$pages = array( array( 'Agendar visita', 'agendar-cita' ), array( 'Tiendas', 'tiendas' ), array( 'Joyería', 'joyeria' ), array( 'Boda y compromiso', 'boda-y-compromiso' ), array( 'Regalos', 'regalos' ), array( 'Nuestra historia', 'nuestra-historia' ), array( 'Servicios', 'servicios' ), array( 'Portal de asesores', 'portal' ) );
+$pages = array( array( 'Agendar visita', 'agendar-cita' ), array( 'Tiendas', 'tiendas' ), array( 'Joyería', 'joyeria' ), array( 'Boda y compromiso', 'boda-y-compromiso' ), array( 'Regalos', 'regalos' ), array( 'Nuestra historia', 'nuestra-historia' ), array( 'Servicios', 'servicios' ), array( 'Preguntas frecuentes y contacto', 'preguntas-frecuentes' ), array( 'Portal de asesores', 'portal' ) );
 foreach ( $pages as $page ) {
 	$existing = get_page_by_path( $page[1], OBJECT, 'page' );
 	if ( $existing ) {
@@ -31,6 +33,15 @@ foreach ( $pages as $page ) {
 	}
 	WP_CLI::log( $page[1] . '=' . $id );
 }
+
+// /contacto/: its own page from the same block as /preguntas-frecuentes/ (a slug has no template of its own, so it is set).
+$existing = get_page_by_path( 'contacto', OBJECT, 'page' );
+$id       = $existing ? $existing->ID : wp_insert_post( array( 'post_type' => 'page', 'post_title' => 'Contacto', 'post_name' => 'contacto', 'post_status' => 'publish', 'post_content' => '' ) );
+if ( $existing ) {
+	wp_update_post( array( 'ID' => $id, 'post_title' => 'Contacto', 'post_status' => 'publish' ) );
+}
+update_post_meta( $id, '_wp_page_template', 'page-preguntas-frecuentes' );
+WP_CLI::log( 'contacto=' . $id );
 
 // Children of /joyeria/: they use the parent's template (a child's slug has no template of its own).
 $parent = get_page_by_path( 'joyeria', OBJECT, 'page' );
