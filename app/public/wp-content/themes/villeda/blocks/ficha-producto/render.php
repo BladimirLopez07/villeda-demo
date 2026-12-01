@@ -69,6 +69,8 @@ $villeda_main_alt = $villeda_img_ids ? (string) get_post_meta( $villeda_img_ids[
 // A showcase piece (HANDOFF §2: jewelry and wedding, no price, not sold online): no price, stock chip or cart button.
 $villeda_showcase = ! $villeda_product->is_purchasable() || '' === (string) $villeda_product->get_price();
 $villeda_is_watch = has_term( 'relojes', 'product_cat', $villeda_id );
+// Out of stock (Estados board, section 04): the photo greyed, no cart button, and the "Avísame cuando llegue" form instead.
+$villeda_soldout = ! $villeda_showcase && ! $villeda_product->is_in_stock();
 // Stock chip from WooCommerce; the merchandising badge from `_villeda_badge`.
 if ( ! $villeda_product->is_in_stock() ) {
 	$villeda_stock = array( 'vl-badge vl-badge--soldout stock out-of-stock', 'Agotado' );
@@ -123,6 +125,19 @@ $villeda_trust_icons = array(
 	'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M3 8h11v8H3zM14 11h4l3 3v2h-7z"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="17" cy="17.5" r="1.6"/></svg>',
 	'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg>',
 );
+// "Avísame" form (view.js): POST /villeda/v1/leads, topic notify_me with this product.
+$villeda_notify  = array(
+	'api'     => untrailingslashit( rest_url( 'villeda/v1' ) ),
+	'nonce'   => wp_create_nonce( 'wp_rest' ),
+	'product' => $villeda_id,
+	'name'    => $villeda_product->get_name(),
+	'sku'     => $villeda_sku,
+	'source'  => get_permalink( $villeda_id ),
+	'done'    => array(
+		'title' => $villeda_a['notifyDoneTitle'],
+		'text'  => $villeda_a['notifyDoneText'],
+	),
+);
 $villeda_wrapper = get_block_wrapper_attributes( array( 'class' => 'vl-product-page' ) );
 ?>
 <div <?php echo $villeda_wrapper; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by get_block_wrapper_attributes(). ?>>
@@ -138,7 +153,7 @@ $villeda_wrapper = get_block_wrapper_attributes( array( 'class' => 'vl-product-p
 <?php endforeach; ?>
           </div>
           <div>
-            <div class="vl-gallery__main"><?php if ( $villeda_img_ids ) : ?><img src="<?php echo esc_url( (string) wp_get_attachment_image_url( $villeda_img_ids[0], 'full' ) ); ?>" alt="<?php echo esc_attr( $villeda_main_alt ); ?>" class="" width="800" height="800"><?php endif; ?><span class="vl-gallery__hint"><?php echo $villeda_svg['zoom']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG. ?> Pasa el cursor para ampliar</span></div>
+            <div class="vl-gallery__main"<?php echo $villeda_soldout ? ' style="filter: grayscale(.6); opacity: .65"' : ''; ?>><?php if ( $villeda_img_ids ) : ?><img src="<?php echo esc_url( (string) wp_get_attachment_image_url( $villeda_img_ids[0], 'full' ) ); ?>" alt="<?php echo esc_attr( $villeda_main_alt ); ?>" class="" width="800" height="800"><?php endif; ?><span class="vl-gallery__hint"><?php echo $villeda_svg['zoom']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG. ?> Pasa el cursor para ampliar</span></div>
             <div class="vl-gallery__dots" aria-hidden="true"><?php foreach ( $villeda_views as $villeda_i => $villeda_v ) : ?><span<?php echo 0 === $villeda_i ? ' class="is-active"' : ''; ?>></span><?php endforeach; ?></div>
           </div>
         </div>
@@ -160,6 +175,10 @@ $villeda_wrapper = get_block_wrapper_attributes( array( 'class' => 'vl-product-p
 <?php if ( ! $villeda_showcase || $villeda_badge ) : ?>
         <div class="vl-row"><?php if ( ! $villeda_showcase ) : ?><span class="<?php echo esc_attr( $villeda_stock[0] ); ?>"><?php echo esc_html( $villeda_stock[1] ); ?></span><?php endif; ?><?php if ( $villeda_badge ) : ?><span class="<?php echo esc_attr( $villeda_badge[0] ); ?>"><?php echo esc_html( $villeda_badge[1] ); ?></span><?php endif; ?></div>
 <?php endif; ?>
+<?php if ( $villeda_soldout ) : ?>
+        <form class="vl-notify" action="#" novalidate data-vl-config="<?php echo esc_attr( wp_json_encode( $villeda_notify ) ); ?>"><h3 class="vl-h3"><?php echo esc_html( $villeda_a['notifyTitle'] ); ?></h3><p class="vl-meta"><?php echo esc_html( $villeda_a['notifyText'] ); ?></p><div class="vl-field"><label class="vl-label" for="nt"><?php echo esc_html( $villeda_a['notifyLabel'] ); ?></label><input id="nt" name="contact" class="vl-input" autocomplete="email" placeholder="<?php echo esc_attr( $villeda_a['notifyPlaceholder'] ); ?>" required aria-required="true"></div><div class="vl-sr" aria-hidden="true"><label>No llenes este campo<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div><p class="vl-form-alert" role="alert" data-vl-alert hidden></p><button class="vl-btn" type="submit"><?php echo esc_html( $villeda_a['notifyButton'] ); ?></button></form>
+        <a class="vl-link" href="<?php echo esc_url( $villeda_bslug ? villeda_catalog_url( array( 'marca' => array( $villeda_bslug ) ) ) : $villeda_shop ); ?>"><?php echo esc_html( $villeda_a['similarLabel'] ); ?></a>
+<?php else : ?>
         <form class="cart vl-pdp__ctas" action="<?php echo esc_url( get_permalink( $villeda_id ) ); ?>" method="post" enctype="multipart/form-data">
 <?php if ( ! $villeda_showcase ) : ?>
           <input type="hidden" name="quantity" value="1">
@@ -168,6 +187,7 @@ $villeda_wrapper = get_block_wrapper_attributes( array( 'class' => 'vl-product-p
           <a class="vl-btn vl-btn--secondary" href="<?php echo esc_url( add_query_arg( 'producto', rawurlencode( $villeda_sku ), home_url( $villeda_a['bookUrl'] ) ) ); ?>"><?php echo $villeda_svg['cal']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG. ?><?php echo esc_html( $villeda_a['bookLabel'] ); ?></a>
           <a class="vl-btn vl-btn--whatsapp" href="<?php echo esc_url( $villeda_wa ); ?>"><?php echo $villeda_svg['wa']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG. ?><?php echo esc_html( $villeda_a['waLabel'] ); ?></a>
         </form>
+<?php endif; ?>
         <details class="vl-availability vl-pdp__details"><summary><span style="display: flex; gap: .75rem; align-items: center"><?php echo $villeda_svg['info']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG. ?> <?php echo esc_html( $villeda_is_watch ? $villeda_a['detailsTitle'] : 'Detalles de la pieza' ); ?></span></summary><ul>
           <li><span>Marca</span><span><?php echo esc_html( $villeda_brand ); ?></span></li>
           <li><span>Referencia</span><span><?php echo esc_html( $villeda_sku ); ?></span></li>

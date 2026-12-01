@@ -2338,6 +2338,141 @@ export const PAGES = {
         await b.close();
         return { ok: none.items === 0 && none.empty && failed.items === 0 && failed.cards === 0 && failed.empty && failed.busy !== 'true', detail: JSON.stringify({ none, failed }) };
       });
+      // ---- Out of stock + "Avísame cuando llegue" (board section 04) ------------------------------------------------------------------
+      // A temporary hidden-from-catalog watch that is out of stock; deleted by ID at the end, with the leads made for it.
+      const API = `${WP}/wp-json/villeda/v1`;
+      const clearRateLimits = () => wpCli(['eval', `global $wpdb; $wpdb->query("DELETE FROM {$wpdb->options} WHERE option_name LIKE '%vl_rl_%'");`]);
+      const PID = Number(wpCli(['eval', `$p = new WC_Product_Simple(); $p->set_name('Prueba Agotado Autom'); $p->set_sku('VL-TEST-AGOTADO'); $p->set_status('publish'); $p->set_regular_price('32817'); $p->set_manage_stock(false); $p->set_stock_status('outofstock'); $p->set_catalog_visibility('hidden'); $p->set_category_ids(array((int) get_term_by('slug', 'relojes', 'product_cat')->term_id)); $p->save(); wp_set_object_terms($p->get_id(), 'versace', 'pa_marca'); echo $p->get_id();`]));
+      const notifyLeads = () => JSON.parse(wpCli(['eval', `$o = array(); foreach (get_posts(array('post_type' => 'vl_lead', 'post_status' => 'any', 'numberposts' => -1, 'meta_key' => 'vl_product_id', 'meta_value' => ${PID})) as $p) { $o[] = array('id' => $p->ID, 'topic' => get_post_meta($p->ID, 'vl_topic', true), 'name' => get_post_meta($p->ID, 'vl_client_name', true), 'wa' => get_post_meta($p->ID, 'vl_client_whatsapp', true), 'email' => get_post_meta($p->ID, 'vl_client_email', true), 'src' => get_post_meta($p->ID, 'vl_source_page', true), 'status' => get_post_meta($p->ID, 'vl_status', true), 'answers' => json_decode(get_post_meta($p->ID, 'vl_answers', true), true)); } echo wp_json_encode($o);`]));
+      const cleanupNotify = () => { wpCli(['eval', `foreach (get_posts(array('post_type' => 'vl_lead', 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids', 'meta_key' => 'vl_product_id', 'meta_value' => ${PID})) as $i) { wp_delete_post($i, true); }`]); };
+      const pdp = `${WP}/?p=${PID}`;
+      try {
+        clearRateLimits(); cleanupNotify();
+        let page = await open(ctx, pdp);
+        const form = page.locator('form.vl-notify');
+        const sendBtn = form.getByRole('button', { name: 'Avisarme' });
+        await check('out of stock: the product page shows the board\'s state (h1, "Agotado" chip, price, greyed photo, no cart button) and the "Avísame cuando llegue" form with the board\'s copy', async () => {
+          const got = await page.evaluate(() => ({ h1: [...document.querySelectorAll('h1')].map((h) => h.textContent.trim()), chip: document.querySelector('.vl-pdp__info .vl-badge--soldout')?.textContent.trim(), price: document.querySelector('.vl-pdp__price')?.textContent.replace(/\s+/g, ' ').trim(), cart: document.querySelectorAll('.single_add_to_cart_button').length, photo: document.querySelector('.vl-gallery__main').getAttribute('style').replace(/\s/g, ''), h3: document.querySelector('form.vl-notify h3')?.textContent.trim(), meta: document.querySelector('form.vl-notify .vl-meta')?.textContent.trim(), label: document.querySelector('form.vl-notify label.vl-label')?.textContent.trim(), ph: document.getElementById('nt')?.placeholder, btn: document.querySelector('form.vl-notify button[type="submit"]')?.textContent.trim(), similar: [...document.querySelectorAll('.vl-pdp__info a.vl-link')].map((a) => a.textContent.trim() + '>' + a.href), forms: document.querySelectorAll('form.vl-notify').length, hp: !!document.querySelector('form.vl-notify input[name="website"]') }));
+          const meta = src.match(/<form class="vl-notify" action="#"><h3 class="vl-h3">([^<]+)<\/h3><p class="vl-meta">([^<]+)<\/p>/);
+          return { ok: got.h1.join() === 'Prueba Agotado Autom' && got.chip === 'Agotado' && got.price === 'Q 32,817.00' && got.cart === 0 && got.photo === 'filter:grayscale(.6);opacity:.65' && got.h3 === meta[1] && got.meta === meta[2] && got.label === 'Correo o WhatsApp' && got.ph === 'tu@correo.com o 5555-5555' && got.btn === 'Avisarme' && got.similar.join() === `Ver relojes similares>${WP}/relojes/?marca=versace` && got.forms === 1 && got.hp, detail: JSON.stringify(got) };
+        });
+        await check('in stock: a watch that is available has no notify form and keeps its cart button', async () => {
+          const p2 = await open(ctx, `${WP}/producto/clasico-de-vestir/`);
+          const got = await p2.evaluate(() => ({ forms: document.querySelectorAll('form.vl-notify').length, cart: document.querySelectorAll('.single_add_to_cart_button:not([disabled])').length, soldout: document.querySelectorAll('.vl-badge--soldout').length }));
+          await p2.close();
+          return { ok: got.forms === 0 && got.cart === 1 && got.soldout === 0, detail: JSON.stringify(got) };
+        });
+        const sent = [];
+        await page.route('**/wp-json/villeda/v1/leads', async (route) => { sent.push(route.request().postDataJSON()); await route.continue(); });
+        const errOf = () => page.evaluate(() => ({ err: document.querySelector('form.vl-notify .vl-field.is-error .vl-help')?.textContent.trim() ?? null, invalid: document.getElementById('nt').getAttribute('aria-invalid'), described: document.getElementById('nt').getAttribute('aria-describedby'), focus: document.activeElement.id }));
+        await check('errors (Spanish, on the field, focus on it, nothing sent): empty, a bad email, a short phone, text that is neither', async () => {
+          const out = [];
+          let ok = true;
+          for (const [v, want] of [['', 'Escribe tu correo o WhatsApp para avisarte.'], ['mal@', 'Escribe un correo válido.'], ['123', 'Escribe un número de WhatsApp válido (8 dígitos o con código de país).'], ['hola quiero', 'Escribe un número de WhatsApp válido (8 dígitos o con código de país).']]) {
+            await page.fill('#nt', v);
+            await sendBtn.click();
+            const e = await errOf();
+            ok = ok && e.err === want && e.invalid === 'true' && !!e.described && e.focus === 'nt';
+            out.push(`${JSON.stringify(v)}:${e.err}`);
+          }
+          return { ok: ok && sent.length === 0, detail: out.join(' | ') + `; sent ${sent.length}` };
+        });
+        await page.unroute('**/wp-json/villeda/v1/leads');
+        await check('server errors are shown in Spanish: field error (400), rate limit (429), expired session (403), no connection; what was typed stays and the button works again', async () => {
+          const cases = [
+            [400, { code: 'villeda_invalid', message: 'Revisa los datos marcados.', data: { status: 400, fields: { email: 'Escribe un correo válido.' } } }, /correo válido/],
+            [400, { code: 'villeda_invalid', message: 'Revisa los datos marcados.', data: { status: 400, fields: { product_id: 'Ese producto no existe.' } } }, /Ese producto no existe/],
+            [429, { code: 'villeda_rate_limited', message: 'Hiciste demasiados intentos. Espera unos minutos e inténtalo de nuevo.', data: { status: 429 } }, /demasiados intentos/],
+            [403, { code: 'villeda_bad_nonce', message: 'Tu sesión del formulario venció. Recarga la página e inténtalo de nuevo.', data: { status: 403 } }, /sesión del formulario venció/],
+          ];
+          const out = [];
+          let ok = true;
+          await page.fill('#nt', 'prueba@example.com');
+          for (const [status, body, re] of cases) {
+            await page.route('**/wp-json/villeda/v1/leads', (route) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) }));
+            await sendBtn.click();
+            await page.locator('form.vl-notify .vl-field.is-error .vl-help, form.vl-notify [role="alert"]:not([hidden])').first().waitFor();
+            const t = await form.innerText();
+            ok = ok && re.test(t) && (await sendBtn.isEnabled()) && (await page.inputValue('#nt')) === 'prueba@example.com';
+            out.push(`${status}:${re.test(t)}`);
+            await page.unroute('**/wp-json/villeda/v1/leads');
+          }
+          await page.route('**/wp-json/villeda/v1/leads', (route) => route.abort());
+          await sendBtn.click();
+          await page.locator('form.vl-notify [role="alert"]:not([hidden])').waitFor();
+          const net = /No pudimos conectar/.test(await form.innerText());
+          await page.unroute('**/wp-json/villeda/v1/leads');
+          return { ok: ok && net, detail: `${out.join(' ')} network:${net}` };
+        });
+        await check('sending: the button is disabled while the request is in flight (one request per click)', async () => {
+          let n = 0;
+          await page.route('**/wp-json/villeda/v1/leads', async (route) => { n++; await new Promise((r) => setTimeout(r, 600)); await route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ code: 'villeda_create_failed', message: 'No pudimos guardar tu mensaje. Inténtalo de nuevo.', data: { status: 500 } }) }); });
+          await sendBtn.click();
+          const disabled = await sendBtn.isDisabled();
+          await sendBtn.click({ force: true, timeout: 500 }).catch(() => null);
+          await page.locator('form.vl-notify [role="alert"]:not([hidden])').waitFor();
+          await page.unroute('**/wp-json/villeda/v1/leads');
+          return { ok: disabled && n === 1 && (await sendBtn.isEnabled()), detail: `disabled ${disabled}, requests ${n}` };
+        });
+        await check('API protections hold: no nonce = 403, honeypot = 400, a missing or unpublished product = 400, no lead created by any of them', async () => {
+          const nonce = await page.evaluate(() => JSON.parse(document.querySelector('form.vl-notify').getAttribute('data-vl-config')).nonce);
+          const post = (body, withNonce = true) => fetch(`${API}/leads`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(withNonce ? { 'X-WP-Nonce': nonce } : {}) }, body: JSON.stringify(body) });
+          const r1 = await post({ topic: 'notify_me', email: 'a@example.com', product_id: PID }, false);
+          const r2 = await post({ topic: 'notify_me', email: 'a@example.com', product_id: PID, website: 'http://spam.example' });
+          const r3 = await post({ topic: 'notify_me', email: 'a@example.com' });
+          const r4 = await post({ topic: 'notify_me', email: 'a@example.com', product_id: 999999999 });
+          return { ok: r1.status === 403 && r2.status === 400 && r3.status === 400 && r4.status === 400 && notifyLeads().length === 0, detail: `${r1.status} ${r2.status} ${r3.status} ${r4.status}, leads ${notifyLeads().length}` };
+        });
+        await check('success (email): a real post creates the lead (topic notify_me, this product, email, no name, the page) and the form is replaced by the confirmation, which takes focus', async () => {
+          clearRateLimits();
+          await page.fill('#nt', 'Prueba.Avisar@example.com');
+          await sendBtn.click();
+          await page.locator('.vl-notify[role="status"]').waitFor();
+          const t = await page.locator('.vl-notify[role="status"]').innerText();
+          const focus = await page.evaluate(() => document.activeElement?.closest('[role="status"]') !== null);
+          const l = notifyLeads();
+          return { ok: l.length === 1 && l[0].topic === 'notify_me' && l[0].name === '' && l[0].email === 'Prueba.Avisar@example.com' && l[0].wa === '' && l[0].status === 'new' && new RegExp(`[?&]p=${PID}|prueba-agotado`).test(l[0].src) && l[0].answers.sku === 'VL-TEST-AGOTADO' && /Listo/.test(t) && (await page.locator('form.vl-notify').count()) === 0 && focus, detail: `${l.length} lead(s): ${JSON.stringify(l[0])}; "${t.replace(/\s+/g, ' ')}"` };
+        });
+        await page.close();
+        await check('success (WhatsApp): "5555-1234" is stored as the WhatsApp 50255551234 (no email, no name)', async () => {
+          clearRateLimits();
+          const p3 = await open(ctx, pdp);
+          await p3.fill('#nt', '5555-1234');
+          await p3.getByRole('button', { name: 'Avisarme' }).click();
+          await p3.locator('.vl-notify[role="status"]').waitFor();
+          await p3.close();
+          const l = notifyLeads().filter((x) => x.wa);
+          return { ok: l.length === 1 && l[0].wa === '50255551234' && l[0].email === '' && l[0].name === '', detail: JSON.stringify(l[0]) };
+        });
+        for (const width of WIDTHS) {
+          await check(`${width}: out of stock, the notify errors and the confirmation fit the screen (no overflow), axe clean, no console errors`, async () => {
+            const m = await ctx.browser().newContext({ ...CONTEXT, viewport: { width, height: 900 } });
+            try {
+              clearRateLimits();
+              const errs = [];
+              const p = await open(m, pdp, errs);
+              const widths = [];
+              const viol = [];
+              const snap = async () => { widths.push(await p.evaluate(() => document.documentElement.scrollWidth)); viol.push(...(await axe(p))); };
+              await snap();
+              await p.getByRole('button', { name: 'Avisarme' }).click();
+              await p.locator('.vl-field.is-error').waitFor();
+              await snap();
+              await p.fill('#nt', 'prueba@example.com');
+              await p.getByRole('button', { name: 'Avisarme' }).click();
+              await p.locator('.vl-notify[role="status"]').waitFor();
+              await snap();
+              await p.close();
+              return { ok: widths.every((w) => w <= width) && viol.length === 0 && errs.length === 0, detail: `${widths}; axe ${[...new Set(viol)].join(' | ') || 0}; errors ${errs.join(' | ') || 0}` };
+            } finally { await m.close(); cleanupNotify(); }
+          });
+        }
+      } finally {
+        cleanupNotify();
+        clearRateLimits();
+        wpCli(['post', 'delete', String(PID), '--force']);
+        await check('cleanup: the out-of-stock test watch and its leads are gone', async () => ({ ok: notifyLeads().length === 0 && wpCli(['eval', `echo get_post_status(${PID}) ? 'left' : 'gone';`]) === 'gone', detail: 'checked' }));
+      }
       // ---- Every state at 1440 / 834 / 390 ---------------------------------------------------------------------------------
       for (const width of WIDTHS) {
         await check(`${width}: the empty search (plain and with markup in the query) fits the screen (no overflow), axe clean, no console errors`, async () => {

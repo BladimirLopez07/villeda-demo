@@ -87,7 +87,7 @@ function villeda_enqueue_block_styles() {
 		'villeda/newsletter' => array( 'newsletter' ),
 		'villeda/dock-movil' => array( 'dock-movil', 'chatbot' ),
 		'villeda/catalogo' => array( 'hero-pagina', 'buscador', 'catalogo', 'tarjeta-producto', 'estados' ),
-		'villeda/ficha-producto' => array( 'ficha-producto', 'especificaciones', 'tarjeta-producto' ),
+		'villeda/ficha-producto' => array( 'ficha-producto', 'especificaciones', 'tarjeta-producto', 'producto-agotado' ),
 		'villeda/carrito' => array( 'carrito', 'tarjeta-producto', 'estados' ),
 		'villeda/checkout' => array( 'checkout', 'carrito', 'agendar-cita', 'tarjeta-producto', 'estados' ),
 		'villeda/agendar-cita' => array( 'hero-pagina', 'agendar-cita', 'buscador', 'tarjeta-producto', 'estados' ),
