@@ -2121,6 +2121,95 @@ export const PAGES = {
       }
     },
   },
+  // Owner corrections 2026-12-01: layout defects only visible between the tested widths (1440/834/390). Sweeps 10 widths.
+  layout: {
+    url: '/',
+    board: 'Main',
+    async behaviour(ctx, check) {
+      const SWEEP = [1920, 1600, 1440, 1366, 1280, 1180, 1024, 834, 600, 390];
+      const PAGES_TO_SCAN = ['/', '/relojes/', '/producto/clasico-de-vestir/', '/carrito/', '/tiendas/', '/agendar-cita/', '/joyeria/', '/boda-y-compromiso/', '/regalos/', '/nuestra-historia/', '/servicios/', '/preguntas-frecuentes/', '/marca/longines/', '/mi-cuenta/', '/vl-no-existe-404/'];
+      // Every visible button, badge and chip: its text on one line, not clipped, and inside its card or row.
+      const scan = () => {
+        const bad = [];
+        const sel = '.vl-btn, .vl-badge, .vl-chip, button.vl-link, a.vl-link';
+        for (const el of document.querySelectorAll(sel)) {
+          const r = el.getBoundingClientRect();
+          const cs = getComputedStyle(el);
+          if (!r.width || !r.height || cs.visibility === 'hidden' || el.closest('[hidden], [aria-hidden="true"] .vl-dock__bar, .vl-mega, dialog:not([open])')) continue;
+          if (el.closest('.vl-mega, .vl-drawer, .vl-search__panel, .vl-cart-drawer, .vl-mobile-nav')) continue;
+          const label = (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+          if (!label) continue;
+          // Lines of the label's text only (an icon sits at another height and is not a second line).
+          const rects = [];
+          const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+          for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+            if (!t.textContent.trim()) continue;
+            const range = document.createRange(); range.selectNodeContents(t);
+            rects.push(...[...range.getClientRects()].filter((x) => x.width > 1));
+          }
+          const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2;
+          // Badges and chips: one line. Buttons may wrap only if their box grows to hold the text (checked by "spills").
+          // Exception: the product card's badge on phones (2-column cards, ~170px), which grows to two lines (a11y.css).
+          const mayWrap = el.matches('.vl-btn, a.vl-link') || (window.innerWidth <= 640 && el.closest('.vl-product-card__badges'));
+          const oneLine = mayWrap || rects.every((x) => Math.abs(x.top - rects[0].top) < lh * 0.6);
+          const spills = rects.some((x) => x.top < r.top - 1 || x.bottom > r.bottom + 1 || x.left < r.left - 1 || x.right > r.right + 1);
+          const heart = el.closest('.vl-product-card')?.querySelector('.vl-product-card__wish');
+          const hits = heart ? (() => { const h = heart.getBoundingClientRect(); return r.right > h.left && r.left < h.right && r.bottom > h.top && r.top < h.bottom; })() : false;
+          const clipped = el.scrollWidth > el.clientWidth + 1 && cs.overflow !== 'visible';
+          // The outer card (not an inner part such as __body, which can itself spill out of the card).
+          let box = null;
+          for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+            if (a.matches('article, li, form') || [...a.classList].some((c) => /^vl-[a-z-]*card$/.test(c))) box = a;
+            if (a.matches('section, main')) break;
+          }
+          let outside = false;
+          if (box && box !== el) { const b = box.getBoundingClientRect(); outside = r.left < b.left - 1 || r.right > b.right + 1; }
+          // A badge must not sit on its neighbours' text (e.g. a wrapped store name).
+          let overlaps = false;
+          if (el.matches('.vl-badge, .vl-chip')) {
+            for (const sib of el.parentElement.children) {
+              if (sib === el || !sib.textContent.trim()) continue;
+              const w = document.createTreeWalker(sib, NodeFilter.SHOW_TEXT);
+              for (let t = w.nextNode(); t && !overlaps; t = w.nextNode()) {
+                const rg = document.createRange(); rg.selectNodeContents(t);
+                overlaps = [...rg.getClientRects()].some((q) => q.width > 1 && q.right > r.left + 1 && q.left < r.right - 1 && q.bottom > r.top + 1 && q.top < r.bottom - 1);
+              }
+            }
+          }
+          if (!oneLine || clipped || outside || spills || hits || overlaps) bad.push(`${label}${!oneLine ? ' [wraps]' : ''}${clipped ? ' [clipped]' : ''}${spills ? ' [text spills out of its box]' : ''}${outside ? ' [outside its card]' : ''}${hits ? ' [covers the heart]' : ''}${overlaps ? ' [sits on its neighbour\'s text]' : ''}`);
+        }
+        return bad;
+      };
+      const ctxAt = (w) => ctx.browser().newContext({ ...CONTEXT, viewport: { width: w, height: 900 } });
+      await check('Home hero: "Relojería · Oro · Diamantes · Boda" starts at the title\'s and buttons\' left edge at every width where it shows (1920 to 600)', async () => {
+        const off = [];
+        for (const w of SWEEP.filter((x) => x >= 600)) {
+          const c = await ctxAt(w);
+          try {
+            const p = await open(c, `${WP}/`);
+            const r = await p.evaluate(() => { const h = document.querySelector('[data-vl-block="hero-editorial"]'); const x = (s) => Math.round(h.querySelector(s).getBoundingClientRect().left); const span = h.querySelector('.vl-hero__meta > span'); return { h1: x('h1'), btn: x('.vl-btn'), meta: span.offsetParent && span.getBoundingClientRect().width ? x('.vl-hero__meta > span') : null }; });
+            if (r.meta !== null && Math.abs(r.meta - r.h1) > 2 || Math.abs(r.btn - r.h1) > 2) off.push(`${w}: ${JSON.stringify(r)}`);
+          } finally { await c.close(); }
+        }
+        return { ok: off.length === 0, detail: off.join(' | ') || 'aligned' };
+      });
+      await check('buttons, badges and chips on 15 pages at 10 widths: badges on one line, no text spilling or clipped, inside their card, clear of the heart ("Abierto ahora" included)', async () => {
+        const out = [];
+        for (const w of SWEEP) {
+          const c = await ctxAt(w);
+          try {
+            for (const u of PAGES_TO_SCAN) {
+              const p = await open(c, WP + u);
+              const bad = await p.evaluate(scan);
+              await p.close();
+              if (bad.length) out.push(`${w} ${u}: ${[...new Set(bad)].join('; ')}`);
+            }
+          } finally { await c.close(); }
+        }
+        return { ok: out.length === 0, detail: out.length ? `${out.length} page/width pairs\n      ${out.join('\n      ')}` : 'all clean' };
+      });
+    },
+  },
   marca: {
     url: '/marca/longines/',
     board: 'Marca',

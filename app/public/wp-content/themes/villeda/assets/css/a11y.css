@@ -270,3 +270,35 @@ button.vl-map__pin { padding: 0; border: 0; background: none; font: inherit; col
 .vl-cookie-region { position: fixed; inset: auto 0 0; z-index: 70; padding: 1rem; pointer-events: none; }
 .vl-cookie-region[hidden] { display: none; }
 .vl-cookie-region .vl-cookie { pointer-events: auto; max-width: 1100px; margin-inline: auto; }
+
+/* Owner corrections 2026-12-01 — HAND-WRITTEN (TODO: move into the design CSS, css/vl.css and css/vl-pages.css).
+   Defects between the tested widths, now swept by page.mjs `layout` (1920 → 390):
+   - Home hero: "Relojería · Oro · Diamantes · Boda" sat at the page gutter while the title and buttons are in the centred
+     wide container (1360px): above ~1440px the line was left of the title. It now starts at the container's edge.
+   - Badges have a fixed 26px height: a label that wrapped ("Abierto ahora" beside a long store name) spilled out of its
+     box. Badges now grow with their text; in the store cards they never wrap and drop below the name instead. The one exception is the product card's badge on
+     phones (2-column cards are ~170px: "Pruébalo en tienda" cannot fit one line); it grows to two lines and keeps clear of
+     the heart.
+   - Boda: the private-appointment form sat in a ~370px column at tablet width (the date field spilled out, the WhatsApp
+     button was cut); the section stacks at <=1080px, and long buttons in the form may wrap inside their box on phones.
+   - Jewelry cards on phones: "Me interesa" was wider than the card. */
+.vl-hero .vl-hero__meta { left: max(var(--wp--custom--layout--gutter), calc((100% - var(--wp--custom--layout--wide)) / 2)); right: max(var(--wp--custom--layout--gutter), calc((100% - var(--wp--custom--layout--wide)) / 2)); }
+.vl-badge { height: auto; min-height: 26px; } /* a badge that wraps grows with its text instead of spilling out */
+.vl-store-card__body .vl-badge { white-space: nowrap; }
+.vl-store-card, .vl-store-card__body { grid-template-columns: minmax(0, 1fr); } /* the card's track no longer grows to its content */
+.vl-store-card__body > div:first-child { flex-wrap: wrap; row-gap: .5rem; } /* no room: the badge drops below the name */
+.vl-store-card__body .vl-badge { flex: none; }
+.vl-form-grid .vl-input, .vl-form-grid .vl-select { min-width: 0; width: 100%; }
+@container site (max-width: 1080px) {
+  #cita > .vl-grid-2 { grid-template-columns: minmax(0, 1fr); }
+  /* Three store cards across a tablet: "Agendar en esta tienda" wraps inside its button instead of being cut. */
+  .vl-store-card__actions .vl-btn { white-space: normal; text-align: center; line-height: 1.4; padding-block: .7rem; }
+  .vl-store-card__actions .vl-link { white-space: nowrap; letter-spacing: .12em; }
+}
+@container site (max-width: 640px) {
+  .vl-product-card__badges { max-width: calc(100% - 72px); } /* the heart: 40px at 8px from the edge, plus the 12px inset */
+  .vl-product-card__badges .vl-badge { white-space: normal; height: auto; min-height: 26px; padding: .3rem .55rem; line-height: 1.35; letter-spacing: .12em; }
+  #cita .vl-booking__summary { padding: 1.5rem !important; }
+  #cita .vl-booking__summary .vl-btn { white-space: normal; text-align: center; line-height: 1.4; padding-block: .75rem; letter-spacing: .14em; }
+  .vl-jewel-card .vl-btn { padding-inline: .9rem; gap: .5rem; letter-spacing: .12em; }
+}
