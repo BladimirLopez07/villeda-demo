@@ -101,7 +101,8 @@ for k, p in P.items():
     elif r['stock_status'] != 'instock' or (r['manage'] and (r['qty'] or 0) <= low):
         errs.append(f"{p['ref']} should be in stock (not low), got {r['qty']}/{r['stock_status']}")
 # The 12 SAMPLE showcase pieces (HANDOFF §2: no online inventory): 6 jewelry in joyeria > oro/plata/diamantes, 6 wedding;
-# published but hidden from the shop, no price, not purchasable, _vl_buy_online false, an availability map.
+# published, "search only" (out of the shop and /relojes/, found by the booking search; 43d9ae7), no price, not purchasable,
+# _vl_buy_online false, an availability map.
 jewelry = [r for r in pieces if set(r['cats']) & {'oro', 'plata', 'diamantes'}]
 wedding = [r for r in pieces if 'boda-y-compromiso' in r['cats']]
 if len(pieces) != 12 or len(jewelry) != 6 or len(wedding) != 6:
@@ -114,8 +115,8 @@ for r in jewelry + wedding:
     want = 'J-' if r in jewelry else 'B-'
     if not (r['sku'] or '').startswith(want):
         errs.append(f"{n}: SKU should start with {want}")
-    if r['status'] != 'publish' or r['vis'] != 'hidden':
-        errs.append(f"{n}: should be published with catalog visibility hidden, got {r['status']}/{r['vis']}")
+    if r['status'] != 'publish' or r['vis'] != 'search':
+        errs.append(f"{n}: should be published with catalog visibility search, got {r['status']}/{r['vis']}")
     if r['price'] not in ('', None) or r['purchasable'] or r['buy']:
         errs.append(f"{n}: showcase piece must have no price, not be purchasable and have _vl_buy_online false (price {r['price']!r}, purchasable {r['purchasable']}, buy {r['buy']})")
     if not r['img']:
