@@ -16,6 +16,19 @@ add_action(
 // The theme styles the shop itself: don't print WooCommerce's general/layout/smallscreen CSS.
 add_filter( 'woocommerce_enqueue_styles', '__return_empty_array' );
 
+/**
+ * A REST nonce for a form on this page. The page must then not be page-cached: a cache (SiteGround's dynamic cache) would
+ * keep serving the nonce after it expires (12-24 h) and every form would answer 403. So it also sends no-cache headers.
+ *
+ * @return string
+ */
+function villeda_rest_nonce() {
+	if ( ! headers_sent() ) {
+		nocache_headers();
+	}
+	return wp_create_nonce( 'wp_rest' );
+}
+
 require_once __DIR__ . '/inc/product-card.php';
 require_once __DIR__ . '/inc/showcase.php';
 require_once __DIR__ . '/inc/catalog.php';

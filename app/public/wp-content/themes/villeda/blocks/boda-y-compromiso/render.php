@@ -50,7 +50,7 @@ $villeda_items = villeda_showcase_products( 'boda-y-compromiso' );
 
 $villeda_config = array(
 	'api'    => esc_url_raw( rest_url( 'villeda/v1' ) ),
-	'nonce'  => wp_create_nonce( 'wp_rest' ),
+	'nonce'  => villeda_rest_nonce(),
 	'source' => esc_url_raw( home_url( '/boda-y-compromiso/' ) ),
 	'confirm' => array(
 		'title' => $villeda_a['confirmTitle'],

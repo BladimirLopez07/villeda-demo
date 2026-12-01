@@ -135,7 +135,7 @@ $villeda_wrapper = get_block_wrapper_attributes(
 		'data-vl-block'  => 'portal-asesores',
 		'data-vl-api'    => esc_url_raw( rest_url( 'villeda/v1/' ) ),
 		'data-vl-wc-api' => esc_url_raw( rest_url( 'wc/store/v1/' ) ),
-		'data-vl-nonce'  => wp_create_nonce( 'wp_rest' ),
+		'data-vl-nonce'  => villeda_rest_nonce(),
 		'data-vl-today'  => villeda_core_format( villeda_core_now() ),
 		'data-vl-config' => wp_json_encode( $villeda_config ),
 	)

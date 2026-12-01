@@ -86,7 +86,7 @@ foreach ( array( 'source', 'medium', 'campaign', 'term', 'content' ) as $villeda
 
 $villeda_config = array(
 	'api'       => esc_url_raw( rest_url( 'villeda/v1' ) ),
-	'nonce'     => wp_create_nonce( 'wp_rest' ),
+	'nonce'     => villeda_rest_nonce(),
 	'today'     => villeda_core_format( villeda_core_now() ),
 	'stores'    => $villeda_stores,
 	'prefill'   => array(

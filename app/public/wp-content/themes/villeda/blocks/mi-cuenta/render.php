@@ -106,7 +106,7 @@ $villeda_appointments = function ( $full ) use ( $villeda_a, $villeda_book_url, 
 	$all  = count( $up ) + count( $past );
 	$show = $full ? $up : array_slice( $up, 0, 1 );
 	?>
-      <div class="vl-stack" data-vl-appts data-vl-api="<?php echo esc_url( rest_url( 'villeda/v1/' ) ); ?>" data-vl-nonce="<?php echo esc_attr( wp_create_nonce( 'wp_rest' ) ); ?>"><div class="vl-between"><h2 class="vl-h3">Mis citas</h2><?php if ( ! $full && $all > count( $show ) ) : ?><a class="vl-link" href="<?php echo esc_url( wc_get_account_endpoint_url( 'mis-citas' ) ); ?>">Ver todas</a><?php endif; ?></div>
+      <div class="vl-stack" data-vl-appts data-vl-api="<?php echo esc_url( rest_url( 'villeda/v1/' ) ); ?>" data-vl-nonce="<?php echo esc_attr( villeda_rest_nonce() ); ?>"><div class="vl-between"><h2 class="vl-h3">Mis citas</h2><?php if ( ! $full && $all > count( $show ) ) : ?><a class="vl-link" href="<?php echo esc_url( wc_get_account_endpoint_url( 'mis-citas' ) ); ?>">Ver todas</a><?php endif; ?></div>
 <?php if ( $show ) : foreach ( $show as $it ) { $villeda_appt_row( $it ); } else : ?>
         <div class="vl-state" style="padding-block: 1.5rem; justify-items: start; text-align: left"><p class="vl-meta"><?php echo esc_html( $villeda_a['apptEmpty'] ); ?></p><a class="vl-btn vl-btn--secondary vl-btn--sm" href="<?php echo esc_url( $villeda_book_url ); ?>">Agendar visita</a></div>
 <?php endif; ?>

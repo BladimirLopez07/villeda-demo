@@ -53,7 +53,7 @@ $villeda_icons  = array(
 
 $villeda_config = array(
 	'api'     => esc_url_raw( rest_url( 'villeda/v1' ) ),
-	'nonce'   => wp_create_nonce( 'wp_rest' ),
+	'nonce'   => villeda_rest_nonce(),
 	'source'  => esc_url_raw( home_url( '/preguntas-frecuentes/' ) ),
 	'confirm' => array(
 		'title' => $villeda_a['confirmTitle'],

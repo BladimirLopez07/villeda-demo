@@ -128,7 +128,7 @@ $villeda_trust_icons = array(
 // "Avísame" form (view.js): POST /villeda/v1/leads, topic notify_me with this product.
 $villeda_notify  = array(
 	'api'     => untrailingslashit( rest_url( 'villeda/v1' ) ),
-	'nonce'   => wp_create_nonce( 'wp_rest' ),
+	'nonce'   => $villeda_soldout ? villeda_rest_nonce() : '', // Only the out-of-stock form needs it (in-stock pages stay cacheable).
 	'product' => $villeda_id,
 	'name'    => $villeda_product->get_name(),
 	'sku'     => $villeda_sku,

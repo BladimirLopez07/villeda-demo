@@ -39,6 +39,20 @@ chk "HTTP GET /products/search for Servicio: 400 (got $code)" "$([ "$code" = 400
 sid=$(bin/wp post list --post_type=vl_store --name=oakland-place --field=ID)
 code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/?p=$sid")
 chk "a store has no front-end page: /?p=<store id> is 404 (got $code)" "$([ "$code" = 404 ] && echo 1 || echo 0)"
+# Pages that carry a REST nonce for a form must not be page-cached (SiteGround's cache would serve an expired nonce:
+# every form would answer 403 after 12-24 h). Anonymous visitor, like a cache would see them.
+# A sold-out product shows the "Avísame" form (nonce); an in-stock one does not and stays cacheable.
+oos=$(bin/wp eval '$p = new WC_Product_Simple(); $p->set_name("vl-core-test Agotado"); $p->set_status("publish"); $p->set_regular_price("100"); $p->set_catalog_visibility("hidden"); $p->set_stock_status("outofstock"); echo $p->save();')
+oos_path=$(bin/wp eval "echo wp_parse_url( get_permalink( $oos ), PHP_URL_PATH );")
+for u in /agendar-cita/ /boda-y-compromiso/ /preguntas-frecuentes/ /contacto/ "$oos_path"; do
+  cc=$(curl -s -D - -o /dev/null "$BASE$u" | tr -d '\r' | grep -i '^cache-control:' | head -1)
+  chk "HTTP $u (form with a nonce) is not cacheable: no-store (got '${cc}')" "$(grep -qi 'no-store' <<<"$cc" && echo 1 || echo 0)"
+done
+bin/wp post delete "$oos" --force >/dev/null
+for u in /nuestra-historia/ /producto/clasico-de-vestir/; do
+cc=$(curl -s -D - -o /dev/null "$BASE$u" | tr -d '\r' | grep -i '^cache-control:' | head -1)
+chk "HTTP $u (no form with a nonce) stays cacheable: no no-store (got '${cc}')" "$(grep -qi 'no-store' <<<"$cc" && echo 0 || echo 1)"
+done
 
 # One real booking over HTTP with a nonce: two emails in Mailpit; then delete it and the mails.
 if curl -s -o /dev/null "$MAILPIT/api/v1/info"; then
