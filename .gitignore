@@ -22,3 +22,4 @@ tests/visual/out/
 
 # Deploy connection settings (bin/deploy/siteground.env.example is the template).
 /bin/deploy/siteground.env
+/.claude/deploys.log
