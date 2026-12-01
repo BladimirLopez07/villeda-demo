@@ -1839,6 +1839,41 @@ export const PAGES = {
     },
   },
 
+  historia: {
+    url: '/nuestra-historia/',
+    board: 'Historia',
+    async behaviour(ctx, check) {
+      const src = boardSrc('Historia');
+      const board = boardWaMessages('Historia');
+      const page = await open(ctx, `${WP}/nuestra-historia/`);
+      await check('one h1 "Ochenta años midiendo los momentos que importan", <title>, breadcrumb, eyebrow and lead are the board\'s', async () => {
+        const got = await page.evaluate(() => ({ h1: [...document.querySelectorAll('h1')].map((h) => h.innerText.replace(/\s+/g, ' ').trim()), title: document.title, eyebrow: document.querySelector('.vl-page-hero .vl-eyebrow').textContent.trim(), lead: document.querySelector('.vl-page-hero .vl-lead').textContent.trim(), crumb: document.querySelector('.vl-breadcrumb [aria-current]').textContent.trim() }));
+        return { ok: got.h1.length === 1 && got.h1[0] === 'Ochenta años midiendo los momentos que importan' && /^Nuestra historia — /.test(got.title) && got.eyebrow === 'Nuestra historia' && got.crumb === 'Nuestra historia' && /^Somos una familia guatemalteca que lleva ocho décadas/.test(got.lead) && src.includes(got.lead), detail: JSON.stringify(got) };
+      });
+      await check('timeline: the 6 board milestones in order, bracketed years ([1946], [Año]) kept, a photo placeholder each', async () => {
+        const got = await page.$$eval('.vl-timeline__item', (els) => els.map((e) => [e.querySelector('.vl-timeline__year').textContent.trim(), e.querySelector('h3').textContent.trim(), !!e.querySelector('.vl-placeholder')]));
+        const want = [...src.matchAll(/<li class="vl-timeline__item"><span class="vl-timeline__year">([^<]+)<\/span>.*?<h3 class="vl-h3">([^<]+)<\/h3>/g)].map((m) => [m[1], m[2], true]);
+        return { ok: want.length === 6 && JSON.stringify(got) === JSON.stringify(want) && got[0][0] === '[1946]' && got[5][0] === '2026', detail: JSON.stringify(got.map((g) => g[0] + ' ' + g[1])) };
+      });
+      await check('timeline: the track is a keyboard-focusable scroll region with a label, and scrolls sideways', async () => {
+        const t = page.locator('.vl-timeline__track');
+        const got = await t.evaluate((e) => ({ tab: e.getAttribute('tabindex'), label: e.getAttribute('aria-label'), wider: e.scrollWidth > e.clientWidth }));
+        return { ok: got.tab === '0' && got.label === 'Línea de tiempo de Joyerías Villeda' && got.wider, detail: JSON.stringify(got) };
+      });
+      await check('mission, vision, 3 values (Palabra, Autenticidad, Cercanía), 4 team figures with [Nombre] placeholders, the quote and the CTA', async () => {
+        const got = await page.evaluate(() => ({ mv: [...document.querySelectorAll('[data-vl-block="mision-vision-valores"] .vl-grid-2 .vl-eyebrow')].map((e) => e.textContent.trim()), values: [...document.querySelectorAll('.vl-value-card h3')].map((e) => e.textContent.trim()), team: [...document.querySelectorAll('.vl-team figcaption')].map((e) => e.innerText.replace(/\s+/g, ' ').trim()), note: document.querySelector('[data-vl-block="equipo"] .vl-section-head .vl-meta').textContent.trim(), quote: document.querySelector('.vl-quote').textContent.trim(), cta: [...document.querySelectorAll('.vl-cta-band a')].map((a) => a.textContent.trim() + '>' + a.getAttribute('href')) }));
+        return { ok: got.mv.join() === 'Misión,Visión' && got.values.join() === 'Palabra,Autenticidad,Cercanía' && got.team.join('|') === '[Nombre] Fundador|[Nombre] Segunda generación|[Nombre] Dirección general|Nuestros asesores 7 tiendas' && got.note === 'Fotos y nombres por confirmar con la familia Villeda.' && got.quote === '“Un reloj marca la hora. Uno elegido con cariño marca una vida.”' && got.cta.join() === `Agenda tu visita>${WP}/agendar-cita/`, detail: JSON.stringify(got) };
+      });
+      await check('WhatsApp: the board\'s only message is in the dock, exactly', async () => {
+        const hrefs = await waHrefs(page);
+        const msgs = hrefs.map(waMsg);
+        const dock = waMsg(await page.locator('.vl-dock__bar a[href*="wa.me"]').getAttribute('href'));
+        return { ok: board.length === 1 && dock === board[0] && msgs.includes(board[0]) && hrefs.every((h) => h.startsWith(`https://wa.me/${WA_NUMBER}?text=`)), detail: `${hrefs.length} link(s)` };
+      });
+      await check('every internal link answers 200', async () => internalLinksOk(page));
+      await page.close();
+    },
+  },
 };
 
 // ---- Runner (helpers for shop pages first)

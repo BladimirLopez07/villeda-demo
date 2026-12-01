@@ -1,0 +1,236 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "villeda/historia",
+	"title": "Nuestra historia",
+	"category": "villeda",
+	"description": "Página /nuestra-historia/ (tablero Historia): encabezado, línea de tiempo, misión, visión y valores, la familia, cita editorial y banner de visita. Los años, nombres y fotos entre corchetes son los del tablero (por confirmar con Villeda).",
+	"textdomain": "villeda",
+	"supports": {
+		"html": false,
+		"inserter": false,
+		"multiple": false
+	},
+	"attributes": {
+		"eyebrow": {
+			"type": "string",
+			"default": "Nuestra historia",
+			"vlLabel": "Encabezado: sobretítulo"
+		},
+		"titleLines": {
+			"type": "string",
+			"default": "Ochenta años\nmidiendo los momentos\n<em>que importan</em>",
+			"vlLabel": "Título: una línea por renglón (se permite <em>)",
+			"vlField": "textarea"
+		},
+		"lead": {
+			"type": "string",
+			"default": "Somos una familia guatemalteca que lleva ocho décadas acompañando compromisos, graduaciones, aniversarios y primeros relojes. Esta es nuestra historia, y la de muchas familias que confiaron en nosotros.",
+			"vlLabel": "Texto de apoyo",
+			"vlField": "textarea"
+		},
+		"timelineEyebrow": {
+			"type": "string",
+			"default": "Línea de tiempo",
+			"vlLabel": "Línea de tiempo: sobretítulo"
+		},
+		"timelineTitle": {
+			"type": "string",
+			"default": "De un taller familiar <em>a siete tiendas</em>",
+			"vlLabel": "Línea de tiempo: título (se permite <em>)"
+		},
+		"timelineHint": {
+			"type": "string",
+			"default": "Desliza para recorrer las décadas →",
+			"vlLabel": "Línea de tiempo: indicación"
+		},
+		"timelineLabel": {
+			"type": "string",
+			"default": "Línea de tiempo de Joyerías Villeda",
+			"vlLabel": "Línea de tiempo: etiqueta accesible"
+		},
+		"photoLabel": {
+			"type": "string",
+			"default": "Foto de archivo",
+			"vlLabel": "Línea de tiempo: texto del espacio de foto"
+		},
+		"milestones": {
+			"type": "array",
+			"vlItemLabel": "Hito",
+			"vlFields": {
+				"year": {
+					"type": "string",
+					"vlLabel": "Año"
+				},
+				"title": {
+					"type": "string",
+					"vlLabel": "Título"
+				},
+				"text": {
+					"type": "string",
+					"vlLabel": "Texto",
+					"vlField": "textarea"
+				}
+			},
+			"default": [
+				{
+					"year": "[1946]",
+					"title": "Los inicios",
+					"text": "Un pequeño taller familiar abre sus puertas en la Ciudad de Guatemala, con una vitrina de relojes y joyas hechas a mano."
+				},
+				{
+					"year": "[Año]",
+					"title": "La segunda generación",
+					"text": "Los hijos del fundador se suman al negocio y la casa empieza a crecer, sin perder la atención de mostrador."
+				},
+				{
+					"year": "[Año]",
+					"title": "Llegan las marcas suizas",
+					"text": "Villeda incorpora relojería internacional y se convierte en referencia para elegir un reloj de por vida."
+				},
+				{
+					"year": "[Año]",
+					"title": "Nuevas tiendas",
+					"text": "La casa llega a los principales centros comerciales de la ciudad."
+				},
+				{
+					"year": "Hoy",
+					"title": "Siete tiendas",
+					"text": "De Oakland Place a Pradera Concepción, siete tiendas atienden con la misma palabra de siempre."
+				},
+				{
+					"year": "2026",
+					"title": "80 años y showroom digital",
+					"text": "Celebramos ocho décadas abriendo una nueva puerta: el sitio donde descubrir, reservar y visitarnos."
+				}
+			]
+		},
+		"missionEyebrow": {
+			"type": "string",
+			"default": "Misión",
+			"vlLabel": "Misión: sobretítulo"
+		},
+		"mission": {
+			"type": "string",
+			"default": "Acompañar a las familias guatemaltecas en sus momentos más importantes con piezas auténticas, asesoría honesta y un servicio que dura tanto como las joyas que vendemos.",
+			"vlLabel": "Misión: texto",
+			"vlField": "textarea"
+		},
+		"visionEyebrow": {
+			"type": "string",
+			"default": "Visión",
+			"vlLabel": "Visión: sobretítulo"
+		},
+		"vision": {
+			"type": "string",
+			"default": "Ser la casa de joyería y relojería de referencia en Guatemala, uniendo la tradición de ochenta años con una experiencia moderna, en tienda y en línea.",
+			"vlLabel": "Visión: texto",
+			"vlField": "textarea"
+		},
+		"values": {
+			"type": "array",
+			"vlItemLabel": "Valor",
+			"vlFields": {
+				"title": {
+					"type": "string",
+					"vlLabel": "Título"
+				},
+				"text": {
+					"type": "string",
+					"vlLabel": "Texto",
+					"vlField": "textarea"
+				}
+			},
+			"default": [
+				{
+					"title": "Palabra",
+					"text": "Respondemos por lo que vendemos. Lo que prometemos en el mostrador, lo cumplimos después."
+				},
+				{
+					"title": "Autenticidad",
+					"text": "Piezas originales, con su documentación y la garantía que les corresponde."
+				},
+				{
+					"title": "Cercanía",
+					"text": "Atendemos a cada cliente como a alguien de la familia, sin prisas y sin presión."
+				}
+			]
+		},
+		"teamEyebrow": {
+			"type": "string",
+			"default": "La familia",
+			"vlLabel": "La familia: sobretítulo"
+		},
+		"teamTitle": {
+			"type": "string",
+			"default": "Las personas <em>detrás de cada pieza</em>",
+			"vlLabel": "La familia: título (se permite <em>)"
+		},
+		"teamNote": {
+			"type": "string",
+			"default": "Fotos y nombres por confirmar con la familia Villeda.",
+			"vlLabel": "La familia: nota"
+		},
+		"team": {
+			"type": "array",
+			"vlItemLabel": "Persona",
+			"vlFields": {
+				"photo": {
+					"type": "string",
+					"vlLabel": "Texto del espacio de foto"
+				},
+				"name": {
+					"type": "string",
+					"vlLabel": "Nombre"
+				},
+				"role": {
+					"type": "string",
+					"vlLabel": "Cargo"
+				}
+			},
+			"default": [
+				{
+					"photo": "Retrato",
+					"name": "[Nombre]",
+					"role": "Fundador"
+				},
+				{
+					"photo": "Retrato",
+					"name": "[Nombre]",
+					"role": "Segunda generación"
+				},
+				{
+					"photo": "Retrato",
+					"name": "[Nombre]",
+					"role": "Dirección general"
+				},
+				{
+					"photo": "Equipo",
+					"name": "Nuestros asesores",
+					"role": "7 tiendas"
+				}
+			]
+		},
+		"quote": {
+			"type": "string",
+			"default": "“Un reloj marca la hora. Uno elegido con cariño marca una vida.”",
+			"vlLabel": "Cita editorial"
+		},
+		"ctaEyebrow": {
+			"type": "string",
+			"default": "Visítanos",
+			"vlLabel": "Banner: sobretítulo"
+		},
+		"ctaTitle": {
+			"type": "string",
+			"default": "Escribe tu historia con nosotros",
+			"vlLabel": "Banner: título"
+		},
+		"ctaLabel": {
+			"type": "string",
+			"default": "Agenda tu visita",
+			"vlLabel": "Banner: botón, texto"
+		}
+	},
+	"render": "file:./render.php"
+}

@@ -229,3 +229,9 @@ button.vl-map__pin { padding: 0; border: 0; background: none; font: inherit; col
 
 /* Gift services sit on sand: their stone text is 3.92:1 there (flag 31 pattern). */
 .vl-gift-services .vl-meta { color: color-mix(in srgb, var(--wp--preset--color--stone) 70%, var(--wp--preset--color--ink)); }
+
+/* Historia (blocks/historia) — HAND-WRITTEN. The team captions' stone text is 3.92:1 on sand (flag 31 pattern).
+ *
+ * TODO: move into the design CSS source (css/vl-pages.css) and delete this block.
+ */
+.vl-team .vl-meta { color: color-mix(in srgb, var(--wp--preset--color--stone) 70%, var(--wp--preset--color--ink)); }
