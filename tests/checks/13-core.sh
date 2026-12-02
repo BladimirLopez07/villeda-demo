@@ -54,6 +54,29 @@ cc=$(curl -s -D - -o /dev/null "$BASE$u" | tr -d '\r' | grep -i '^cache-control:
 chk "HTTP $u (no form with a nonce) stays cacheable: no no-store (got '${cc}')" "$(grep -qi 'no-store' <<<"$cc" && echo 0 || echo 1)"
 done
 
+# Demo guard (option villeda_demo_protect; on only on the SiteGround demo, off here): AI crawlers and scripted fetchers get 403,
+# robots.txt names the AI crawlers, pages carry noai, the authorship notice and the deterrent script; a normal browser gets 200.
+bin/wp option update villeda_demo_protect 1 >/dev/null
+bin/wp option update villeda_demo_notice 'Demo © 2026 · Propuesta confidencial · Prohibida su reproducción' >/dev/null
+BROWSER='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+for ua in 'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2; +https://openai.com/gptbot)' 'Mozilla/5.0 (compatible; ClaudeBot/1.0; +claudebot@anthropic.com)' 'Claude-User' 'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0' 'PerplexityBot/1.0' 'python-requests/2.32.3' 'curl/8.7.1' 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36' ''; do
+  code=$(curl -s -o /dev/null -w '%{http_code}' -A "$ua" "$BASE/relojes/")
+  rcode=$(curl -s -o /dev/null -w '%{http_code}' -A "$ua" "$BASE/wp-json/villeda/v1/stores")
+  chk "demo guard: '${ua:0:40}' gets 403 on a page and on the API (got $code, $rcode)" "$([ "$code" = 403 ] && [ "$rcode" = 403 ] && echo 1 || echo 0)"
+done
+for ua in "$BROWSER" 'WhatsApp/2.23.20.0' 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)'; do
+  code=$(curl -s -o /dev/null -w '%{http_code}' -A "$ua" "$BASE/relojes/")
+  chk "demo guard: '${ua:0:40}' (a browser or a link preview) gets 200 (got $code)" "$([ "$code" = 200 ] && echo 1 || echo 0)"
+done
+page=$(curl -s -D - -A "$BROWSER" "$BASE/")
+chk "demo guard: the page shows the authorship notice and loads the deterrent script" "$(grep -q 'Propuesta confidencial' <<<"$page" && grep -q 'data-vl-demo-guard' <<<"$page" && echo 1 || echo 0)"
+chk "demo guard: noai in the robots meta and no-store on every page (a page cache would skip the AI check)" "$(grep -qi "name='robots' content='[^']*noai" <<<"$page" && grep -qi '^cache-control:.*no-store' <<<"$page" && echo 1 || echo 0)"
+robots=$(curl -s -A "$BROWSER" "$BASE/robots.txt")
+chk "demo guard: robots.txt names GPTBot and ClaudeBot with Disallow: /" "$(grep -q 'User-agent: GPTBot' <<<"$robots" && grep -q 'User-agent: ClaudeBot' <<<"$robots" && echo 1 || echo 0)"
+bin/wp option delete villeda_demo_protect >/dev/null; bin/wp option delete villeda_demo_notice >/dev/null
+page=$(curl -s -A 'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2)' -o /dev/null -w '%{http_code}' "$BASE/relojes/")
+chk "demo guard off (Local and a real site): GPTBot gets 200 and no notice (got $page)" "$([ "$page" = 200 ] && ! curl -s -A "$BROWSER" "$BASE/" | grep -q 'data-vl-demo-guard' && echo 1 || echo 0)"
+
 # One real booking over HTTP with a nonce: two emails in Mailpit; then delete it and the mails.
 if curl -s -o /dev/null "$MAILPIT/api/v1/info"; then
   before=$(curl -s "$MAILPIT/api/v1/messages?limit=500" | jq -r '[.messages[].ID] | join(",")')

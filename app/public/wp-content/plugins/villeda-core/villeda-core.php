@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
 define( 'VILLEDA_CORE_VERSION', '0.1.0' );
 define( 'VILLEDA_CORE_DIR', plugin_dir_path( __FILE__ ) );
 
-foreach ( array( 'helpers', 'post-types', 'store-admin', 'roles', 'availability', 'appointments', 'notifications', 'rest', 'product-meta', 'gateway-visa-link' ) as $villeda_core_file ) {
+foreach ( array( 'helpers', 'post-types', 'store-admin', 'roles', 'availability', 'appointments', 'notifications', 'rest', 'product-meta', 'gateway-visa-link', 'demo-guard' ) as $villeda_core_file ) {
 	require_once VILLEDA_CORE_DIR . 'includes/' . $villeda_core_file . '.php';
 }
 unset( $villeda_core_file );
