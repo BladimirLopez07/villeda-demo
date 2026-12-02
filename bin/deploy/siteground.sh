@@ -90,11 +90,12 @@ first() {
 # notice, the view-source deterrent. Static files (CSS, JS, images) are served by SiteGround's front server without
 # WordPress or .htaccess, so they cannot be guarded from here (SiteGround Site Tools → Security can block bots there).
 GUARD_NOTICE='Demo © 2026 Bladimir López · Propuesta confidencial para Joyerías Villeda · Prohibida su reproducción total o parcial.'
+GUARD_FOOTER='Bladimir López · Demo de propuesta para Joyerías Villeda.'
 guard() {
 	case "${1:-}" in
 		on)
 			echo "== Demo guard ON"
-			remote "wp option update villeda_demo_protect 1 --quiet && wp option update villeda_demo_notice '$GUARD_NOTICE' --quiet
+			remote "wp option update villeda_demo_protect 1 --quiet && wp option update villeda_demo_notice '$GUARD_NOTICE' --quiet && wp option update villeda_demo_footer '$GUARD_FOOTER' --quiet
 				wp cache flush --quiet; wp sg purge 2>&1 | grep -i 'dynamic cache' || true" ;;
 		off)
 			echo "== Demo guard OFF"

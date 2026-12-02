@@ -10,7 +10,9 @@
  *   context menu, the view-source / save / developer-tools shortcuts and image dragging. A deterrent only: the browser
  *   still receives the code (view-source: in the address bar cannot be blocked by any site). Not for administrators.
  *
- * Turn on:  wp option update villeda_demo_protect 1 && wp option update villeda_demo_notice '…'
+ * - The footer's legal line becomes the demo's own (option `villeda_demo_footer`) instead of Villeda's copyright.
+ *
+ * Turn on:  wp option update villeda_demo_protect 1 && wp option update villeda_demo_notice '…' && wp option update villeda_demo_footer '…'
  * Turn off: wp option delete villeda_demo_protect
  *
  * @package villeda-core
@@ -108,6 +110,15 @@ add_filter(
 			$rules .= "User-agent: {$bot}\nDisallow: /\n\n";
 		}
 		return $rules . $output;
+	}
+);
+
+// The footer's legal line: the demo is a proposal, not Villeda's own site (option villeda_demo_footer).
+add_filter(
+	'villeda_footer_legal_owner',
+	function ( $owner ) {
+		$demo = villeda_core_demo_protected() ? (string) get_option( 'villeda_demo_footer', '' ) : '';
+		return '' !== $demo ? $demo : $owner;
 	}
 );
 

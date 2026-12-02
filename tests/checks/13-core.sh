@@ -58,6 +58,7 @@ done
 # robots.txt names the AI crawlers, pages carry noai, the authorship notice and the deterrent script; a normal browser gets 200.
 bin/wp option update villeda_demo_protect 1 >/dev/null
 bin/wp option update villeda_demo_notice 'Demo © 2026 · Propuesta confidencial · Prohibida su reproducción' >/dev/null
+bin/wp option update villeda_demo_footer 'Autor de prueba · Demo de propuesta' >/dev/null
 BROWSER='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
 for ua in 'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2; +https://openai.com/gptbot)' 'Mozilla/5.0 (compatible; ClaudeBot/1.0; +claudebot@anthropic.com)' 'Claude-User' 'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0' 'PerplexityBot/1.0' 'python-requests/2.32.3' 'curl/8.7.1' 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36' ''; do
   code=$(curl -s -o /dev/null -w '%{http_code}' -A "$ua" "$BASE/relojes/")
@@ -70,10 +71,12 @@ for ua in "$BROWSER" 'WhatsApp/2.23.20.0' 'facebookexternalhit/1.1 (+http://www.
 done
 page=$(curl -s -D - -A "$BROWSER" "$BASE/")
 chk "demo guard: the page shows the authorship notice and loads the deterrent script" "$(grep -q 'Propuesta confidencial' <<<"$page" && grep -q 'data-vl-demo-guard' <<<"$page" && echo 1 || echo 0)"
+chk "demo guard: the footer's legal line is the demo's, not Villeda's copyright" "$(grep -q 'Autor de prueba · Demo de propuesta' <<<"$page" && ! grep -q 'Todos los derechos reservados' <<<"$page" && echo 1 || echo 0)"
 chk "demo guard: noai in the robots meta and no-store on every page (a page cache would skip the AI check)" "$(grep -qi "name='robots' content='[^']*noai" <<<"$page" && grep -qi '^cache-control:.*no-store' <<<"$page" && echo 1 || echo 0)"
 robots=$(curl -s -A "$BROWSER" "$BASE/robots.txt")
 chk "demo guard: robots.txt names GPTBot and ClaudeBot with Disallow: /" "$(grep -q 'User-agent: GPTBot' <<<"$robots" && grep -q 'User-agent: ClaudeBot' <<<"$robots" && echo 1 || echo 0)"
-bin/wp option delete villeda_demo_protect >/dev/null; bin/wp option delete villeda_demo_notice >/dev/null
+bin/wp option delete villeda_demo_protect >/dev/null; bin/wp option delete villeda_demo_notice >/dev/null; bin/wp option delete villeda_demo_footer >/dev/null
+chk "demo guard off: the footer keeps 'Joyerías Villeda. Todos los derechos reservados.'" "$(curl -s -A "$BROWSER" "$BASE/" | grep -q 'Joyerías Villeda. Todos los derechos reservados.' && echo 1 || echo 0)"
 page=$(curl -s -A 'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2)' -o /dev/null -w '%{http_code}' "$BASE/relojes/")
 chk "demo guard off (Local and a real site): GPTBot gets 200 and no notice (got $page)" "$([ "$page" = 200 ] && ! curl -s -A "$BROWSER" "$BASE/" | grep -q 'data-vl-demo-guard' && echo 1 || echo 0)"
 
