@@ -1,0 +1,71 @@
+/* chatbot-extra — HAND-WRITTEN (not ported from the design CSS), loaded with villeda/dock-movil after chatbot.css.
+ * What the Chatbot and ChatMobile boards leave out because they draw the panel as a static artboard: the floating panel and its
+ * full-screen phone version, open and closed states, the header's buttons, the inert chips, the card button, the store list,
+ * the hint's close button and the reduced-motion behaviour.
+ * TODO: move into the design CSS source (css/vl-pages.css) with the rest of the chatbot. */
+
+/* Panel: the board's 380 x 640 card, floating at the bottom right (the bubble's 28px); full screen on phones (ChatMobile). */
+.vl-chat.vl-chat-panel { position: fixed; right: 28px; bottom: 28px; z-index: 72; width: 380px; max-width: calc(100% - 32px); height: min(640px, calc(100dvh - 56px)); }
+.vl-chat-panel[hidden] { display: none; }
+.vl-chat-panel:focus { outline: none; }
+.vl-chat-panel:focus-visible { outline: 2px solid var(--wp--preset--color--champagne); outline-offset: -4px; }
+.vl-chat__head { gap: .6rem; }
+.vl-chat__head .vl-icon-btn { color: var(--wp--preset--color--ivory); flex: none; width: 36px; height: 36px; }
+.vl-chat__head .vl-icon-btn:focus-visible { outline: 2px solid var(--wp--preset--color--champagne); outline-offset: -2px; }
+.vl-chat__back { display: none !important; }
+.vl-chat__body { min-height: 0; overscroll-behavior: contain; grid-auto-rows: max-content; } /* rows keep their height: a scroll container (the cards) would otherwise be squeezed to nothing in a full panel */
+.vl-chat .vl-chat__body.is-restored > * { animation: none; }
+.vl-chat-bubble, .vl-chat-hint { transition: none; } /* visibility must flip at once, so focus can return to the bubble */
+.vl-dock.is-open .vl-chat-bubble, .vl-dock.is-open .vl-chat-hint { visibility: hidden; }
+
+/* Bubble and hint */
+.vl-chat-bubble { cursor: pointer; }
+.vl-chat-hint { display: flex; align-items: center; gap: .5rem; padding-right: .35rem; }
+.vl-chat-hint[hidden] { display: none; }
+.vl-chat-hint__close { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; }
+.vl-chat-hint__close:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+.vl-chat-hint__close svg { width: 14px; height: 14px; }
+
+/* Messages and options */
+.vl-chat__msg { overflow-wrap: anywhere; }
+.vl-chat__quick .vl-chip { text-align: left; }
+.vl-chat__quick .vl-chip[disabled] { opacity: .55; cursor: default; }
+.vl-chat__quick a.vl-chip { text-decoration: none; }
+.vl-chat__body.is-restored .vl-chat__quick .vl-chip[disabled] { opacity: .55; }
+.vl-chat__typing { margin: 0; }
+
+/* Card: the board's desktop card has a link for "Me interesa este"; here it is a button, styled the same */
+.vl-chat-card__actions button { min-height: 40px; border: 0; border-bottom: 1px solid var(--vl-line-light); background: none; grid-column: 1 / -1; font-family: var(--wp--preset--font-family--jost); font-size: .625rem; letter-spacing: .14em; text-transform: uppercase; color: var(--wp--preset--color--gold-deep); cursor: pointer; }
+.vl-chat-card__actions button[disabled] { opacity: .55; cursor: default; }
+.vl-chat-card__body .vl-meta { font-size: .75rem; }
+.vl-chat-card__body .vl-price { font-size: .875rem; }
+.vl-chat-card__actions a { text-decoration: none; }
+
+/* Store list ("Tiendas y horarios") */
+.vl-chat__stores { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; max-width: 92%; justify-self: start; animation: vl-fade-up 500ms var(--wp--custom--ease--out) both; }
+.vl-chat__stores li { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; padding: .55rem .8rem; background: var(--wp--preset--color--white); border: 1px solid var(--vl-line-light); font-size: .875rem; }
+.vl-chat__stores .vl-badge { white-space: nowrap; }
+
+/* WhatsApp handoff */
+.vl-chat__handoff p { font-size: .875rem; overflow-wrap: anywhere; margin: 0; }
+.vl-chat__handoff-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.vl-chat__handoff-actions .vl-btn { white-space: normal; text-align: center; line-height: 1.35; padding-block: .6rem; }
+
+/* Input */
+.vl-chat__foot input:focus-visible { outline: none; }
+.vl-chat__foot:focus-within { box-shadow: inset 0 0 0 2px var(--wp--preset--color--champagne); }
+.vl-chat__send { cursor: pointer; flex: none; }
+
+/* Phones (<= 640px): the ChatMobile layout, full screen, back arrow instead of minimize */
+@container site (max-width: 640px) {
+  .vl-chat.vl-chat-panel { inset: 0; width: auto; max-width: none; height: 100dvh; border: 0; box-shadow: none; }
+  .vl-chat__back { display: inline-grid !important; }
+  .vl-chat__close { display: none; }
+  .vl-chat__head { padding-block: .6rem; }
+  .vl-chat__foot { padding-bottom: calc(.75rem + env(safe-area-inset-bottom)); }
+  .vl-chat__foot input { font-size: 1rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vl-chat .vl-chat__body > * { animation: none; } /* no entrance motion: nothing waits for a delay */
+}
