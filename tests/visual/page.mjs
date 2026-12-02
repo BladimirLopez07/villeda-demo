@@ -2122,6 +2122,602 @@ export const PAGES = {
     },
   },
   // Owner corrections 2026-12-01: layout defects only visible between the tested widths (1440/834/390). Sweeps 10 widths.
+  chatbot: {
+    url: '/',
+    board: 'Chatbot',
+    async behaviour(ctx, check) {
+      const API = `${WP}/wp-json/villeda/v1`;
+      const RUN = randomBytes(4).toString('hex');
+      const MARK = `vl-chat-test=${RUN}`;
+      const TEST_URL = (p = '/') => `${WP}${p}${p.includes('?') ? '&' : '?'}${MARK}`;
+      const ASK = 'Hola, vengo del asistente del sitio.';
+      const src = boardSrc('Chatbot');
+      const texts = [...src.matchAll(/<p class="vl-chat__msg vl-chat__msg--bot">([^<]+)<\/p>/g)].map((m) => m[1].replace(/&amp;/g, '&'));
+      const chipsOf = (t) => [...t.matchAll(/<button class="vl-chip" type="button">([^<]+)<\/button>/g)].map((m) => m[1]);
+      const board = { genders: ['Hombre', 'Mujer', 'Es un regalo'] };
+      const PRICES = ['Menos de Q5,000', 'Q5,000 – Q15,000', 'Q15,000 – Q30,000', 'Más de Q30,000'];
+      const section = (n) => { const a = src.indexOf(`<p class="vl-eyebrow">${n} ·`); const b = src.indexOf('<p class="vl-eyebrow">', a + 10); return src.slice(a, b < 0 ? undefined : b); };
+      const botIn = (n) => [...section(n).matchAll(/vl-chat__msg--bot">([^<]+)<\/p>/g)].map((m) => m[1]);
+      const WELCOME = botIn(2)[0];
+      const OPTIONS = chipsOf(section(2));
+      const [Q_GENDER, Q_BRAND, Q_PRICE] = botIn(3);
+      const [TXT_RESULTS] = botIn(4);
+      const [TXT_PICKED, Q_STORE, TXT_STORE_DONE] = botIn(5);
+      const [TXT_NEAR] = botIn(6);
+      const [J_INTRO, J_METAL_Q, J_BUDGET_Q, J_DONE] = botIn(7);
+      const [W_INTRO, W_WHEN_Q, W_DONE] = botIn(8);
+      const boardWa = (n) => [...section(n).matchAll(/href="(https:\/\/wa\.me\/[^"]+)"/g)].map((m) => waMsg(m[1]));
+      const fmt = (n) => Number(n).toLocaleString('en-US', { minimumFractionDigits: 2 });
+
+      // ---- Data straight from WordPress (the 6 seeded watches and the 7 stores) ------------------------------------------
+      const WATCHES = JSON.parse(wpCli(['eval', `$o = array(); foreach (wc_get_products(array('limit' => -1, 'status' => 'publish', 'category' => array('relojes'), 'visibility' => 'catalog', 'orderby' => 'menu_order', 'order' => 'ASC')) as $p) { $cats = wp_get_post_terms($p->get_id(), 'product_cat', array('fields' => 'slugs')); $map = get_post_meta($p->get_id(), '_vl_store_availability', true); $o[] = array('id' => $p->get_id(), 'sku' => $p->get_sku(), 'brand' => villeda_product_brand($p->get_id()), 'name' => $p->get_name(), 'price' => (float) $p->get_price(), 'genders' => array_values(array_intersect($cats, array('hombre', 'mujer'))), 'url' => get_permalink($p->get_id()), 'stores' => is_array($map) && $map ? array_keys(array_filter($map)) : null, 'buy' => $p->is_purchasable() && $p->is_in_stock()); } echo wp_json_encode($o);`]));
+      const STORES = JSON.parse(wpCli(['eval', `$o = array(); foreach (get_posts(array('post_type' => 'vl_store', 'post_status' => 'publish', 'numberposts' => -1, 'orderby' => 'menu_order title', 'order' => 'ASC')) as $p) { $o[] = array('slug' => $p->post_name, 'name' => $p->post_title); } echo wp_json_encode($o);`]));
+      const BRANDS = [...new Set(WATCHES.map((w) => w.brand))];
+      const W = (sku) => WATCHES.find((w) => w.sku === sku);
+      const RW = W('2239-PC5-00509');
+      const RANGES = [[0, 5000], [5000, 15000], [15000, 30000], [30000, Infinity]];
+      const exact = (g, brand, r) => WATCHES.filter((w) => (!g || w.genders.includes(g)) && (!brand || w.brand === brand) && w.price >= r[0] && w.price < r[1]);
+      const label = (w) => `${w.brand} ${w.sku}`;
+      const clearRateLimits = () => wpCli(['eval', `global $wpdb; $wpdb->query("DELETE FROM {$wpdb->options} WHERE option_name LIKE '%vl_rl_%'");`]);
+      const leadsQ = `$o = array(); foreach (get_posts(array('post_type' => 'vl_lead', 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids')) as $id) { $src = get_post_meta($id, 'vl_source_page', true); if (false === strpos($src, '${MARK}')) { continue; } $o[] = array('id' => $id, 'topic' => get_post_meta($id, 'vl_topic', true), 'answers' => json_decode(get_post_meta($id, 'vl_answers', true), true), 'wa' => get_post_meta($id, 'vl_client_whatsapp', true), 'email' => get_post_meta($id, 'vl_client_email', true), 'name' => get_post_meta($id, 'vl_client_name', true), 'pid' => (int) get_post_meta($id, 'vl_product_id', true), 'src' => $src, 'status' => get_post_meta($id, 'vl_status', true)); } echo wp_json_encode($o);`;
+      const leads = () => JSON.parse(wpCli(['eval', leadsQ]));
+      const cleanup = () => wpCli(['eval', `foreach (get_posts(array('post_type' => 'vl_lead', 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids')) as $id) { if (false !== strpos((string) get_post_meta($id, 'vl_source_page', true), '${MARK}')) { wp_delete_post($id, true); } }`]);
+      const MGR = `vl-chat-test-mgr-${RUN}`;
+      const deleteMgr = () => wpCli(['eval', `require_once ABSPATH . 'wp-admin/includes/user.php'; foreach (get_users(array('search' => 'vl-chat-test-mgr-*', 'search_columns' => array('user_login'), 'fields' => 'ID')) as $u) { wp_delete_user($u); }`]);
+
+      // ---- Page helpers -------------------------------------------------------------------------------------------------
+      const newCtx = (w, h = 900, extra = {}) => ctx.browser().newContext({ ...CONTEXT, viewport: { width: w, height: h }, ...extra });
+      const waRoute = (c) => c.route('https://wa.me/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<title>wa</title>' }));
+      async function chat(c, w, { url = TEST_URL(), errors, time } = {}) {
+        const page = await c.newPage();
+        if (errors) {
+          page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
+          page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+        }
+        await page.addInitScript(() => { window.__chat = []; document.addEventListener('villeda:chatbot', (e) => window.__chat.push(e.detail)); });
+        await page.clock.setFixedTime(time || FIXED_TIME);
+        await page.goto(url, { waitUntil: 'load' });
+        await page.waitForLoadState('networkidle').catch(() => null);
+        return page;
+      }
+      const dlg = (page) => page.locator('#vl-chat');
+      const openChat = async (page) => { await page.locator('.vl-chat-bubble').click({ force: true }); await dlg(page).waitFor({ state: 'visible' }); };
+      const transcript = (page) => page.evaluate(() => [...document.querySelectorAll('#vl-chat .vl-chat__body > *')].map((e) => ({ cls: e.className.replace(/vl-chat__/g, '').replace(/\s+/g, ' ').trim(), text: e.innerText.replace(/\s+/g, ' ').trim(), disabled: e.matches('.vl-chat__quick') && [...e.querySelectorAll('button')].every((b) => b.disabled) })));
+      const bots = async (page) => (await transcript(page)).filter((t) => /msg--bot/.test(t.cls)).map((t) => t.text);
+      const lastBot = async (page) => (await bots(page)).at(-1);
+      const users = async (page) => (await transcript(page)).filter((t) => /msg--user/.test(t.cls)).map((t) => t.text);
+      const chipsNow = (page) => page.evaluate(() => { const q = [...document.querySelectorAll('#vl-chat .vl-chat__quick')].filter((g) => [...g.querySelectorAll('button, a')].some((b) => !b.disabled)).at(-1); return q ? [...q.querySelectorAll('button, a')].map((b) => b.textContent.trim()) : []; });
+      const chip = (page, text) => page.locator('#vl-chat .vl-chat__quick :is(button, a):not([disabled])').filter({ hasText: new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) }).last();
+      // The bot answers after a fetch for some steps: wait until the panel is no longer busy.
+      const settle = (page) => page.waitForFunction(() => document.querySelector('#vl-chat').getAttribute('aria-busy') !== 'true', null, { timeout: 15000 });
+      const pick = async (page, text) => { await chip(page, text).click(); await settle(page); };
+      const type = async (page, text) => { await page.locator('#vl-chat .vl-chat__foot input').fill(text); await page.locator('#vl-chat .vl-chat__send').click(); await settle(page); };
+      const handoff = (page) => page.evaluate(() => { const h = [...document.querySelectorAll('#vl-chat .vl-chat__handoff')].at(-1); return h ? { text: h.querySelector('p')?.textContent.trim().replace(/^“|”$/g, ''), label: h.querySelector('.vl-chat__label')?.textContent.trim(), links: [...h.querySelectorAll('a')].map((a) => ({ text: a.textContent.trim(), href: a.getAttribute('href').replace(location.origin, '') })) } : null; });
+      const cards = (page) => page.evaluate(() => [...document.querySelectorAll('#vl-chat .vl-chat-card')].map((c) => ({ brand: c.querySelector('.vl-product-card__brand')?.textContent.trim(), title: c.querySelector('b')?.textContent.trim(), ref: c.querySelector('.vl-meta')?.textContent.trim(), price: c.querySelector('.vl-price')?.textContent.trim(), actions: [...c.querySelectorAll('.vl-chat-card__actions > *')].map((a) => ({ text: a.textContent.trim(), tag: a.tagName, href: (a.getAttribute('href') || '').replace(location.origin, '') })) })));
+      const lastCards = async (page) => { const all = await cards(page); return all; };
+      const reset = async (page) => { await page.locator('#vl-chat .vl-chat__reset').click(); await settle(page); };
+      const waUrl = (text) => `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(text)}`;
+      const guided = async (page, g, brand, range) => { await pick(page, OPTIONS[0]); await pick(page, g); await pick(page, brand); await pick(page, range); };
+
+      clearRateLimits(); cleanup(); deleteMgr();
+      const sweepErrors = [];
+      try {
+        // ================= C1 · Widget ==============================================================================
+        let c = await newCtx(1440); await waRoute(c);
+        let page = await chat(c, 1440);
+        await check('C1: the bubble is on every page (home, catalog, product, stores, FAQ, 404) with an accessible name; the panel starts closed', async () => {
+          const bad = [];
+          for (const u of ['/', '/relojes/', '/producto/clasico-de-vestir/', '/tiendas/', '/preguntas-frecuentes/', '/vl-no-existe-404/']) {
+            const p = await chat(c, 1440, { url: TEST_URL(u) });
+            const r = await p.evaluate(() => { const b = document.querySelector('.vl-chat-bubble'); const d = document.querySelector('#vl-chat'); return { bubble: !!b && b.getBoundingClientRect().width > 0, name: b?.getAttribute('aria-label'), hidden: d ? d.hidden : null, expanded: b?.getAttribute('aria-expanded') }; });
+            if (!r.bubble || !r.name || r.hidden !== true || r.expanded !== 'false') bad.push(`${u}: ${JSON.stringify(r)}`);
+            await p.close();
+          }
+          return { ok: bad.length === 0, detail: bad.join('; ') || '6 pages' };
+        });
+        await check('C1: the bubble opens the assistant (a dialog named "Asistente Villeda", not WhatsApp), focus moves into it', async () => {
+          let popup = false; c.on('page', () => { popup = true; });
+          await openChat(page);
+          const r = await page.evaluate(() => { const d = document.querySelector('#vl-chat'); return { role: d.getAttribute('role'), name: d.getAttribute('aria-label'), focusInside: d.contains(document.activeElement), expanded: document.querySelector('.vl-chat-bubble').getAttribute('aria-expanded') }; });
+          return { ok: r.role === 'dialog' && r.name === 'Asistente Villeda' && r.focusInside && r.expanded === 'true' && !popup && page.url().startsWith(WP), detail: JSON.stringify(r) };
+        });
+        await check('C1: desktop panel is the board\'s floating panel (380 wide, up to 640 tall, 28px from the bottom right)', async () => {
+          const r = await page.evaluate(() => { const b = document.querySelector('#vl-chat').getBoundingClientRect(); return { w: Math.round(b.width), h: Math.round(b.height), right: Math.round(innerWidth - b.right), bottom: Math.round(innerHeight - b.bottom) }; });
+          return { ok: r.w === 380 && r.h === 640 && r.right === 28 && r.bottom === 28, detail: JSON.stringify(r) };
+        });
+        await check('C1: bot messages are announced in a polite live region; the board\'s header ("Asistente Villeda", "En línea · responde al instante")', async () => {
+          const r = await page.evaluate(() => ({ live: document.querySelector('[data-vl-chat-live]')?.getAttribute('aria-live'), said: document.querySelector('[data-vl-chat-live]')?.textContent.trim(), head: document.querySelector('#vl-chat .vl-chat__title')?.innerText.replace(/\s+/g, ' ').trim() }));
+          return { ok: r.live === 'polite' && r.said === WELCOME && r.head === 'Asistente Villeda En línea · responde al instante', detail: JSON.stringify(r).slice(0, 200) };
+        });
+        await check('C1: Esc closes the panel and focus returns to the bubble', async () => {
+          await page.keyboard.press('Escape');
+          const r = await page.evaluate(() => ({ hidden: document.querySelector('#vl-chat').hidden, onBubble: document.activeElement === document.querySelector('.vl-chat-bubble'), expanded: document.querySelector('.vl-chat-bubble').getAttribute('aria-expanded') }));
+          return { ok: r.hidden && r.onBubble && r.expanded === 'false', detail: JSON.stringify(r) };
+        });
+        await check('C1: the close button closes it and focus returns to the bubble', async () => {
+          await openChat(page);
+          await page.locator('#vl-chat .vl-chat__close').click();
+          const r = await page.evaluate(() => ({ hidden: document.querySelector('#vl-chat').hidden, onBubble: document.activeElement === document.querySelector('.vl-chat-bubble') }));
+          return { ok: r.hidden && r.onBubble, detail: JSON.stringify(r) };
+        });
+        await check('C1: the hint "¿Buscas un reloj? Te ayudo a encontrarlo." shows, can be dismissed (and stays dismissed on another page of the tab); opening the panel hides it', async () => {
+          const p = await chat(c, 1440, { url: TEST_URL('/nuestra-historia/') });
+          const shown = await p.locator('.vl-chat-hint').isVisible() && (await p.locator('.vl-chat-hint').innerText()).trim() === '¿Buscas un reloj? Te ayudo a encontrarlo.';
+          await p.locator('.vl-chat-hint__close').click();
+          const gone = !(await p.locator('.vl-chat-hint').isVisible());
+          await p.goto(TEST_URL('/servicios/')); await p.waitForLoadState('load');
+          const still = !(await p.locator('.vl-chat-hint').isVisible());
+          const q = await chat(c, 1440, { url: TEST_URL('/regalos/') });
+          const q1 = await q.locator('.vl-chat-hint').isVisible();
+          await q.locator('.vl-chat-bubble').click();
+          const q2 = await q.locator('.vl-chat-hint').isVisible();
+          await p.close(); await q.close();
+          return { ok: shown && gone && still && q1 && !q2, detail: JSON.stringify({ shown, gone, still, q1, q2 }) };
+        });
+        await check('C1: reduced motion is respected (no typing animation, no bubble/hint animation) and without it the typing indicator shows before a bot reply', async () => {
+          const reduced = await openAndPick(page);
+          async function openAndPick(pg) { await openChat(pg); await pick(pg, OPTIONS[1]); return pg.evaluate(() => ({ typing: !!document.querySelector('#vl-chat .vl-chat__typing'), anim: getComputedStyle(document.querySelector('.vl-chat-bubble')).animationDuration })); }
+          const c2 = await newCtx(1440, 900, { reducedMotion: 'no-preference' });
+          try {
+            const p2 = await chat(c2, 1440, { url: TEST_URL('/regalos/') });
+            await openChat(p2);
+            await chip(p2, OPTIONS[1]).click();
+            const typing = await p2.locator('#vl-chat .vl-chat__typing').count();
+            await p2.waitForFunction(() => !document.querySelector('#vl-chat .vl-chat__typing'), null, { timeout: 5000 });
+            const ok2 = (await bots(p2)).length === 2;
+            return { ok: !reduced.typing && reduced.anim === '0.001s' && typing === 1 && ok2, detail: JSON.stringify({ reduced, typing, ok2 }) };
+          } finally { await c2.close(); }
+        });
+        await page.close(); await c.close();
+        c = await newCtx(390, 844); await waRoute(c);
+        page = await chat(c, 390);
+        await check('C1: on phones (<= 640) the panel is the full-screen ChatMobile layout: back arrow and reset in the header, no minimize', async () => {
+          await openChat(page);
+          const r = await page.evaluate(() => { const d = document.querySelector('#vl-chat'); const b = d.getBoundingClientRect(); const vis = (s) => { const e = d.querySelector(s); return !!e && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 0; }; return { w: Math.round(b.width), h: Math.round(b.height), vw: innerWidth, vh: innerHeight, top: Math.round(b.top), back: vis('.vl-chat__back'), reset: vis('.vl-chat__reset'), close: vis('.vl-chat__close') }; });
+          return { ok: r.w === r.vw && r.h === r.vh && r.top === 0 && r.back && r.reset && !r.close, detail: JSON.stringify(r) };
+        });
+        await check('C1: on phones the back arrow closes it and focus returns to the bubble', async () => {
+          await page.locator('#vl-chat .vl-chat__back').click();
+          const r = await page.evaluate(() => ({ hidden: document.querySelector('#vl-chat').hidden, onBubble: document.activeElement === document.querySelector('.vl-chat-bubble') }));
+          return { ok: r.hidden && r.onBubble, detail: JSON.stringify(r) };
+        });
+        await page.close(); await c.close();
+
+        // ================= C2 · Welcome ================================================================================
+        c = await newCtx(1440); await waRoute(c);
+        page = await chat(c, 1440);
+        await openChat(page);
+        await check('C2: the greeting is the board\'s and its 6 options come in the board\'s order (Busco un reloj, Joyería, Anillos de compromiso, Tiendas y horarios, Agendar visita, Hablar con un asesor)', async () => {
+          const got = await chipsNow(page);
+          return { ok: (await bots(page))[0] === WELCOME && JSON.stringify(got) === JSON.stringify(OPTIONS) && OPTIONS.length === 6 && OPTIONS[5] === 'Hablar con un asesor', detail: got.join(' | ') };
+        });
+
+        // ================= C3 · Watches ================================================================================
+        await check('C3: Busco un reloj -> the board\'s gender question and options (Hombre / Mujer / Es un regalo); then the brands that have published watches plus "Sin preferencia"; then the 4 price ranges', async () => {
+          await pick(page, OPTIONS[0]);
+          const q1 = [await lastBot(page), await chipsNow(page)];
+          await pick(page, 'Hombre');
+          const q2 = [await lastBot(page), await chipsNow(page)];
+          await pick(page, 'Sin preferencia');
+          const q3 = [await lastBot(page), await chipsNow(page)];
+          const ok = q1[0] === Q_GENDER && JSON.stringify(q1[1]) === JSON.stringify(board.genders)
+            && q2[0] === Q_BRAND && q2[1].at(-1) === 'Sin preferencia' && JSON.stringify([...q2[1].slice(0, -1)].sort()) === JSON.stringify([...BRANDS].sort())
+            && q3[0] === Q_PRICE && JSON.stringify(q3[1]) === JSON.stringify(PRICES);
+          return { ok, detail: JSON.stringify([q1, q2, q3]).slice(0, 400) };
+        });
+        await check('C3: Q15,000 – Q30,000 -> the matching real watches (hombre) as cards with "Me interesa este", "Ver ficha" (its page) and "Verlo en tienda"; the board\'s results text and chips', async () => {
+          await pick(page, 'Q15,000 – Q30,000');
+          const got = await lastCards(page);
+          const want = exact('hombre', null, RANGES[2]);
+          const ok = got.length === want.length && want.length > 0 && want.every((w, i) => got[i].brand === w.brand && got[i].ref === `Ref. ${w.sku}` && got[i].price === `Q ${fmt(w.price)}` && got[i].actions.map((a) => a.text).join() === 'Me interesa este,Ver ficha,Verlo en tienda' && got[i].actions[1].href === w.url.replace(WP, '') && /\/agendar-cita\/\?producto=/.test(got[i].actions[2].href) && got[i].actions[2].href.includes(encodeURIComponent(w.sku)));
+          const chips = await chipsNow(page);
+          return { ok: ok && (await lastBot(page)) === TXT_RESULTS && JSON.stringify(chips) === JSON.stringify(['Ver más opciones', 'Hablar con un asesor']), detail: `${JSON.stringify(got.map((x) => x.ref))} vs ${want.map((w) => w.sku)}; chips ${chips}` };
+        });
+        await check('C3: no exact match (Mujer, Longines, Menos de Q5,000) -> "No encontré exacto lo que buscas, pero estos están cerca:" with near matches (brand loosened), and the chips "Avísame cuando llegue uno así" and "Hablar con un asesor"', async () => {
+          await reset(page);
+          await guided(page, 'Mujer', 'Longines', 'Menos de Q5,000');
+          const got = await lastCards(page);
+          const want = exact('mujer', null, RANGES[0]);
+          const chips = await chipsNow(page);
+          return { ok: (await lastBot(page)) === TXT_NEAR && got.length > 0 && JSON.stringify(got.map((x) => x.ref)) === JSON.stringify(want.map((w) => `Ref. ${w.sku}`)) && JSON.stringify(chips) === JSON.stringify(['Avísame cuando llegue uno así', 'Hablar con un asesor']), detail: `${await lastBot(page)} / ${got.map((x) => x.ref)} / ${chips}` };
+        });
+        await check('C3: "Es un regalo" has no gender filter (all genders)', async () => {
+          await reset(page);
+          await guided(page, 'Es un regalo', 'Sin preferencia', 'Menos de Q5,000');
+          const got = await lastCards(page);
+          const want = exact(null, null, RANGES[0]);
+          return { ok: got.length === want.length && want.length >= 2, detail: `${got.map((x) => x.ref)}` };
+        });
+        await check('C3: nothing close (the API returns no watches) -> a plain message with "Avísame…" and "Hablar con un asesor", no cards', async () => {
+          await page.route('**/wp-json/villeda/v1/relojes*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [], total: 0, marcas: [], catalogo: '' }) }));
+          await reset(page);
+          await guided(page, 'Hombre', 'Sin preferencia', 'Más de Q30,000');
+          const n = (await lastCards(page)).length; const chips = await chipsNow(page);
+          await page.unroute('**/wp-json/villeda/v1/relojes*');
+          return { ok: n === 0 && /Por ahora no tenemos relojes/.test(await lastBot(page)) && chips.includes('Avísame cuando llegue uno así') && chips.includes('Hablar con un asesor'), detail: `${await lastBot(page)} / ${chips}` };
+        });
+        await check('C3: "Ver más opciones" shows the next watches (typed "reloj de menos de Q30,000": 3 then 3), then the catalog with the same filters', async () => {
+          await reset(page);
+          await type(page, 'quiero un reloj de menos de Q30,000');
+          const a = (await lastCards(page)).length;
+          await pick(page, 'Ver más opciones');
+          const b = (await lastCards(page)).length;
+          await pick(page, 'Ver más opciones');
+          const after = await chipsNow(page);
+          const link = await page.locator('#vl-chat .vl-chat__quick a').last().getAttribute('href');
+          return { ok: a === 3 && b === 6 && WATCHES.length === 6 && /Esas son todas las opciones/.test(await lastBot(page)) && after.includes('Ver el catálogo') && /\/relojes\/\?.*pmax=30000/.test(link), detail: `${a} -> ${b}; ${after}; ${link}` };
+        });
+
+        // ================= C4 · Chosen watch ===========================================================================
+        await check('C4: "Me interesa este" -> "Me interesa el <Marca> <SKU>" and the 3 options (Probármelo en tienda / Comprarlo en línea / Preguntar por WhatsApp)', async () => {
+          await reset(page);
+          await guided(page, 'Hombre', 'Sin preferencia', 'Q15,000 – Q30,000');
+          const idx = exact('hombre', null, RANGES[2]).findIndex((w) => w.sku === RW.sku);
+          await page.locator('#vl-chat .vl-chat-card').nth(idx).getByText('Me interesa este').click();
+          const u = (await users(page)).at(-1);
+          return { ok: u === `Me interesa el ${label(RW)}` && (await lastBot(page)) === TXT_PICKED && JSON.stringify(await chipsNow(page)) === JSON.stringify(['Probármelo en tienda', 'Comprarlo en línea', 'Preguntar por WhatsApp']), detail: `${u} / ${await lastBot(page)} / ${await chipsNow(page)}` };
+        });
+        await check('C4: "Probármelo en tienda" offers only the stores where the watch is available (its availability map), then the board\'s text, "Agendar" and "Confirmar por WhatsApp" with exactly the board\'s message', async () => {
+          await pick(page, 'Probármelo en tienda');
+          const offered = await chipsNow(page);
+          const want = STORES.filter((s) => !RW.stores || RW.stores.includes(s.slug));
+          const qOk = (await lastBot(page)) === Q_STORE;
+          await pick(page, 'Oakland Place');
+          const h = await handoff(page);
+          const msg = `${ASK} Me interesa el ${label(RW)} (Q ${fmt(RW.price)}). Quisiera probármelo en Oakland Place.`;
+          const boardMsg = boardWa(5)[0].replace('Raymond Weil 2239-PC5-00509', label(RW)).replace('Q 20,894.00', `Q ${fmt(RW.price)}`);
+          return { ok: qOk && RW.stores && want.length < STORES.length && JSON.stringify(offered) === JSON.stringify(want.map((s) => s.name)) && (await lastBot(page)) === TXT_STORE_DONE && h.label === 'El asesor recibirá este mensaje' && h.text === msg && msg === boardMsg
+            && h.links.map((l) => l.text).join() === 'Agendar,Confirmar por WhatsApp' && h.links[0].href === `/agendar-cita/?producto=${encodeURIComponent(RW.sku)}&tienda=oakland-place` && h.links[1].href === waUrl(msg), detail: JSON.stringify({ offered, want: want.map((s) => s.name), h }).slice(0, 500) };
+        });
+        await check('C4: "Comprarlo en línea" (only offered when the watch is purchasable) adds it to the cart and goes to /carrito/', async () => {
+          const p = await chat(c, 1440, { url: TEST_URL('/') });
+          await openChat(p); await guided(p, 'Hombre', 'Sin preferencia', 'Q15,000 – Q30,000');
+          await p.locator('#vl-chat .vl-chat-card').filter({ hasText: RW.sku }).getByText('Me interesa este').click();
+          const offered = await chipsNow(p);
+          await Promise.all([p.waitForURL(/\/carrito\//), pick(p, 'Comprarlo en línea')]);
+          const inCart = await p.locator('main').innerText();
+          await p.close();
+          const has = inCart.includes(RW.sku) || inCart.includes(RW.name);
+          return { ok: RW.buy && offered.includes('Comprarlo en línea') && has, detail: `${offered}; cart has it: ${has}` };
+        });
+        await check('C4: a watch that cannot be bought online has no "Comprarlo en línea" option', async () => {
+          const p = await chat(c, 1440, { url: TEST_URL('/') });
+          await p.route('**/wp-json/villeda/v1/relojes*', async (r) => { const res = await r.fetch(); const j = await res.json(); j.items.forEach((i) => { i.purchasable = false; }); await r.fulfill({ response: res, json: j }); });
+          await openChat(p); await guided(p, 'Hombre', 'Sin preferencia', 'Q15,000 – Q30,000');
+          await p.locator('#vl-chat .vl-chat-card').first().getByText('Me interesa este').click();
+          const offered = await chipsNow(p);
+          await p.close();
+          return { ok: JSON.stringify(offered) === JSON.stringify(['Probármelo en tienda', 'Preguntar por WhatsApp']), detail: offered.join(' | ') };
+        });
+        await check('C4: "Preguntar por WhatsApp" -> the message names the watch and its price', async () => {
+          await reset(page);
+          await guided(page, 'Hombre', 'Sin preferencia', 'Q15,000 – Q30,000');
+          await page.locator('#vl-chat .vl-chat-card').filter({ hasText: RW.sku }).getByText('Me interesa este').click();
+          await pick(page, 'Preguntar por WhatsApp');
+          const h = await handoff(page);
+          const msg = `${ASK} Me interesa el ${label(RW)} (Q ${fmt(RW.price)}).`;
+          return { ok: h.text === msg && h.links.at(-1).href === waUrl(msg), detail: h.text };
+        });
+
+        // ================= C5 · Joyería ================================================================================
+        const JEW = [
+          ['Cadena o dije', 'Oro', 'Q2,500 – Q10,000', true, 'cadena o dije en oro, para regalo, presupuesto de Q2,500 a Q10,000', 'Q2,500 – Q10,000 · es regalo'],
+          ['Anillo', 'Plata', 'Menos de Q2,500', false, 'anillo en plata, presupuesto de menos de Q2,500', 'Menos de Q2,500'],
+          ['Aretes', 'Diamantes', 'Más de Q10,000', false, 'aretes en diamantes, presupuesto de más de Q10,000', 'Más de Q10,000'],
+          ['Pulsera', 'Aún no sé', 'Prefiero conversarlo', false, 'pulsera', 'Prefiero conversarlo'],
+          ['Pulsera', 'Aún no sé', 'Prefiero conversarlo', true, 'pulsera, para regalo', 'Prefiero conversarlo · es regalo'],
+        ];
+        await check('C5: Joyería -> the board\'s 3 questions and their options', async () => {
+          await reset(page);
+          await pick(page, 'Joyería');
+          const a = [await lastBot(page), await chipsNow(page)];
+          await pick(page, 'Cadena o dije');
+          const b = [await lastBot(page), await chipsNow(page)];
+          await pick(page, 'Oro');
+          const d = [await lastBot(page), await chipsNow(page)];
+          const jb = chipsOf(section(7));
+          return { ok: a[0] === J_INTRO && a[1].join() === 'Anillo,Cadena o dije,Aretes,Pulsera' && b[0] === J_METAL_Q && b[1].join() === 'Oro,Plata,Diamantes,Aún no sé' && d[0] === J_BUDGET_Q && d[1].filter((x) => x !== 'Es regalo').join() === 'Menos de Q2,500,Q2,500 – Q10,000,Más de Q10,000,Prefiero conversarlo' && d[1].includes('Es regalo') && jb.length === 12, detail: JSON.stringify([a, b, d]).slice(0, 400) };
+        });
+        for (const [piece, metal, budget, gift, spoken, userText] of JEW) {
+          await check(`C5: ${piece} · ${metal} · ${budget}${gift ? ' · regalo' : ''} -> the board's message form`, async () => {
+            await reset(page);
+            await pick(page, 'Joyería'); await pick(page, piece); await pick(page, metal);
+            if (gift) await pick(page, 'Es regalo');
+            await pick(page, budget);
+            const h = await handoff(page);
+            const msg = `${ASK} Busco joyería: ${spoken}.`;
+            const board7 = boardWa(7)[0];
+            return { ok: h.text === msg && h.links[0].href === waUrl(msg) && (await users(page)).at(-1) === userText && (await lastBot(page)) === J_DONE && h.links[0].text === 'Continuar en WhatsApp' && (spoken !== JEW[0][4] || msg === board7), detail: `${h.text} | ${(await users(page)).at(-1)}` };
+          });
+        }
+
+        // ================= C6 · Boda ===================================================================================
+        await check('C6: Anillos de compromiso -> the 2 questions and the board\'s message', async () => {
+          await reset(page);
+          await pick(page, 'Anillos de compromiso');
+          const a = [await lastBot(page), await chipsNow(page)];
+          await pick(page, 'Anillo de compromiso');
+          const b = [await lastBot(page), await chipsNow(page)];
+          await pick(page, 'En 1 a 3 meses');
+          const h = await handoff(page);
+          return { ok: a[0] === W_INTRO && a[1].join() === 'Anillo de compromiso,Argollas de matrimonio,Ambos' && b[0] === W_WHEN_Q && b[1].join() === 'Este mes,En 1 a 3 meses,Más adelante' && (await lastBot(page)) === W_DONE && h.text === boardWa(8)[0] && h.links[0].href === waUrl(boardWa(8)[0]) && h.links[0].text === 'Continuar en WhatsApp', detail: `${h.text}` };
+        });
+        for (const [ring, when, spoken] of [['Argollas de matrimonio', 'Este mes', 'argollas de matrimonio, para este mes'], ['Ambos', 'Más adelante', 'anillo de compromiso y argollas de matrimonio, para más adelante']]) {
+          await check(`C6: ${ring} · ${when} -> the same form`, async () => {
+            await reset(page);
+            await pick(page, 'Anillos de compromiso'); await pick(page, ring); await pick(page, when);
+            const h = await handoff(page);
+            return { ok: h.text === `${ASK} Busco ${spoken}. Me gustaría una cita privada.`, detail: h.text };
+          });
+        }
+
+        // ================= C7 · Other options ==========================================================================
+        await check('C7: Tiendas y horarios -> the 7 stores with "Abierto ahora" (Tuesday 15:00) and a link to /tiendas/', async () => {
+          await reset(page);
+          await pick(page, 'Tiendas y horarios');
+          const r = await page.evaluate(() => [...document.querySelectorAll('#vl-chat .vl-chat__stores li')].map((li) => [...li.children].map((x) => x.textContent.trim()).join(' ')));
+          const link = await page.locator('#vl-chat a', { hasText: 'Ver todas las tiendas' }).getAttribute('href');
+          return { ok: r.length === 7 && STORES.every((s, i) => r[i] === `${s.name} Abierto ahora`) && new URL(link, WP).pathname === '/tiendas/', detail: r.join(' | ') + ' ' + link };
+        });
+        await check('C7: at 22:00 (Guatemala) every store reads "Cerrado" (the /tiendas/ rule)', async () => {
+          const p = await chat(c, 1440, { url: TEST_URL('/'), time: new Date('2026-11-24T22:00:00-06:00') });
+          await openChat(p); await pick(p, 'Tiendas y horarios');
+          const r = await p.evaluate(() => [...document.querySelectorAll('#vl-chat .vl-chat__stores li')].map((li) => [...li.children].map((x) => x.textContent.trim()).join(' ')));
+          await p.close();
+          return { ok: r.length === 7 && STORES.every((s, i) => r[i] === `${s.name} Cerrado`), detail: r.join(' | ') };
+        });
+        await check('C7: Agendar visita -> a link to /agendar-cita/', async () => {
+          await reset(page);
+          await pick(page, 'Agendar visita');
+          const href = await page.locator('#vl-chat a', { hasText: 'Agendar visita' }).last().getAttribute('href');
+          return { ok: new URL(href, WP).pathname === '/agendar-cita/', detail: href };
+        });
+        for (const [topic, spoken] of [['Un reloj', 'un reloj'], ['Joyería', 'joyería'], ['Boda y compromiso', 'boda y compromiso'], ['Servicio o garantía', 'servicio o garantía']]) {
+          await check(`C7: Hablar con un asesor -> asks the topic -> "${topic}" -> WhatsApp naming it`, async () => {
+            await reset(page);
+            await pick(page, 'Hablar con un asesor');
+            const asked = await chipsNow(page);
+            await pick(page, topic);
+            const h = await handoff(page);
+            const msg = `${ASK} Quisiera hablar con un asesor sobre ${spoken}.`;
+            return { ok: asked.join() === 'Un reloj,Joyería,Boda y compromiso,Servicio o garantía' && h.text === msg && h.links[0].href === waUrl(msg), detail: h.text };
+          });
+        }
+
+        // ================= C8 · Typed messages =========================================================================
+        const requests = [];
+        page.on('request', (r) => requests.push({ url: r.url(), body: r.postData() || '' }));
+        await check('C8: the board\'s sentence "Busco un Longines dorado de mujer de menos de Q8,000" -> state 6: "No encontré exacto…" with near matches and the two chips', async () => {
+          await reset(page);
+          const sentence = 'Busco un Longines dorado de mujer de menos de Q8,000';
+          await type(page, sentence);
+          const want = WATCHES.filter((w) => w.genders.includes('mujer') && w.price < 8000);
+          const got = await lastCards(page);
+          const chips = await chipsNow(page);
+          return { ok: (await users(page)).at(-1) === sentence && (await lastBot(page)) === TXT_NEAR && want.length > 0 && JSON.stringify(got.map((x) => x.ref)) === JSON.stringify(want.map((w) => `Ref. ${w.sku}`)) && chips.join() === 'Avísame cuando llegue uno así,Hablar con un asesor', detail: `${await lastBot(page)} / ${got.map((x) => x.ref)} / ${chips}` };
+        });
+        await check('C8: brand, gender and a price range are read ("hombre Tissot de Q5,000 a Q15,000" -> the exact match, "Mujer Movado menos de 9000", "reloj para él de más de Q30,000")', async () => {
+          const out = [];
+          for (const [text, g, brand, r] of [['hombre Tissot de Q5,000 a Q15,000', 'hombre', 'Tissot', [5000, 15000]], ['reloj de mujer Movado menos de 9000', 'mujer', 'Movado', [0, 9000]]]) {
+            await reset(page); await type(page, text);
+            const want = exact(g, brand, r); const got = await lastCards(page);
+            if (!(want.length && (await lastBot(page)) === TXT_RESULTS && got.map((x) => x.ref).join() === want.map((w) => `Ref. ${w.sku}`).join())) out.push(`${text}: ${await lastBot(page)} ${got.map((x) => x.ref)} vs ${want.map((w) => w.sku)}`);
+          }
+          return { ok: out.length === 0, detail: out.join('; ') || 'ok' };
+        });
+        await check('C8: the words joyería, anillo / compromiso / argollas, tienda and cita open the same flows as the menu', async () => {
+          const out = [];
+          for (const [text, expectBot, chipsWant] of [['busco joyería', J_INTRO, 'Anillo'], ['un anillo de compromiso', W_INTRO, 'Anillo de compromiso'], ['argollas', W_INTRO, 'Anillo de compromiso'], ['dónde hay una tienda', null, null], ['quiero una cita', null, null], ['busco un reloj', Q_GENDER, 'Hombre']]) {
+            await reset(page); await type(page, text);
+            const t = await transcript(page);
+            if (expectBot && ((await lastBot(page)) !== expectBot || !(await chipsNow(page)).includes(chipsWant))) out.push(`${text}: ${await lastBot(page)}`);
+            if (/tienda/.test(text) && (await page.locator('#vl-chat .vl-chat__stores li').count()) !== 7) out.push(`${text}: no stores (${t.length})`);
+            if (/cita/.test(text) && !(await page.locator('#vl-chat a', { hasText: 'Agendar visita' }).count())) out.push(`${text}: no agendar link`);
+          }
+          return { ok: out.length === 0, detail: out.join('; ') || 'ok' };
+        });
+        await check('C8: text it cannot read gets a short apology and the menu', async () => {
+          await reset(page); await type(page, 'asdf qwer');
+          return { ok: /^Perdona, no te entendí/.test(await lastBot(page)) && (await chipsNow(page)).join() === OPTIONS.join(), detail: await lastBot(page) };
+        });
+        await check('C8: typed text is sent to no server (no request carries it; leads only get it as an answer)', async () => {
+          const bad = requests.filter((r) => /Longines%20dorado|Longines dorado|asdf|dónde hay|quiero una cita|d%C3%B3nde/.test(decodeURIComponent(r.url) + r.body));
+          return { ok: bad.length === 0 && requests.length > 0, detail: `${requests.length} requests seen, ${bad.map((b) => b.url).join(', ') || 'none carry the text'}` };
+        });
+
+        // ================= C9 · Leads and events ===========================================================================
+        await page.close(); await c.close();
+        c = await newCtx(1440); await waRoute(c);
+        page = await chat(c, 1440);
+        const sent = [];
+        const hostsSeen = new Set();
+        page.on('request', (r) => hostsSeen.add(new URL(r.url()).host));
+        await page.route('**/wp-json/villeda/v1/leads', async (route) => { sent.push({ body: route.request().postDataJSON(), nonce: route.request().headers()['x-wp-nonce'] }); await route.continue(); });
+        await openChat(page);
+        clearRateLimits();
+        await check('C9: every WhatsApp handoff first posts a lead (topic chatbot, source chatbot, the answers, the product) with the REST nonce, and WhatsApp opens', async () => {
+          await guided(page, 'Hombre', 'Sin preferencia', 'Q15,000 – Q30,000');
+          await page.locator('#vl-chat .vl-chat-card').filter({ hasText: RW.sku }).getByText('Me interesa este').click();
+          await pick(page, 'Probármelo en tienda'); await pick(page, 'Oakland Place');
+          const h = await handoff(page);
+          const [popup] = await Promise.all([page.waitForEvent('popup'), page.locator('#vl-chat .vl-chat__handoff a', { hasText: 'Confirmar por WhatsApp' }).click()]);
+          await page.waitForFunction(() => window.__chat.some((e) => e.event === 'chatbot_handoff'), null, { timeout: 5000 });
+          await page.waitForTimeout(800);
+          const s = sent.at(-1);
+          const l = leads();
+          return { ok: popup.url() === waUrl(h.text) && sent.length === 1 && s.body.topic === 'chatbot' && s.body.answers.source === 'chatbot' && s.body.answers.message === h.text && s.body.product_id === RW.id && s.body.website === '' && /^[0-9a-f]{10}$/.test(s.nonce) && s.body.source_page.includes(MARK)
+            && l.length === 1 && l[0].topic === 'chatbot' && l[0].pid === RW.id && l[0].name === '' && l[0].wa === '' && l[0].email === '' && l[0].status === 'new' && l[0].answers.message === h.text, detail: JSON.stringify({ n: sent.length, body: s?.body, db: l[0] }).slice(0, 500) };
+        });
+        await check('C9: the same handoff clicked twice posts one lead (no duplicates)', async () => {
+          const [pp] = await Promise.all([page.waitForEvent('popup'), page.locator('#vl-chat .vl-chat__handoff a', { hasText: 'Confirmar por WhatsApp' }).click()]);
+          await page.waitForTimeout(500);
+          return { ok: sent.length === 1 && leads().length === 1, detail: `${sent.length} posts, ${leads().length} leads` };
+        });
+        await check('C9: jewelry, wedding and advisor handoffs also post leads (topic chatbot, the message and what was asked)', async () => {
+          clearRateLimits();
+          const before = sent.length;
+          await reset(page); await pick(page, 'Joyería'); await pick(page, 'Anillo'); await pick(page, 'Oro'); await pick(page, 'Q2,500 – Q10,000');
+          await Promise.all([page.waitForEvent('popup'), page.locator('#vl-chat .vl-chat__handoff a').last().click()]);
+          await reset(page); await pick(page, 'Anillos de compromiso'); await pick(page, 'Ambos'); await pick(page, 'Este mes');
+          await Promise.all([page.waitForEvent('popup'), page.locator('#vl-chat .vl-chat__handoff a').last().click()]);
+          await reset(page); await pick(page, 'Hablar con un asesor'); await pick(page, 'Un reloj');
+          await Promise.all([page.waitForEvent('popup'), page.locator('#vl-chat .vl-chat__handoff a').last().click()]);
+          await page.waitForTimeout(800);
+          const mine = sent.slice(before).map((x) => x.body);
+          const hs = mine.map((b) => b.answers.message);
+          return { ok: mine.length === 3 && mine.every((b) => b.topic === 'chatbot' && !b.product_id) && /Busco joyería: anillo en oro/.test(hs[0]) && /Busco anillo de compromiso y argollas/.test(hs[1]) && /sobre un reloj/.test(hs[2]) && leads().length === 4 && mine.every((b) => Object.keys(b.answers).length >= 3), detail: JSON.stringify(mine.map((b) => b.answers)).slice(0, 400) };
+        });
+        await check('C9: if the lead cannot be posted (server error, or no connection) WhatsApp still opens', async () => {
+          const out = [];
+          for (const mode of ['500', 'abort']) {
+            await page.unroute('**/wp-json/villeda/v1/leads');
+            await page.route('**/wp-json/villeda/v1/leads', (r) => (mode === 'abort' ? r.abort() : r.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"x"}' })));
+            await reset(page); await pick(page, 'Anillos de compromiso'); await pick(page, 'Ambos'); await pick(page, 'Este mes');
+            const [popup] = await Promise.all([page.waitForEvent('popup', { timeout: 4000 }).catch(() => null), page.locator('#vl-chat .vl-chat__handoff a').last().click()]);
+            if (!popup || !popup.url().startsWith('https://wa.me/')) out.push(mode);
+          }
+          await page.unroute('**/wp-json/villeda/v1/leads');
+          await page.route('**/wp-json/villeda/v1/leads', async (route) => { sent.push({ body: route.request().postDataJSON(), nonce: route.request().headers()['x-wp-nonce'] }); await route.continue(); });
+          return { ok: out.length === 0, detail: out.join(',') || 'both opened' };
+        });
+        await check('C9: villeda:chatbot DOM events fire for each step and each handoff, and no tracking is loaded (only this site and wa.me)', async () => {
+          const ev = await page.evaluate(() => window.__chat);
+          const steps = ev.filter((e) => e.event === 'chatbot_step'); const hands = ev.filter((e) => e.event === 'chatbot_handoff');
+          const hosts = [...hostsSeen];
+          const ga = await page.evaluate(() => typeof window.dataLayer !== 'undefined' || typeof window.gtag !== 'undefined' || typeof window.fbq !== 'undefined');
+          return { ok: steps.length >= 10 && hands.length >= 4 && steps.every((e) => e.step && e.page) && hands.every((e) => e.topic && e.page) && hosts.length > 0 && hosts.every((h) => h === new URL(WP).host) && !ga, detail: `${steps.length} steps, ${hands.length} handoffs, hosts ${hosts}, tracking ${ga}` };
+        });
+        await check('C9: API protections hold for the new topic (no nonce 403, honeypot 400, no answers 400, no lead created)', async () => {
+          clearRateLimits();
+          const n0 = leads().length;
+          const nonce = (await (await fetch(`${API}/nonce`)).json()).nonce;
+          const post = (body, withNonce = true) => fetch(`${API}/leads`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(withNonce ? { 'X-WP-Nonce': nonce } : {}) }, body: JSON.stringify(body) });
+          const base = { topic: 'chatbot', source_page: TEST_URL('/') };
+          const r1 = await post({ ...base, answers: { message: 'x' } }, false);
+          const r2 = await post({ ...base, answers: { message: 'x' }, website: 'bot' });
+          const r3 = await post({ ...base });
+          return { ok: r1.status === 403 && r2.status === 400 && r3.status === 400 && leads().length === n0, detail: `${r1.status} ${r2.status} ${r3.status}` };
+        });
+        await check('C9: the nonce comes from an uncached endpoint (no-store), not from the page: the page stays cacheable', async () => {
+          const r = await fetch(`${API}/nonce`);
+          const home = await fetch(`${WP}/`);
+          return { ok: /no-store/.test(r.headers.get('cache-control') || '') && !/no-store/.test(home.headers.get('cache-control') || '') && !/wpApiSettings|"nonce":"[0-9a-f]{10}"/.test(await home.text()), detail: `${r.headers.get('cache-control')} / home ${home.headers.get('cache-control')}` };
+        });
+        await check('C9: managers see these leads in /portal/ as coming from the assistant ("Asistente virtual")', async () => {
+          const pw = randomBytes(12).toString('hex');
+          execFileSync(path.join(HERE, '..', '..', 'bin', 'wp'), ['eval', `$pw = trim(file_get_contents('php://stdin')); wp_insert_user(array('user_login' => '${MGR}', 'user_email' => '${MGR}@example.com', 'role' => 'vl_manager', 'user_pass' => $pw));`], { encoding: 'utf8', input: pw });
+          const m = await newCtx(1440);
+          try {
+            const p = await m.newPage();
+            await p.goto(`${WP}/portal/`);
+            await p.fill('input[name="log"]', MGR); await p.fill('input[name="pwd"]', pw);
+            await Promise.all([p.waitForURL(/\/portal\//), p.click('form[action*="wp-login.php"] [type="submit"]')]);
+            const text = await p.locator('.vl-leads').innerText();
+            return { ok: /Asistente virtual/.test(text), detail: text.slice(0, 160).replace(/\s+/g, ' ') };
+          } finally { await m.close(); }
+        });
+
+        // ================= C10 · Avísame ================================================================================
+        clearRateLimits();
+        await check('C10: "Avísame cuando llegue uno así" asks for an email or WhatsApp in the chat; a bad contact gets a Spanish error and waits; an email posts a lead (topic notify_search, the search answers, the contact) with a confirmation', async () => {
+          await reset(page);
+          await guided(page, 'Mujer', 'Longines', 'Menos de Q5,000');
+          await pick(page, 'Avísame cuando llegue uno así');
+          const asked = await lastBot(page); const ph = await page.locator('#vl-chat .vl-chat__foot input').getAttribute('placeholder');
+          await type(page, 'hola');
+          const bad = await lastBot(page); const n0 = sent.length; const sentBefore = n0;
+          const email = `chatbot-test-${RUN}@example.com`;
+          await type(page, email);
+          await page.waitForFunction(() => /Te avisaremos/.test([...document.querySelectorAll('#vl-chat .vl-chat__msg--bot')].at(-1)?.textContent || ''), null, { timeout: 8000 });
+          const s = sent.at(-1).body; const l = leads().filter((x) => x.topic === 'notify_search');
+          return { ok: /correo o WhatsApp/.test(asked) && /Tu correo o WhatsApp/.test(ph) && bad === 'Escribe un correo válido o un WhatsApp de 8 dígitos.' && sentBefore === n0 && s.topic === 'notify_search' && s.email === email && !s.name && s.answers.genero === 'mujer' && s.answers.marca === 'Longines' && /Menos de Q5,000/.test(s.answers.precio) && l.length === 1 && l[0].email === email && l[0].name === '', detail: JSON.stringify({ asked, ph, bad, s, l }).slice(0, 500) };
+        });
+        await check('C10: a WhatsApp number works too (8 digits -> 502 prefix), and a server error is shown in Spanish', async () => {
+          await reset(page);
+          await guided(page, 'Mujer', 'Longines', 'Menos de Q5,000');
+          await pick(page, 'Avísame cuando llegue uno así');
+          await type(page, '5555 1234');
+          await page.waitForFunction(() => /Te avisaremos/.test([...document.querySelectorAll('#vl-chat .vl-chat__msg--bot')].at(-1)?.textContent || ''), null, { timeout: 8000 });
+          const l = leads().filter((x) => x.topic === 'notify_search' && x.wa === '50255551234');
+          await page.unroute('**/wp-json/villeda/v1/leads');
+          await page.route('**/wp-json/villeda/v1/leads', (r) => r.fulfill({ status: 429, contentType: 'application/json', body: JSON.stringify({ code: 'villeda_rate_limited', message: 'Hiciste demasiados intentos. Espera unos minutos e inténtalo de nuevo.' }) }));
+          await reset(page);
+          await guided(page, 'Mujer', 'Longines', 'Menos de Q5,000');
+          await pick(page, 'Avísame cuando llegue uno así');
+          await type(page, 'otro@example.com');
+          await page.waitForFunction(() => /demasiados intentos/.test([...document.querySelectorAll('#vl-chat .vl-chat__msg--bot')].at(-1)?.textContent || ''), null, { timeout: 8000 });
+          await page.unroute('**/wp-json/villeda/v1/leads');
+          return { ok: l.length === 1, detail: `lead with 50255551234: ${l.length}; error: ${await lastBot(page)}` };
+        });
+
+        // ================= C11 · Memory ================================================================================
+        await check('C11: the conversation survives moving to another page of the same tab and "Empezar de nuevo" clears it', async () => {
+          await page.unroute('**/wp-json/villeda/v1/leads');
+          await reset(page);
+          await pick(page, 'Joyería'); await pick(page, 'Anillo');
+          const before = await transcript(page);
+          await page.goto(TEST_URL('/servicios/'), { waitUntil: 'load' });
+          await openChat(page);
+          const after = await transcript(page);
+          const same = JSON.stringify(before) === JSON.stringify(after);
+          await pick(page, 'Oro');
+          await page.goto(TEST_URL('/relojes/'), { waitUntil: 'load' });
+          await openChat(page);
+          const third = await users(page);
+          const other = await c.newPage(); await other.goto(TEST_URL('/'), { waitUntil: 'load' }); await other.locator('.vl-chat-bubble').click();
+          const fresh = (await other.locator('#vl-chat .vl-chat__msg').count()) === 1; await other.close();
+          await page.locator('#vl-chat .vl-chat__reset').click();
+          const cleared = await transcript(page);
+          const stored = await page.evaluate(() => Object.keys(sessionStorage).filter((k) => /chat/.test(k)).map((k) => sessionStorage.getItem(k)).join(''));
+          return { ok: same && third.join() === 'Joyería,Anillo,Oro' && fresh && cleared.filter((t) => /msg/.test(t.cls)).length === 1 && !/"t":"user"/.test(stored), detail: JSON.stringify({ same, third, fresh, cleared: cleared.length, stored: stored.slice(0, 80) }) };
+        });
+        await page.close(); await c.close();
+
+        // ================= C12 · Quality: every state at every width ======================================================
+        const OUTDIR = path.join(HERE, 'out', 'pages', 'chatbot'); fs.mkdirSync(OUTDIR, { recursive: true });
+        for (const width of [1920, 1440, 1024, 834, 600, 390]) {
+          await check(`C12 ${width}: every state (closed, welcome, watch questions, results, near matches, store handoff, jewelry, wedding, stores, notify) fits the screen, axe clean, no console errors`, async () => {
+            const m = await newCtx(width, width <= 600 ? 844 : 900); await waRoute(m);
+            const errs = [];
+            try {
+              const p = await chat(m, width, { errors: errs });
+              await p.route('**/wp-json/villeda/v1/leads', (r) => r.fulfill({ status: 201, contentType: 'application/json', body: '{"id":1,"status":"new"}' }));
+              const bad = [];
+              const snap = async (name, shot) => {
+                const r = await p.evaluate(() => {
+                  const d = document.querySelector('#vl-chat'); const open = d && !d.hidden; const b = open ? d.getBoundingClientRect() : null; const body = d?.querySelector('.vl-chat__body');
+                  const inside = open ? [...d.querySelectorAll('.vl-chat__body > *, .vl-chat__head, .vl-chat__foot')].filter((e) => { const x = e.getBoundingClientRect(); return x.right > b.right + 1 || x.left < b.left - 1; }).map((e) => e.className) : [];
+                  return { sw: document.documentElement.scrollWidth, vw: innerWidth, off: open ? b.left < 0 || b.top < 0 || b.right > innerWidth + 1 || b.bottom > innerHeight + 1 : false, bodyOver: open ? body.scrollWidth > body.clientWidth + 1 : false, inside };
+                });
+                const viol = await axe(p);
+                if (r.sw > r.vw || r.off || r.bodyOver || r.inside.length || viol.length) bad.push(`${name}: ${JSON.stringify(r)} axe ${viol.join(' | ')}`);
+                if (shot) await p.screenshot({ path: path.join(OUTDIR, `${width}-${name}.png`) });
+              };
+              await snap('closed');
+              await openChat(p); await snap('welcome', true);
+              await pick(p, OPTIONS[0]); await pick(p, 'Hombre'); await snap('watch-brand');
+              await pick(p, 'Sin preferencia'); await pick(p, 'Q15,000 – Q30,000'); await snap('results', true);
+              await p.locator('#vl-chat .vl-chat-card').first().getByText('Me interesa este').click(); await snap('picked');
+              await pick(p, 'Probármelo en tienda'); await pick(p, (await chipsNow(p))[0]); await snap('store-handoff', true);
+              await reset(p); await guided(p, 'Mujer', 'Longines', 'Menos de Q5,000'); await snap('near', true);
+              await pick(p, 'Avísame cuando llegue uno así'); await snap('notify');
+              await reset(p); await pick(p, 'Joyería'); await pick(p, 'Cadena o dije'); await pick(p, 'Oro'); await snap('jewelry-budget'); await pick(p, 'Q2,500 – Q10,000'); await snap('jewelry-handoff', true);
+              await reset(p); await pick(p, 'Anillos de compromiso'); await pick(p, 'Ambos'); await pick(p, 'En 1 a 3 meses'); await snap('wedding-handoff', true);
+              await reset(p); await pick(p, 'Tiendas y horarios'); await snap('stores', true);
+              await reset(p); await pick(p, 'Hablar con un asesor'); await snap('advisor');
+              await p.close();
+              sweepErrors.push(...errs);
+              return { ok: bad.length === 0 && errs.length === 0, detail: bad.join('\n      ') || `12 states; errors ${errs.join(' | ') || 0}` };
+            } finally { await m.close(); }
+          });
+        }
+      } finally {
+        cleanup(); deleteMgr();
+        wpCli(['wc', 'tool', 'run', 'clear_sessions', '--user=1']);
+        await check('cleanup: no test leads or users left', async () => ({ ok: leads().length === 0 && wpCli(['user', 'list', '--search=vl-chat-test-mgr-*', '--field=ID']) === '', detail: `${leads().length} leads` }));
+      }
+    },
+  },
   layout: {
     url: '/',
     board: 'Main',
@@ -2207,6 +2803,26 @@ export const PAGES = {
           } finally { await c.close(); }
         }
         return { ok: out.length === 0, detail: out.length ? `${out.length} page/width pairs\n      ${out.join('\n      ')}` : 'all clean' };
+      });
+      await check('the assistant panel open (welcome, watch results, chosen watch, store handoff) on 2 pages at 10 widths: its chips and buttons on one line, no text spilling, inside their boxes', async () => {
+        const out = [];
+        for (const w of SWEEP) {
+          const c = await ctxAt(w);
+          try {
+            for (const u of ['/', '/relojes/']) {
+              const p = await open(c, WP + u);
+              await p.locator('.vl-chat-bubble').click();
+              const step = async (name, f) => { if (f) await f(); const bad = await p.evaluate(scan); if (bad.length) out.push(`${w} ${u} ${name}: ${[...new Set(bad)].join('; ')}`); };
+              const chip = (t) => p.locator('#vl-chat .vl-chat__quick button:not([disabled])').filter({ hasText: t }).last();
+              await step('welcome');
+              await step('results', async () => { for (const t of ['Busco un reloj', 'Hombre', 'Sin preferencia', 'Q15,000 – Q30,000']) await chip(new RegExp(`^${t}$`)).click(); });
+              await step('chosen', async () => { await p.locator('#vl-chat .vl-chat-card button').first().click(); });
+              await step('handoff', async () => { await chip(/^Probármelo en tienda$/).click(); await p.locator('#vl-chat .vl-chat__quick button:not([disabled])').first().click(); });
+              await p.close();
+            }
+          } finally { await c.close(); }
+        }
+        return { ok: out.length === 0, detail: out.length ? `${out.length} states\n      ${out.join('\n      ')}` : 'all clean' };
       });
     },
   },

@@ -342,6 +342,7 @@ async function main() {
       ['page-preguntas-frecuentes template', `postType=wp_template&postId=${theme}%2F%2Fpage-preguntas-frecuentes`, 'villeda/faq'],
       ['page-regalos template', `postType=wp_template&postId=${theme}%2F%2Fpage-regalos`, 'villeda/regalos'],
       ['page-servicios template', `postType=wp_template&postId=${theme}%2F%2Fpage-servicios`, 'villeda/servicios'],
+      ['404 template', `postType=wp_template&postId=${theme}%2F%2F404`, 'villeda/estado-404'],
       ['page-tiendas template', `postType=wp_template&postId=${theme}%2F%2Fpage-tiendas`, 'villeda/tiendas'],
       ['single-product template', `postType=wp_template&postId=${theme}%2F%2Fsingle-product`, 'villeda/ficha-producto'],
     ]) {
@@ -369,6 +370,30 @@ async function main() {
         JSON.stringify({ names: info.names, invalid: info.invalid, warnings, rendered }));
       await page.screenshot({ path: path.join(OUT, `site-editor-${label.replace(/ /g, '-')}.png`) });
     }
+
+    // --- Step 7 (C13): the assistant's copy is editable. The dock block (in every public template) has a Spanish-labelled
+    // field for the greeting, the questions, the options and the WhatsApp message templates; a change reaches the block's attributes.
+    where.v = 'site editor assistant fields';
+    const dockJson = JSON.parse(fs.readFileSync(path.join(THEME, 'blocks/dock-movil/block.json'), 'utf8'));
+    const dockLabelled = Object.entries(dockJson.attributes).filter(([, a]) => a.vlLabel);
+    await page.goto(`${WP}/wp-admin/site-editor.php?postType=wp_template&postId=${theme}%2F%2Ffront-page&canvas=edit`);
+    await page.waitForFunction(() => window.wp?.data?.select('core/block-editor')?.getBlocks().length > 0, null, { timeout: 60000 });
+    await page.evaluate(() => wp.data.dispatch('core/preferences').set('core/edit-site', 'welcomeGuide', false));
+    const dockId = await page.evaluate(() => { const find = (bs) => { for (const b of bs) { if (b.name === 'villeda/dock-movil') return b.clientId; const r = find(b.innerBlocks); if (r) return r; } return null; }; return find(wp.data.select('core/block-editor').getBlocks()); });
+    check('front-page template holds the dock block (the assistant)', !!dockId);
+    await page.evaluate((id) => { wp.data.dispatch('core/block-editor').selectBlock(id); wp.data.dispatch('core/interface').enableComplementaryArea('core/edit-site', 'edit-site/block-inspector'); }, dockId);
+    await page.waitForSelector('.block-editor-block-inspector');
+    await page.getByLabel(dockJson.attributes.greeting.vlLabel, { exact: true }).waitFor({ timeout: 30000 }); // the fields render after the panel
+    const dockLabels = await page.$$eval('.block-editor-block-inspector label', (els) => els.map((e) => e.textContent.trim()));
+    const missingDock = dockLabelled.filter(([, a]) => !dockLabels.some((l) => l.startsWith(a.vlLabel))).map(([k]) => k);
+    check(`assistant: all ${dockLabelled.length} copy fields appear in the sidebar with their Spanish labels`, dockLabelled.length >= 100 && missingDock.length === 0, `missing ${missingDock.join(', ')}`);
+    const must = ['greeting', 'optWatch', 'optJewelry', 'optWedding', 'optStores', 'optBook', 'optAdvisor', 'qGender', 'qBrand', 'qPrice', 'jIntro', 'jMetalQ', 'jBudgetQ', 'wIntro', 'wWhenQ', 'waTry', 'waJewelry', 'waWedding', 'waAdvisor', 'typedSorry'];
+    check('assistant: greeting, questions, options and message templates are among the fields', must.every((k) => dockJson.attributes[k]?.vlLabel), must.filter((k) => !dockJson.attributes[k]?.vlLabel).join(','));
+    const greetingLabel = dockJson.attributes.greeting.vlLabel;
+    await page.getByLabel(greetingLabel, { exact: true }).fill(`${stamp} saludo`);
+    const got = await page.evaluate((id) => wp.data.select('core/block-editor').getBlockAttributes(id).greeting, dockId);
+    check('assistant: editing the greeting in the sidebar changes the block attribute', got === `${stamp} saludo`, got);
+    await page.evaluate((id) => wp.data.dispatch('core/block-editor').updateBlockAttributes(id, { greeting: undefined }), dockId);
 
     check('no console errors or page errors in the editors', consoleErrors.length === 0, consoleErrors.join('\n      '));
   } finally {

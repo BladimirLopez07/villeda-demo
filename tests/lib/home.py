@@ -182,6 +182,10 @@ def signature(block, slug):
             hrefs.append(next(mapped, "#unmapped") if h == "#" else path_of(h)[1] if path_of(h)[0] == HOST else h)
     # ARIA/keyboard attributes the class structure doesn't cover (the marquee's aria-hidden copy and tabindex="-1" links).
     flags = [(n.tag, k, n.attrs[k]) for n in [block] + list(block.iter()) for k in ("aria-hidden", "tabindex", "aria-labelledby", "role") if k in n.attrs]
+    if slug == "dock-movil":
+        # The board's hint is aria-hidden; here it is read and dismissible (it holds a button, which must not sit in aria-hidden); the
+        # bubble announces that it opens a dialog (aria-haspopup, aria-expanded, aria-controls are not in the flags list).
+        flags = [f for f in flags if f[:2] != ("span", "aria-hidden")]
     if slug == "carrusel-productos":
         # The WAI-ARIA tabs wiring the board lacks (roving tabindex, panel labelled by its tab) is asserted in check_carousel().
         flags = [f for f in flags if f[:2] not in (("button", "tabindex"), ("div", "aria-labelledby"))]
@@ -367,6 +371,15 @@ def prune_hidden_panels(block):
         pn.parent.children.remove(pn)
         pn.parent.items.remove(pn)
 
+def prune_assistant(block):
+    """Step 7: the dock also holds the assistant (the hint's dismiss button, the dialog and its JSON config), which the Home board
+    does not draw (the Chatbot and ChatMobile boards do, and tests/visual/page.mjs `chatbot` checks it). Compare only the board's part."""
+    drop = [n for n in block.iter() if n.tag == "script" or "vl-chat-hint__close" in n.classes or "vl-chat-panel" in n.classes]
+    for n in drop:
+        if n.parent and n in n.parent.children:
+            n.parent.children.remove(n)
+            n.parent.items.remove(n)
+
 def carousel_permalinks():
     """{sku: permalink} of the published products, from WP-CLI (Local)."""
     import json, subprocess
@@ -402,6 +415,8 @@ for slug in listed + [b for b in TEMPLATE_BLOCKS if b in board_blocks and b in w
         prune_hidden_panels(wp_blocks[slug])
     if slug == "newsletter":
         check_newsletter_status(wp_blocks[slug])
+    if slug == "dock-movil":
+        prune_assistant(wp_blocks[slug])
     want, got = signature(board_blocks[slug], slug), signature(wp_blocks[slug], slug)
     for name, w, g in zip(("text", "element/class structure", "aria-labels", "links", "aria-hidden/tabindex/labelledby/role attributes", "images (alt, theme file)"), want, got):
         if w != g:
@@ -483,7 +498,7 @@ if "guia-regalos" in listed and scripts.count("guia-regalos") != 1:
 # Task 8: carrusel-productos has a view.js (tabs + wishlist); printed exactly once while the block is on the page.
 if "carrusel-productos" in listed and scripts.count("carrusel-productos") != 1:
     fail(f"carrusel-productos/view.js printed {scripts.count('carrusel-productos')} times (want 1)")
-# Task 10: newsletter and dock-movil have a view.js each (validation / WhatsApp bubble); once each while on the page.
+# Task 10: newsletter and dock-movil have a view.js each (validation / the assistant); once each while on the page.
 for _b in ("newsletter", "dock-movil"):
     if scripts.count(_b) != 1:
         fail(f"{_b}/view.js printed {scripts.count(_b)} times (want 1)")
