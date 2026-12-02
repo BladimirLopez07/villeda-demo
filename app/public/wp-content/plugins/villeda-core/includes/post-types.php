@@ -72,6 +72,8 @@ function villeda_core_lead_topics() {
 		'wedding'   => 'Bodas y compromiso',
 		'service'   => 'Servicio de relojería',
 		'notify_me' => 'Avísame cuando llegue',
+		'notify_search' => 'Avísame (búsqueda del asistente)',
+		'chatbot'   => 'Asistente virtual',
 		'contact'   => 'Contacto',
 	);
 }

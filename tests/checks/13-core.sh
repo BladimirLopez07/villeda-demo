@@ -27,6 +27,13 @@ code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/wp-json/villeda/v1/staff/ap
 chk "HTTP GET /staff/appointments anonymous: 401 (got $code)" "$([ "$code" = 401 ] && echo 1 || echo 0)"
 code=$(curl -s -o /dev/null -w '%{http_code}' -X PATCH "$BASE/wp-json/villeda/v1/staff/appointments/1")
 chk "HTTP PATCH /staff/appointments/1 anonymous: 401 (got $code)" "$([ "$code" = 401 ] && echo 1 || echo 0)"
+code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$BASE/wp-json/villeda/v1/leads" -H 'Content-Type: application/json' -d '{"topic":"chatbot","answers":{"message":"x"}}')
+chk "HTTP POST /leads (assistant) without a nonce: 403 (got $code)" "$([ "$code" = 403 ] && echo 1 || echo 0)"
+cc=$(curl -s -D - -o /dev/null "$BASE/wp-json/villeda/v1/nonce" | tr -d '\r' | grep -i '^cache-control:' | head -1)
+nn=$(curl -s "$BASE/wp-json/villeda/v1/nonce" | jq -r '.nonce // empty')
+chk "HTTP GET /nonce: a nonce, never cached (got '${nn:+nonce}', '${cc}')" "$([ -n "$nn" ] && grep -qi 'no-store' <<<"$cc" && echo 1 || echo 0)"
+n=$(curl -s "$BASE/wp-json/villeda/v1/relojes?genero=hombre" | jq '.items | length')
+chk "HTTP GET /relojes (assistant results) is public: hombre watches (got $n)" "$([ "${n:-0}" -ge 1 ] && echo 1 || echo 0)"
 code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/wp-json/villeda/v1/stores")
 chk "HTTP GET /stores public: 200 (got $code)" "$([ "$code" = 200 ] && echo 1 || echo 0)"
 n=$(curl -s "$BASE/wp-json/villeda/v1/stores" | jq 'length')
@@ -49,7 +56,7 @@ for u in /agendar-cita/ /boda-y-compromiso/ /preguntas-frecuentes/ /contacto/ "$
   chk "HTTP $u (form with a nonce) is not cacheable: no-store (got '${cc}')" "$(grep -qi 'no-store' <<<"$cc" && echo 1 || echo 0)"
 done
 bin/wp post delete "$oos" --force >/dev/null
-for u in /nuestra-historia/ /producto/clasico-de-vestir/; do
+for u in / /nuestra-historia/ /producto/clasico-de-vestir/; do
 cc=$(curl -s -D - -o /dev/null "$BASE$u" | tr -d '\r' | grep -i '^cache-control:' | head -1)
 chk "HTTP $u (no form with a nonce) stays cacheable: no no-store (got '${cc}')" "$(grep -qi 'no-store' <<<"$cc" && echo 0 || echo 1)"
 done

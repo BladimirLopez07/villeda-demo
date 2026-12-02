@@ -390,6 +390,85 @@ try {
 	}
 	t( 'POST /leads rate limit: 6th gets 429', 429 === $codes[5] && 201 === $codes[4], implode( ',', $codes ) );
 
+	// ---- Step 7: the assistant's leads, nonce and watch results ---------------------------------------------------------
+	t_ip( '203.0.113.45' );
+	$leads_before = t_count( 'vl_lead' );
+	t( 'lead topics include chatbot and notify_search', isset( villeda_core_lead_topics()['chatbot'], villeda_core_lead_topics()['notify_search'] ) && 'Asistente virtual' === villeda_core_lead_topics()['chatbot'] );
+	list( $code, $d ) = t_req( 'POST', '/leads', array( 'topic' => 'chatbot', 'answers' => array( 'message' => 'Hola, vengo del asistente del sitio.', 'source' => 'chatbot' ), 'source_page' => 'https://example.com/?vl-core-test=1' ) );
+	$GLOBALS['t_posts'][] = $d['id'] ?? 0;
+	t( 'POST /leads topic chatbot with answers and no name or contact: 201, stored with no name, WhatsApp or email', 201 === $code && 'chatbot' === get_post_meta( $d['id'] ?? 0, 'vl_topic', true ) && '' === get_post_meta( $d['id'], 'vl_client_name', true ) && '' === get_post_meta( $d['id'], 'vl_client_whatsapp', true ) && 'chatbot' === ( json_decode( get_post_meta( $d['id'], 'vl_answers', true ), true )['source'] ?? '' ) );
+	$any_product = wc_get_products( array( 'limit' => 1, 'status' => 'publish', 'return' => 'ids' ) );
+	list( $code, $d ) = t_req( 'POST', '/leads', array( 'topic' => 'chatbot', 'answers' => array( 'message' => 'x' ), 'product_id' => $any_product[0] ) );
+	$GLOBALS['t_posts'][] = $d['id'] ?? 0;
+	t( 'POST /leads topic chatbot with a product: 201 and the product is stored', 201 === $code && (int) get_post_meta( $d['id'] ?? 0, 'vl_product_id', true ) === $any_product[0] );
+	list( $code, $d ) = t_req( 'POST', '/leads', array( 'topic' => 'chatbot' ) );
+	t( 'POST /leads topic chatbot without answers: 400 on answers', 400 === $code && isset( $d['data']['fields']['answers'] ) && 1 === count( $d['data']['fields'] ) );
+	list( $code, $d ) = t_req( 'POST', '/leads', array( 'topic' => 'chatbot', 'answers' => array( 'message' => '' ) ) );
+	t( 'POST /leads topic chatbot with only empty answers: 400 on answers', 400 === $code && isset( $d['data']['fields']['answers'] ) );
+	list( $code, $d ) = t_req( 'POST', '/leads', array( 'topic' => 'chatbot', 'answers' => array( 'message' => 'x' ), 'whatsapp' => '123' ) );
+	t( 'POST /leads topic chatbot with a bad WhatsApp: 400 on WhatsApp (given contacts are still checked)', 400 === $code && isset( $d['data']['fields']['whatsapp'] ) );
+	list( $code ) = t_req( 'POST', '/leads', array( 'topic' => 'chatbot', 'answers' => array( 'message' => 'x' ) ), false );
+	t( 'POST /leads topic chatbot without nonce: 403', 403 === $code );
+	t_ip( '203.0.113.70' );
+	list( $code ) = t_req( 'POST', '/leads', array( 'topic' => 'chatbot', 'answers' => array( 'message' => 'x' ), 'website' => 'bot' ) );
+	t( 'POST /leads topic chatbot with the honeypot filled: 400', 400 === $code );
+	t_ip( '203.0.113.71' );
+	list( $code, $d ) = t_req( 'POST', '/leads', array( 'topic' => 'notify_search', 'answers' => array( 'genero' => 'mujer', 'marca' => 'Longines' ), 'email' => 'buscar@example.com' ) );
+	$GLOBALS['t_posts'][] = $d['id'] ?? 0;
+	t( 'POST /leads notify_search with the search answers and an email, no name: 201', 201 === $code && 'notify_search' === get_post_meta( $d['id'] ?? 0, 'vl_topic', true ) && 'buscar@example.com' === get_post_meta( $d['id'], 'vl_client_email', true ) );
+	list( $code, $d ) = t_req( 'POST', '/leads', array( 'topic' => 'notify_search', 'answers' => array( 'genero' => 'mujer' ) ) );
+	t( 'POST /leads notify_search without a contact: 400 on the contact, not on the name', 400 === $code && isset( $d['data']['fields']['whatsapp'] ) && ! isset( $d['data']['fields']['name'] ) );
+	list( $code, $d ) = t_req( 'POST', '/leads', array( 'topic' => 'notify_search', 'email' => 'buscar@example.com' ) );
+	t( 'POST /leads notify_search without answers: 400 on answers', 400 === $code && isset( $d['data']['fields']['answers'] ) );
+	t( 'POST /leads assistant rejected requests create no lead', t_count( 'vl_lead' ) === $leads_before + 3 );
+	// GET /nonce: fresh, never cached, accepted by the POST routes.
+	$r = new WP_REST_Request( 'GET', '/villeda/v1/nonce' );
+	$res = rest_do_request( $r );
+	$nonce = $res->get_data()['nonce'] ?? '';
+	t( 'GET /nonce returns a wp_rest nonce with no-store headers', 200 === $res->get_status() && wp_verify_nonce( $nonce, 'wp_rest' ) && false !== strpos( (string) ( $res->get_headers()['Cache-Control'] ?? '' ), 'no-store' ) );
+	t_ip( '203.0.113.46' );
+	list( $code, $d ) = t_req( 'POST', '/leads', array( 'topic' => 'chatbot', 'answers' => array( 'message' => 'con el nonce de /nonce' ) ), $nonce );
+	$GLOBALS['t_posts'][] = $d['id'] ?? 0;
+	t( 'a nonce from /nonce is accepted by POST /leads', 201 === $code );
+	// GET /relojes: the assistant's watch results: published, catalog-visible watches only.
+	$relojes = get_term_by( 'slug', 'relojes', 'product_cat' );
+	$mk = function ( $name, $status, $vis, $sku ) use ( $relojes ) {
+		$p = new WC_Product_Simple();
+		$p->set_name( $name );
+		$p->set_status( $status );
+		$p->set_regular_price( '1234' );
+		$p->set_sku( $sku );
+		$p->set_catalog_visibility( $vis );
+		$p->set_category_ids( array( $relojes->term_id ) );
+		$id = $p->save();
+		$GLOBALS['t_posts'][] = $id;
+		return $id;
+	};
+	$w_ok    = $mk( 'vl-core-test reloj visible', 'publish', 'visible', 'VLCT-RELOJ-1' );
+	$w_cat   = $mk( 'vl-core-test reloj catalogo', 'publish', 'catalog', 'VLCT-RELOJ-2' );
+	$w_hid   = $mk( 'vl-core-test reloj oculto', 'publish', 'hidden', 'VLCT-RELOJ-3' );
+	$w_srch  = $mk( 'vl-core-test reloj solo busqueda', 'publish', 'search', 'VLCT-RELOJ-4' );
+	$w_draft = $mk( 'vl-core-test reloj borrador', 'draft', 'visible', 'VLCT-RELOJ-5' );
+	$rq = new WP_REST_Request( 'GET', '/villeda/v1/relojes' );
+	$rq->set_param( 'pmin', 1200 );
+	$rq->set_param( 'pmax', 1300 );
+	$rq->set_param( 'limit', 12 );
+	$rd  = rest_do_request( $rq )->get_data();
+	$ids = wp_list_pluck( $rd['items'], 'id' );
+	t( 'GET /relojes lists published watches visible in the catalog (visible and catalog)', in_array( $w_ok, $ids, true ) && in_array( $w_cat, $ids, true ) );
+	t( 'GET /relojes leaves out hidden, search-only and draft watches', ! in_array( $w_hid, $ids, true ) && ! in_array( $w_srch, $ids, true ) && ! in_array( $w_draft, $ids, true ), implode( ',', $ids ) );
+	$item = $rd['items'][ array_search( $w_ok, $ids, true ) ] ?? array();
+	t( 'GET /relojes item: SKU, price, link, purchasable, stores null when the watch has no availability map (= every store)', 'VLCT-RELOJ-1' === ( $item['sku'] ?? '' ) && 1234.0 === ( $item['price'] ?? 0 ) && '1,234.00' === ( $item['priceFmt'] ?? '' ) && get_permalink( $w_ok ) === ( $item['url'] ?? '' ) && true === ( $item['purchasable'] ?? null ) && array_key_exists( 'stores', $item ) && null === $item['stores'] );
+	update_post_meta( $w_ok, '_vl_store_availability', array( 'oakland-place' => 'stock', 'cc-miraflores' => 'order' ) );
+	$item = rest_do_request( $rq )->get_data()['items'][ array_search( $w_ok, wp_list_pluck( rest_do_request( $rq )->get_data()['items'], 'id' ), true ) ] ?? array();
+	t( 'GET /relojes item with an availability map lists only those stores', array( 'oakland-place', 'cc-miraflores' ) === array_values( array_intersect( $item['stores'] ?? array(), array( 'oakland-place', 'cc-miraflores' ) ) ) && 2 === count( $item['stores'] ?? array() ), wp_json_encode( $item['stores'] ?? null ) );
+	$rq2 = new WP_REST_Request( 'GET', '/villeda/v1/relojes' );
+	$rq2->set_param( 'pmax', 1 );
+	t( 'GET /relojes with a filter that matches nothing returns an empty list, the brands and the catalog link', array() === rest_do_request( $rq2 )->get_data()['items'] && is_array( rest_do_request( $rq2 )->get_data()['marcas'] ) && false !== strpos( rest_do_request( $rq2 )->get_data()['catalogo'], 'pmax=1' ) );
+	$rq3 = new WP_REST_Request( 'GET', '/villeda/v1/relojes' );
+	$rq3->set_param( 'genero', 'mujer' );
+	t( 'GET /relojes never lists jewelry or wedding pieces', ! array_intersect( wp_list_pluck( rest_do_request( $rq3 )->get_data()['items'], 'sku' ), array( 'J-ORO-001', 'B-ARO-001' ) ) );
+
 	// ---- Roles and staff routes ----------------------------------------------------------------------------------
 	t_ip( '203.0.113.50' );
 	list( $code, $ap_b ) = t_book( $B, '2026-12-08', '15:00', array( 'name' => 'Cliente De B' ) );
