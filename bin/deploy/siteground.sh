@@ -3,6 +3,8 @@
 #
 #   bin/deploy/siteground.sh check            read-only: what is on the server, which commit is deployed
 #   bin/deploy/siteground.sh code [--dry-run] the theme + villeda-core of the current commit (HEAD), then flush caches
+#   bin/deploy/siteground.sh guard on|off     the demo guard: 403 for AI agents and scripts (pages, API), authorship
+#                                             notice, view-source deterrent; purges the page cache
 #   bin/deploy/siteground.sh first            ONE TIME: back up the server DB, install WooCommerce, copy the Local DB,
 #                                             uploads and translations, rewrite URLs, hide from search engines, then `code`
 #
@@ -84,9 +86,27 @@ first() {
 	check
 }
 
+# The demo guard (villeda-core includes/demo-guard.php): 403 for AI agents and scripts on pages and the API, the authorship
+# notice, the view-source deterrent. Static files (CSS, JS, images) are served by SiteGround's front server without
+# WordPress or .htaccess, so they cannot be guarded from here (SiteGround Site Tools → Security can block bots there).
+GUARD_NOTICE='Demo © 2026 Bladimir López · Propuesta confidencial para Joyerías Villeda · Prohibida su reproducción total o parcial.'
+guard() {
+	case "${1:-}" in
+		on)
+			echo "== Demo guard ON"
+			remote "wp option update villeda_demo_protect 1 --quiet && wp option update villeda_demo_notice '$GUARD_NOTICE' --quiet
+				wp cache flush --quiet; wp sg purge 2>&1 | grep -i 'dynamic cache' || true" ;;
+		off)
+			echo "== Demo guard OFF"
+			remote "wp option delete villeda_demo_protect --quiet; wp cache flush --quiet; wp sg purge 2>&1 | grep -i 'dynamic cache' || true" ;;
+		*) echo "usage: $0 guard on|off"; exit 1 ;;
+	esac
+}
+
 case "${1:-check}" in
 	check) check ;;
 	code) code "${2:-}" ;;
 	first) first ;;
-	*) echo "usage: $0 check | code [--dry-run] | first"; exit 1 ;;
+	guard) guard "${2:-}" ;;
+	*) echo "usage: $0 check | code [--dry-run] | first | guard on|off"; exit 1 ;;
 esac
