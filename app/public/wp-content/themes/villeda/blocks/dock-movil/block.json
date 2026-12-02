@@ -4,7 +4,7 @@
 	"name": "villeda/dock-movil",
 	"title": "Barra móvil",
 	"category": "villeda",
-	"description": "Barra fija inferior en móvil (Agendar visita y WhatsApp) y burbuja del asistente. Va en la plantilla de la portada, no en el contenido de «Inicio». Hasta el chatbot (paso 7) la burbuja abre WhatsApp con el mismo mensaje.",
+	"description": "Barra fija inferior en móvil (Agendar visita y WhatsApp), burbuja y asistente virtual guiado (sin IA) que abre la burbuja en todas las páginas. Va en las plantillas, no en el contenido. Los textos del asistente se editan aquí.",
 	"textdomain": "villeda",
 	"attributes": {
 		"bubbleLabel": {
@@ -43,6 +43,563 @@
 			"default": "https://wa.me/50253444405?text=Hola%2C%20vengo%20del%20sitio%20web%20de%20Villeda%20y%20me%20gustar%C3%ADa%20recibir%20asesor%C3%ADa.",
 			"vlLabel": "WhatsApp, enlace con mensaje prellenado",
 			"vlField": "url"
+		},
+		"panelLabel": {
+			"type": "string",
+			"default": "Asistente Villeda",
+			"vlLabel": "Asistente: nombre accesible del diálogo"
+		},
+		"headName": {
+			"type": "string",
+			"default": "Asistente Villeda",
+			"vlLabel": "Asistente: nombre en la cabecera"
+		},
+		"headStatus": {
+			"type": "string",
+			"default": "En línea · responde al instante",
+			"vlLabel": "Asistente: estado en la cabecera"
+		},
+		"closeLabel": {
+			"type": "string",
+			"default": "Minimizar",
+			"vlLabel": "Asistente: botón de cerrar (escritorio), etiqueta accesible"
+		},
+		"backLabel": {
+			"type": "string",
+			"default": "Volver al sitio",
+			"vlLabel": "Asistente: botón de volver (móvil), etiqueta accesible"
+		},
+		"resetLabel": {
+			"type": "string",
+			"default": "Reiniciar conversación",
+			"vlLabel": "Asistente: botón de reiniciar, etiqueta accesible"
+		},
+		"inputLabel": {
+			"type": "string",
+			"default": "Escribe tu mensaje",
+			"vlLabel": "Asistente: campo de texto, etiqueta accesible"
+		},
+		"inputPlaceholder": {
+			"type": "string",
+			"default": "Escribe tu pregunta…",
+			"vlLabel": "Asistente: campo de texto, ejemplo"
+		},
+		"sendLabel": {
+			"type": "string",
+			"default": "Enviar",
+			"vlLabel": "Asistente: botón de enviar, etiqueta accesible"
+		},
+		"hintCloseLabel": {
+			"type": "string",
+			"default": "Cerrar sugerencia",
+			"vlLabel": "Globo de ayuda: botón de cerrar, etiqueta accesible"
+		},
+		"restart": {
+			"type": "string",
+			"default": "Empezar de nuevo",
+			"vlLabel": "Asistente: opción para empezar de nuevo"
+		},
+		"greeting": {
+			"type": "string",
+			"default": "¡Hola! Soy el asistente de Joyerías Villeda. Te ayudo a encontrar tu reloj, ubicar tu tienda o agendar una visita. Para joyería te conecto con un asesor por WhatsApp. ¿Por dónde empezamos?",
+			"vlLabel": "Bienvenida: saludo",
+			"vlField": "textarea"
+		},
+		"optWatch": {
+			"type": "string",
+			"default": "Busco un reloj",
+			"vlLabel": "Bienvenida: opción 1 (relojes)"
+		},
+		"optJewelry": {
+			"type": "string",
+			"default": "Joyería",
+			"vlLabel": "Bienvenida: opción 2 (joyería)"
+		},
+		"optWedding": {
+			"type": "string",
+			"default": "Anillos de compromiso",
+			"vlLabel": "Bienvenida: opción 3 (boda)"
+		},
+		"optStores": {
+			"type": "string",
+			"default": "Tiendas y horarios",
+			"vlLabel": "Bienvenida: opción 4 (tiendas)"
+		},
+		"optBook": {
+			"type": "string",
+			"default": "Agendar visita",
+			"vlLabel": "Bienvenida: opción 5 (cita)"
+		},
+		"optAdvisor": {
+			"type": "string",
+			"default": "Hablar con un asesor",
+			"vlLabel": "Bienvenida: opción 6 (asesor)"
+		},
+		"qGender": {
+			"type": "string",
+			"default": "¡Perfecto! ¿Es para hombre o para mujer?",
+			"vlLabel": "Relojes: pregunta de género"
+		},
+		"gMen": {
+			"type": "string",
+			"default": "Hombre",
+			"vlLabel": "Relojes: opción Hombre"
+		},
+		"gWomen": {
+			"type": "string",
+			"default": "Mujer",
+			"vlLabel": "Relojes: opción Mujer"
+		},
+		"gGift": {
+			"type": "string",
+			"default": "Es un regalo",
+			"vlLabel": "Relojes: opción Es un regalo"
+		},
+		"qBrand": {
+			"type": "string",
+			"default": "¿Tienes alguna marca en mente?",
+			"vlLabel": "Relojes: pregunta de marca"
+		},
+		"brandNone": {
+			"type": "string",
+			"default": "Sin preferencia",
+			"vlLabel": "Relojes: opción sin marca"
+		},
+		"qPrice": {
+			"type": "string",
+			"default": "¿Qué rango de precio te funciona?",
+			"vlLabel": "Relojes: pregunta de precio"
+		},
+		"price1": {
+			"type": "string",
+			"default": "Menos de Q5,000",
+			"vlLabel": "Relojes: rango de precio 1"
+		},
+		"price2": {
+			"type": "string",
+			"default": "Q5,000 – Q15,000",
+			"vlLabel": "Relojes: rango de precio 2"
+		},
+		"price3": {
+			"type": "string",
+			"default": "Q15,000 – Q30,000",
+			"vlLabel": "Relojes: rango de precio 3"
+		},
+		"price4": {
+			"type": "string",
+			"default": "Más de Q30,000",
+			"vlLabel": "Relojes: rango de precio 4"
+		},
+		"resultsText": {
+			"type": "string",
+			"default": "Estos son los que mejor encajan. Toca “Me interesa este” y te ayudo con el siguiente paso.",
+			"vlLabel": "Relojes: mensaje con resultados",
+			"vlField": "textarea"
+		},
+		"nearText": {
+			"type": "string",
+			"default": "No encontré exacto lo que buscas, pero estos están cerca:",
+			"vlLabel": "Relojes: mensaje con coincidencias cercanas"
+		},
+		"noneText": {
+			"type": "string",
+			"default": "Por ahora no tenemos relojes con esas características. Puedo avisarte cuando llegue uno así o pasarte con un asesor.",
+			"vlLabel": "Relojes: mensaje sin coincidencias",
+			"vlField": "textarea"
+		},
+		"cardPick": {
+			"type": "string",
+			"default": "Me interesa este",
+			"vlLabel": "Tarjeta de reloj: botón Me interesa"
+		},
+		"cardView": {
+			"type": "string",
+			"default": "Ver ficha",
+			"vlLabel": "Tarjeta de reloj: botón Ver ficha"
+		},
+		"cardStore": {
+			"type": "string",
+			"default": "Verlo en tienda",
+			"vlLabel": "Tarjeta de reloj: botón Verlo en tienda"
+		},
+		"moreOptions": {
+			"type": "string",
+			"default": "Ver más opciones",
+			"vlLabel": "Relojes: opción Ver más opciones"
+		},
+		"noMoreText": {
+			"type": "string",
+			"default": "Esas son todas las opciones con esos filtros. En el catálogo puedes verlas con más detalle.",
+			"vlLabel": "Relojes: mensaje cuando ya no hay más",
+			"vlField": "textarea"
+		},
+		"catalogLink": {
+			"type": "string",
+			"default": "Ver el catálogo",
+			"vlLabel": "Relojes: enlace al catálogo"
+		},
+		"notifyChip": {
+			"type": "string",
+			"default": "Avísame cuando llegue uno así",
+			"vlLabel": "Relojes: opción Avísame"
+		},
+		"notifyAsk": {
+			"type": "string",
+			"default": "¿A qué correo o WhatsApp te avisamos cuando llegue un reloj así?",
+			"vlLabel": "Avísame: pregunta del contacto"
+		},
+		"notifyPlaceholder": {
+			"type": "string",
+			"default": "Tu correo o WhatsApp…",
+			"vlLabel": "Avísame: campo de texto, ejemplo"
+		},
+		"notifyOk": {
+			"type": "string",
+			"default": "¡Listo! Te avisaremos cuando llegue un reloj así.",
+			"vlLabel": "Avísame: confirmación"
+		},
+		"notifyBad": {
+			"type": "string",
+			"default": "Escribe un correo válido o un WhatsApp de 8 dígitos.",
+			"vlLabel": "Avísame: error de contacto"
+		},
+		"pickedUser": {
+			"type": "string",
+			"default": "Me interesa el {reloj}",
+			"vlLabel": "Reloj elegido: mensaje del cliente ({reloj} = marca y referencia)"
+		},
+		"pickedBot": {
+			"type": "string",
+			"default": "¡Excelente elección! ¿Qué te gustaría hacer?",
+			"vlLabel": "Reloj elegido: pregunta"
+		},
+		"actTry": {
+			"type": "string",
+			"default": "Probármelo en tienda",
+			"vlLabel": "Reloj elegido: opción 1"
+		},
+		"actBuy": {
+			"type": "string",
+			"default": "Comprarlo en línea",
+			"vlLabel": "Reloj elegido: opción 2"
+		},
+		"actWa": {
+			"type": "string",
+			"default": "Preguntar por WhatsApp",
+			"vlLabel": "Reloj elegido: opción 3"
+		},
+		"storeQ": {
+			"type": "string",
+			"default": "¿En qué tienda te queda mejor?",
+			"vlLabel": "Reloj elegido: pregunta de tienda"
+		},
+		"storeDone": {
+			"type": "string",
+			"default": "Listo. Puedes agendar la hora aquí o confirmarla con un asesor por WhatsApp, que ya sabrá qué reloj buscas.",
+			"vlLabel": "Reloj elegido: mensaje tras elegir tienda",
+			"vlField": "textarea"
+		},
+		"buyText": {
+			"type": "string",
+			"default": "Te llevo al carrito para que lo compres en línea.",
+			"vlLabel": "Reloj elegido: mensaje al comprar en línea"
+		},
+		"handoffLabel": {
+			"type": "string",
+			"default": "El asesor recibirá este mensaje",
+			"vlLabel": "Entrega a WhatsApp: etiqueta del mensaje"
+		},
+		"btnBook": {
+			"type": "string",
+			"default": "Agendar",
+			"vlLabel": "Entrega a WhatsApp: botón de agendar"
+		},
+		"btnConfirm": {
+			"type": "string",
+			"default": "Confirmar por WhatsApp",
+			"vlLabel": "Entrega a WhatsApp: botón al probar en tienda"
+		},
+		"btnContinue": {
+			"type": "string",
+			"default": "Continuar en WhatsApp",
+			"vlLabel": "Entrega a WhatsApp: botón general"
+		},
+		"waTry": {
+			"type": "string",
+			"default": "Hola, vengo del asistente del sitio. Me interesa el {reloj} (Q {precio}). Quisiera probármelo en {tienda}.",
+			"vlLabel": "WhatsApp: probar un reloj en tienda ({reloj}, {precio}, {tienda})",
+			"vlField": "textarea"
+		},
+		"waWatch": {
+			"type": "string",
+			"default": "Hola, vengo del asistente del sitio. Me interesa el {reloj} (Q {precio}).",
+			"vlLabel": "WhatsApp: preguntar por un reloj ({reloj}, {precio})",
+			"vlField": "textarea"
+		},
+		"waSearch": {
+			"type": "string",
+			"default": "Hola, vengo del asistente del sitio. Busco un reloj{genero}.{marca}{precio}",
+			"vlLabel": "WhatsApp: búsqueda de reloj ({genero}, {marca}, {precio})",
+			"vlField": "textarea"
+		},
+		"waBrand": {
+			"type": "string",
+			"default": " Marca: {marca}.",
+			"vlLabel": "WhatsApp: fragmento de marca"
+		},
+		"waPrice": {
+			"type": "string",
+			"default": " Presupuesto: {rango}.",
+			"vlLabel": "WhatsApp: fragmento de presupuesto"
+		},
+		"jIntro": {
+			"type": "string",
+			"default": "Nuestra joyería la atiende directamente un asesor por WhatsApp. Te hago tres preguntas rápidas para pasarle tu consulta. ¿Qué pieza buscas?",
+			"vlLabel": "Joyería: mensaje inicial",
+			"vlField": "textarea"
+		},
+		"jPiece1": {
+			"type": "string",
+			"default": "Anillo",
+			"vlLabel": "Joyería: pieza 1"
+		},
+		"jPiece2": {
+			"type": "string",
+			"default": "Cadena o dije",
+			"vlLabel": "Joyería: pieza 2"
+		},
+		"jPiece3": {
+			"type": "string",
+			"default": "Aretes",
+			"vlLabel": "Joyería: pieza 3"
+		},
+		"jPiece4": {
+			"type": "string",
+			"default": "Pulsera",
+			"vlLabel": "Joyería: pieza 4"
+		},
+		"jMetalQ": {
+			"type": "string",
+			"default": "¿En qué material?",
+			"vlLabel": "Joyería: pregunta de material"
+		},
+		"jMetal1": {
+			"type": "string",
+			"default": "Oro",
+			"vlLabel": "Joyería: material 1"
+		},
+		"jMetal2": {
+			"type": "string",
+			"default": "Plata",
+			"vlLabel": "Joyería: material 2"
+		},
+		"jMetal3": {
+			"type": "string",
+			"default": "Diamantes",
+			"vlLabel": "Joyería: material 3"
+		},
+		"jMetal4": {
+			"type": "string",
+			"default": "Aún no sé",
+			"vlLabel": "Joyería: material 4 (sin definir)"
+		},
+		"jBudgetQ": {
+			"type": "string",
+			"default": "¿Es para regalo? ¿Qué presupuesto tienes en mente?",
+			"vlLabel": "Joyería: pregunta de regalo y presupuesto"
+		},
+		"jGift": {
+			"type": "string",
+			"default": "Es regalo",
+			"vlLabel": "Joyería: opción de regalo"
+		},
+		"jBudget1": {
+			"type": "string",
+			"default": "Menos de Q2,500",
+			"vlLabel": "Joyería: presupuesto 1"
+		},
+		"jBudget2": {
+			"type": "string",
+			"default": "Q2,500 – Q10,000",
+			"vlLabel": "Joyería: presupuesto 2"
+		},
+		"jBudget3": {
+			"type": "string",
+			"default": "Más de Q10,000",
+			"vlLabel": "Joyería: presupuesto 3"
+		},
+		"jBudget4": {
+			"type": "string",
+			"default": "Prefiero conversarlo",
+			"vlLabel": "Joyería: presupuesto 4 (sin definir)"
+		},
+		"jDone": {
+			"type": "string",
+			"default": "¡Gracias! Te paso con un asesor con todo esto, para que no tengas que repetirlo.",
+			"vlLabel": "Joyería: mensaje de cierre",
+			"vlField": "textarea"
+		},
+		"waJewelry": {
+			"type": "string",
+			"default": "Hola, vengo del asistente del sitio. Busco joyería: {pieza}{material}{regalo}{presupuesto}.",
+			"vlLabel": "WhatsApp: joyería ({pieza}, {material}, {regalo}, {presupuesto})",
+			"vlField": "textarea"
+		},
+		"wIntro": {
+			"type": "string",
+			"default": "¡Felicidades! Las piezas de boda las atiende un asesor en persona o por WhatsApp. ¿Qué buscas?",
+			"vlLabel": "Boda: mensaje inicial",
+			"vlField": "textarea"
+		},
+		"wRing1": {
+			"type": "string",
+			"default": "Anillo de compromiso",
+			"vlLabel": "Boda: opción 1"
+		},
+		"wRing2": {
+			"type": "string",
+			"default": "Argollas de matrimonio",
+			"vlLabel": "Boda: opción 2"
+		},
+		"wRing3": {
+			"type": "string",
+			"default": "Ambos",
+			"vlLabel": "Boda: opción 3"
+		},
+		"wWhenQ": {
+			"type": "string",
+			"default": "¿Para cuándo lo necesitas?",
+			"vlLabel": "Boda: pregunta de fecha"
+		},
+		"wWhen1": {
+			"type": "string",
+			"default": "Este mes",
+			"vlLabel": "Boda: fecha 1"
+		},
+		"wWhen2": {
+			"type": "string",
+			"default": "En 1 a 3 meses",
+			"vlLabel": "Boda: fecha 2"
+		},
+		"wWhen3": {
+			"type": "string",
+			"default": "Más adelante",
+			"vlLabel": "Boda: fecha 3"
+		},
+		"wWhenText1": {
+			"type": "string",
+			"default": "este mes",
+			"vlLabel": "WhatsApp: boda, fecha 1 dentro de la frase"
+		},
+		"wWhenText2": {
+			"type": "string",
+			"default": "los próximos 3 meses",
+			"vlLabel": "WhatsApp: boda, fecha 2 dentro de la frase"
+		},
+		"wWhenText3": {
+			"type": "string",
+			"default": "más adelante",
+			"vlLabel": "WhatsApp: boda, fecha 3 dentro de la frase"
+		},
+		"wDone": {
+			"type": "string",
+			"default": "Perfecto. Un asesor te escribe para preparar una cita privada con piezas según tu estilo.",
+			"vlLabel": "Boda: mensaje de cierre",
+			"vlField": "textarea"
+		},
+		"waWedding": {
+			"type": "string",
+			"default": "Hola, vengo del asistente del sitio. Busco {pieza}, para {cuando}. Me gustaría una cita privada.",
+			"vlLabel": "WhatsApp: boda ({pieza}, {cuando})",
+			"vlField": "textarea"
+		},
+		"storesText": {
+			"type": "string",
+			"default": "Estas son nuestras tiendas y su horario de hoy.",
+			"vlLabel": "Tiendas: mensaje"
+		},
+		"storesLink": {
+			"type": "string",
+			"default": "Ver todas las tiendas",
+			"vlLabel": "Tiendas: enlace a /tiendas/"
+		},
+		"storesOpen": {
+			"type": "string",
+			"default": "Abierto ahora",
+			"vlLabel": "Tiendas: etiqueta abierta"
+		},
+		"storesClosed": {
+			"type": "string",
+			"default": "Cerrado",
+			"vlLabel": "Tiendas: etiqueta cerrada"
+		},
+		"bookText": {
+			"type": "string",
+			"default": "¡Con gusto! Agenda tu visita en la tienda que prefieras.",
+			"vlLabel": "Agendar visita: mensaje"
+		},
+		"bookLink": {
+			"type": "string",
+			"default": "Agendar visita",
+			"vlLabel": "Agendar visita: botón"
+		},
+		"advisorQ": {
+			"type": "string",
+			"default": "¡Claro! ¿Sobre qué es tu consulta?",
+			"vlLabel": "Asesor: pregunta del tema"
+		},
+		"advTopic1": {
+			"type": "string",
+			"default": "Un reloj",
+			"vlLabel": "Asesor: tema 1"
+		},
+		"advTopic2": {
+			"type": "string",
+			"default": "Joyería",
+			"vlLabel": "Asesor: tema 2"
+		},
+		"advTopic3": {
+			"type": "string",
+			"default": "Boda y compromiso",
+			"vlLabel": "Asesor: tema 3"
+		},
+		"advTopic4": {
+			"type": "string",
+			"default": "Servicio o garantía",
+			"vlLabel": "Asesor: tema 4"
+		},
+		"advisorDone": {
+			"type": "string",
+			"default": "¡Listo! Te paso con un asesor por WhatsApp con este resumen, para que no tengas que repetir nada.",
+			"vlLabel": "Asesor: mensaje de cierre",
+			"vlField": "textarea"
+		},
+		"waAdvisor": {
+			"type": "string",
+			"default": "Hola, vengo del asistente del sitio. Quisiera hablar con un asesor sobre {tema}.",
+			"vlLabel": "WhatsApp: asesor ({tema})",
+			"vlField": "textarea"
+		},
+		"typedSorry": {
+			"type": "string",
+			"default": "Perdona, no te entendí del todo. Puedo ayudarte con relojes, joyería, anillos de compromiso, tiendas y citas. Elige una opción:",
+			"vlLabel": "Texto libre: disculpa y menú",
+			"vlField": "textarea"
+		},
+		"waJMetal": {
+			"type": "string",
+			"default": " en {material}",
+			"vlLabel": "WhatsApp: joyería, fragmento de material ({material})"
+		},
+		"waJGift": {
+			"type": "string",
+			"default": ", para regalo",
+			"vlLabel": "WhatsApp: joyería, fragmento de regalo"
+		},
+		"waJBudget": {
+			"type": "string",
+			"default": ", presupuesto de {rango}",
+			"vlLabel": "WhatsApp: joyería, fragmento de presupuesto ({rango})"
 		}
 	},
 	"supports": {

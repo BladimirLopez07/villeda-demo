@@ -314,6 +314,8 @@
 					el( wp.serverSideRender, {
 						block: blockName,
 						attributes: props.attributes,
+						// POST: a block with many fields (the assistant's copy, villeda/dock-movil) would overflow the URL of a GET (414).
+						httpMethod: 'POST',
 						urlQueryArgs: postId ? { post_id: postId } : undefined,
 						// Blocks that need a cart, a product or a signed-in client render nothing in the editor.
 						EmptyResponsePlaceholder: function () {
