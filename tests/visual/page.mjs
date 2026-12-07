@@ -2789,6 +2789,27 @@ export const PAGES = {
         }
         return { ok: off.length === 0, detail: off.join(' | ') || 'aligned' };
       });
+      // Owner 2026-12-07: the store cards (Home) have the same map height in a row and a resting shadow; and every theme
+      // or plugin asset is versioned by its file time, so a deploy is never hidden by a browser's cached copy.
+      await check('Home store cards: equal map heights at every width, a shadow on each card', async () => {
+        const off = [];
+        for (const w of SWEEP) {
+          const c = await ctxAt(w);
+          try {
+            const p = await open(c, `${WP}/`);
+            const r = await p.$$eval('[data-vl-block="tarjetas-tiendas"] .vl-store-card', (cs) => cs.map((x) => ({ map: Math.round(x.querySelector('.vl-store-card__map').getBoundingClientRect().height), shadow: getComputedStyle(x).boxShadow })));
+            const maps = new Set(r.map((x) => x.map));
+            if (maps.size > 1 || r.some((x) => !x.shadow || x.shadow === 'none')) off.push(`${w}: ${JSON.stringify(r.map((x) => x.map))} shadow ${r[0]?.shadow}`);
+          } finally { await c.close(); }
+        }
+        return { ok: off.length === 0, detail: off.join(' | ') || 'equal maps, shadow on' };
+      });
+      await check('every theme and villeda-core CSS/JS on Home carries ver=<its file time>', async () => {
+        const html = await (await fetch(`${WP}/`)).text();
+        const assets = [...html.matchAll(/wp-content\/(themes\/villeda|plugins\/villeda-core)\/([^'"?]+\.(?:css|js))\?ver=([0-9a-z.]+)/g)];
+        const bad = assets.filter(([, root, rel, ver]) => { const f = path.join(HERE, '..', '..', 'app', 'public', 'wp-content', root, rel); return !fs.existsSync(f) || String(Math.floor(fs.statSync(f).mtimeMs / 1000)) !== ver; });
+        return { ok: assets.length > 5 && bad.length === 0, detail: `${assets.length} assets; wrong ver: ${bad.map((b) => b[2] + '?ver=' + b[3]).join(', ') || 'none'}` };
+      });
       await check('buttons, badges and chips on 15 pages at 10 widths: badges on one line, no text spilling or clipped, inside their card, clear of the heart ("Abierto ahora" included)', async () => {
         const out = [];
         for (const w of SWEEP) {
