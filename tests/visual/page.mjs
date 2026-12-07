@@ -2208,6 +2208,46 @@ export const PAGES = {
         }
         return { ok: off.length === 0, detail: off.join(' | ') || 'equal maps, shadow on' };
       });
+      // Owner 2026-12-07 (2): the badge always on its own line under the store name (all cards alike); the italic word of a
+      // heading on sand at 4.5:1 or more ("en persona" was 3.55:1); the product card hover is a small zoom (no rotation, no swap).
+      await check('Home store cards: "Abierto ahora" sits under the store name on every card, at every width', async () => {
+        const off = [];
+        for (const w of SWEEP) {
+          const c = await ctxAt(w);
+          try {
+            const p = await open(c, `${WP}/`);
+            const r = await p.$$eval('[data-vl-block="tarjetas-tiendas"] .vl-store-card', (cs) => cs.map((x) => { const h = x.querySelector('.vl-h3').getBoundingClientRect(); const b = x.querySelector('.vl-badge').getBoundingClientRect(); return { below: b.top >= h.bottom - 1, left: Math.abs(b.left - h.left) <= 1 }; }));
+            if (r.some((x) => !x.below || !x.left)) off.push(`${w}: ${JSON.stringify(r)}`);
+          } finally { await c.close(); }
+        }
+        return { ok: off.length === 0, detail: off.join(' | ') || 'under the name, left-aligned' };
+      });
+      await check('the italic word of headings on sand sections is at least 4.5:1 against the sand (Home)', async () => {
+        const c = await ctxAt(1440);
+        try {
+          const p = await open(c, `${WP}/`);
+          const r = await p.$$eval('.vl-section--sand :is(.vl-display, .vl-h1, .vl-h2) em', (els) => els.map((e) => {
+            // rgb(…) is 0-255; color-mix() computes to color(srgb r g b) on a 0-1 scale.
+            const rgb = (s) => { const n = s.match(/\d*\.?\d+/g).slice(0, 3).map(Number); return s.startsWith('color(') ? n.map((v) => v * 255) : n; };
+            const L = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+            let bgEl = e; while (bgEl && getComputedStyle(bgEl).backgroundColor === 'rgba(0, 0, 0, 0)') bgEl = bgEl.parentElement;
+            const a = L(rgb(getComputedStyle(e).color)), b = L(rgb(getComputedStyle(bgEl).backgroundColor));
+            return { t: e.textContent.trim(), ratio: Math.round(((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)) * 100) / 100 };
+          }));
+          return { ok: r.length > 0 && r.every((x) => x.ratio >= 4.5), detail: JSON.stringify(r) };
+        } finally { await c.close(); }
+      });
+      await check('product card hover: a small zoom of the photo (scale 1.02-1.06), no rotation, no swap to the second photo', async () => {
+        const c = await ctx.browser().newContext({ ...CONTEXT, reducedMotion: 'no-preference', viewport: { width: 1440, height: 900 } });
+        try {
+          const p = await open(c, `${WP}/relojes/`);
+          const card = p.locator('.vl-product-card').first();
+          await card.hover();
+          await p.waitForTimeout(1200);
+          const st = await card.evaluate((x) => { const m = x.querySelector('.vl-product-card__img--main'); const a = x.querySelector('.vl-product-card__img--alt'); const mt = new DOMMatrixReadOnly(getComputedStyle(m).transform === 'none' ? undefined : getComputedStyle(m).transform); return { scale: Math.round(Math.hypot(mt.a, mt.b) * 100) / 100, rotated: Math.abs(mt.b) > 0.001, mainOpacity: getComputedStyle(m).opacity, altOpacity: a ? getComputedStyle(a).opacity : '0' }; });
+          return { ok: st.scale >= 1.02 && st.scale <= 1.06 && !st.rotated && st.mainOpacity === '1' && st.altOpacity === '0', detail: JSON.stringify(st) };
+        } finally { await c.close(); }
+      });
       await check('every theme and villeda-core CSS/JS on Home carries ver=<its file time>', async () => {
         const html = await (await fetch(`${WP}/`)).text();
         const assets = [...html.matchAll(/wp-content\/(themes\/villeda|plugins\/villeda-core)\/([^'"?]+\.(?:css|js))\?ver=([0-9a-z.]+)/g)];
