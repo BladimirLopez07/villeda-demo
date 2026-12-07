@@ -291,7 +291,7 @@ button.vl-map__pin { padding: 0; border: 0; background: none; font: inherit; col
 .vl-store-card { grid-template-rows: auto 1fr; align-content: start; box-shadow: 0 1px 2px rgb(48 46 41 / .06), 0 14px 34px -16px rgb(48 46 41 / .28); }
 .vl-store-card:hover { box-shadow: var(--wp--custom--shadow--lift); }
 .vl-store-card__map { align-self: start; }
-.vl-store-card__body > div:first-child { flex-wrap: wrap; row-gap: .5rem; } /* no room: the badge drops below the name */
+.vl-store-card__body > div:first-child { flex-direction: column; align-items: flex-start !important; gap: .6rem !important; } /* owner 2026-12-07: the badge always on its own line under the name, on every card alike */
 .vl-store-card__body .vl-badge { flex: none; }
 .vl-form-grid .vl-input, .vl-form-grid .vl-select { min-width: 0; width: 100%; }
 @container site (max-width: 1080px) {
@@ -307,3 +307,11 @@ button.vl-map__pin { padding: 0; border: 0; background: none; font: inherit; col
   #cita .vl-booking__summary .vl-btn { white-space: normal; text-align: center; line-height: 1.4; padding-block: .75rem; letter-spacing: .14em; }
   .vl-jewel-card .vl-btn { padding-inline: .9rem; gap: .5rem; letter-spacing: .12em; }
 }
+
+/* Owner 2026-12-07 (2) — HAND-WRITTEN (TODO: move into the design CSS).
+   - The italic word of a heading on sand ("en persona", "al servicio del tiempo") was gold-deep at 3.55:1; it takes the
+     same darker gold as the sand eyebrows (5.05:1).
+   - Product cards: the hover was a swap to the second photo, enlarged and rotated -4deg; now a small zoom of the photo. */
+.vl-section--sand :is(.vl-display, .vl-h1, .vl-h2) em { color: color-mix(in srgb, var(--wp--preset--color--gold-deep) 70%, var(--wp--preset--color--ink)); }
+.vl-product-card.vl-product-card:hover .vl-product-card__img--main { opacity: 1; transform: scale(1.04); }
+.vl-product-card.vl-product-card:hover .vl-product-card__img--alt { opacity: 0; transform: none; }
