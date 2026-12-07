@@ -286,6 +286,11 @@ button.vl-map__pin { padding: 0; border: 0; background: none; font: inherit; col
 .vl-badge { height: auto; min-height: 26px; } /* a badge that wraps grows with its text instead of spilling out */
 .vl-store-card__body .vl-badge { white-space: nowrap; }
 .vl-store-card, .vl-store-card__body { grid-template-columns: minmax(0, 1fr); } /* the card's track no longer grows to its content */
+/* Owner 2026-12-07: a resting shadow so the cards stand out from the sand background (the board's lift stays on hover), and
+   the map keeps its 16:9 height in every card of a row (the body takes any extra height when a store name wraps). */
+.vl-store-card { grid-template-rows: auto 1fr; align-content: start; box-shadow: 0 1px 2px rgb(48 46 41 / .06), 0 14px 34px -16px rgb(48 46 41 / .28); }
+.vl-store-card:hover { box-shadow: var(--wp--custom--shadow--lift); }
+.vl-store-card__map { align-self: start; }
 .vl-store-card__body > div:first-child { flex-wrap: wrap; row-gap: .5rem; } /* no room: the badge drops below the name */
 .vl-store-card__body .vl-badge { flex: none; }
 .vl-form-grid .vl-input, .vl-form-grid .vl-select { min-width: 0; width: 100%; }
