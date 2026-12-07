@@ -30,6 +30,7 @@
 .vl-chat__msg { overflow-wrap: anywhere; }
 .vl-chat__quick .vl-chip { text-align: left; }
 .vl-chat__quick .vl-chip[disabled] { opacity: .55; cursor: default; }
+.vl-chat__quick .vl-chip[aria-pressed="true"] { background: var(--wp--preset--color--carbon); border-color: var(--wp--preset--color--carbon); color: var(--wp--preset--color--ivory); } /* a pressed toggle ("Es regalo"): the design's pressed chip; the chat's white chip background hid its ivory text */
 .vl-chat__quick a.vl-chip { text-decoration: none; }
 .vl-chat__body.is-restored .vl-chat__quick .vl-chip[disabled] { opacity: .55; }
 .vl-chat__typing { margin: 0; }

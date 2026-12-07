@@ -2418,6 +2418,26 @@ export const PAGES = {
           const jb = chipsOf(section(7));
           return { ok: a[0] === J_INTRO && a[1].join() === 'Anillo,Cadena o dije,Aretes,Pulsera' && b[0] === J_METAL_Q && b[1].join() === 'Oro,Plata,Diamantes,Aún no sé' && d[0] === J_BUDGET_Q && d[1].filter((x) => x !== 'Es regalo').join() === 'Menos de Q2,500,Q2,500 – Q10,000,Más de Q10,000,Prefiero conversarlo' && d[1].includes('Es regalo') && jb.length === 12, detail: JSON.stringify([a, b, d]).slice(0, 400) };
         });
+        // Step 7 verifier 2026-12-07: the pressed "Es regalo" toggle was ivory on white (1.07:1); no test pressed it.
+        for (const width of [1440, 834, 390]) {
+          await check(`C12: ${width}: Joyería with "Es regalo" pressed: the pressed chip is readable (4.5:1), axe clean`, async () => {
+            const c = await ctx.browser().newContext({ ...CONTEXT, viewport: { width, height: 900 } });
+            try {
+              const page = await chat(c, width);
+              await openChat(page);
+              await pick(page, 'Joyería'); await pick(page, 'Anillo'); await pick(page, 'Oro'); await pick(page, 'Es regalo');
+              const st = await page.evaluate(() => {
+                const b = [...document.querySelectorAll('#vl-chat .vl-chat__quick button')].find((x) => x.textContent.trim() === 'Es regalo');
+                const rgb = (s) => { const n = s.match(/\d*\.?\d+/g).slice(0, 3).map(Number); return s.startsWith('color(') ? n.map((v) => v * 255) : n; };
+                const L = ([r, g, bl]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(bl); };
+                const cs = getComputedStyle(b); const a = L(rgb(cs.color)), bg = L(rgb(cs.backgroundColor));
+                return { pressed: b.getAttribute('aria-pressed'), color: cs.color, bg: cs.backgroundColor, ratio: Math.round(((Math.max(a, bg) + 0.05) / (Math.min(a, bg) + 0.05)) * 100) / 100 };
+              });
+              const viol = await axe(page);
+              return { ok: st.pressed === 'true' && st.ratio >= 4.5 && viol.length === 0, detail: `${JSON.stringify(st)}; axe ${viol.join(' | ') || 0}` };
+            } finally { await c.close(); }
+          });
+        }
         for (const [piece, metal, budget, gift, spoken, userText] of JEW) {
           await check(`C5: ${piece} · ${metal} · ${budget}${gift ? ' · regalo' : ''} -> the board's message form`, async () => {
             await reset(page);
