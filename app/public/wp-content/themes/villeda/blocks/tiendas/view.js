@@ -4,7 +4,7 @@
  * - Open now: per store row, from data-vl-hours (weekday -> [open, close]) and data-vl-closed (closed dates), for the
  *   date and time in America/Guatemala (Intl, no DST). Same classes and texts as blocks/tarjetas-tiendas; the server
  *   renders the same value, this keeps it right for a cached page. Recomputed every minute.
- * - Zone filter (tabs in the hero, board: DCLogic zone): click or arrows/Home/End; hides the other rows, updates the count.
+ * - Zone buttons (in the hero): scroll to the zone's first store and highlight its stores; "Todas" goes back to the list (owner 2026-12-08: no filtering).
  * - Active store (board: active): hover, focus or click on a row, or click/Enter on a map pin, highlights the row and the
  *   pin; a pin whose row is filtered out resets the filter to "Todas".
  */
@@ -47,7 +47,7 @@
 	function init( block ) {
 		var rows = Array.prototype.slice.call( block.querySelectorAll( '[data-vl-store]' ) );
 		var pins = Array.prototype.slice.call( block.querySelectorAll( '[data-vl-pin]' ) );
-		var tabs = Array.prototype.slice.call( block.querySelectorAll( '[role="tab"]' ) );
+		var tabs = Array.prototype.slice.call( block.querySelectorAll( '[data-vl-zones] [data-zone]' ) );
 		var tablist = block.querySelector( '[data-vl-zones]' );
 		var count = block.querySelector( '[data-vl-count]' );
 		var label = block.querySelector( '[data-vl-open-label]' );
@@ -114,48 +114,53 @@
 			} );
 		}
 
-		function setZone( z ) {
-			zone = z;
-			var n = 0;
+		// Owner 2026-12-08: a zone or a pin no longer filters the list (hiding stores confused). It scrolls to the store(s),
+		// highlights them for a few seconds and moves focus to the first one; "Todas" goes back to the top of the list.
+		var reduce = window.matchMedia && window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
+		var fade = 0;
+		function highlight( list2 ) {
+			window.clearTimeout( fade );
 			rows.forEach( function ( row ) {
-				var show = z === 'all' || row.getAttribute( 'data-zone' ) === z;
-				row.hidden = ! show;
-				n += show ? 1 : 0;
+				row.classList.toggle( 'is-highlight', list2.indexOf( row ) > -1 );
 			} );
-			tabs.forEach( function ( tab ) {
-				var on = tab.getAttribute( 'data-zone' ) === z;
-				tab.setAttribute( 'aria-selected', on ? 'true' : 'false' );
-				tab.tabIndex = on ? 0 : -1;
-				if ( on && list ) {
-					list.setAttribute( 'role', 'tabpanel' );
-					list.setAttribute( 'aria-labelledby', tab.id || '' );
-				}
-			} );
-			if ( count ) {
-				count.textContent = String( n );
+			if ( list2.length ) {
+				fade = window.setTimeout( function () {
+					highlight( [] );
+				}, 4000 );
 			}
+		}
+		function goTo( row ) {
+			if ( ! row ) {
+				return;
+			}
+			row.scrollIntoView( { behavior: reduce ? 'auto' : 'smooth', block: 'start' } );
+			row.focus( { preventScroll: true } );
+		}
+		function goZone( z ) {
+			tabs.forEach( function ( tab ) {
+				tab.setAttribute( 'aria-pressed', tab.getAttribute( 'data-zone' ) === z && 'all' !== z ? 'true' : 'false' );
+			} );
+			if ( 'all' === z ) {
+				highlight( [] );
+				if ( list ) {
+					list.scrollIntoView( { behavior: reduce ? 'auto' : 'smooth', block: 'start' } );
+				}
+				return;
+			}
+			var hits = rows.filter( function ( row ) {
+				return row.getAttribute( 'data-zone' ) === z;
+			} );
+			highlight( hits );
+			goTo( hits[ 0 ] );
 		}
 
 		if ( tablist ) {
-			var ti = 0;
 			tabs.forEach( function ( tab ) {
-				tab.id = tab.id || 'vl-zone-' + ( ++ti );
 				tab.addEventListener( 'click', function () {
-					setZone( tab.getAttribute( 'data-zone' ) );
-				} );
-				tab.addEventListener( 'keydown', function ( e ) {
-					var i = tabs.indexOf( tab );
-					var to = e.key === 'ArrowRight' ? ( i + 1 ) % tabs.length : e.key === 'ArrowLeft' ? ( i - 1 + tabs.length ) % tabs.length : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : -1;
-					if ( to < 0 ) {
-						return;
-					}
-					e.preventDefault();
-					tabs[ to ].focus();
-					setZone( tabs[ to ].getAttribute( 'data-zone' ) );
+					goZone( tab.getAttribute( 'data-zone' ) );
 				} );
 			} );
 			tablist.hidden = false;
-			setZone( zone );
 		}
 
 		rows.forEach( function ( row ) {
@@ -175,10 +180,9 @@
 			pin.addEventListener( 'click', function () {
 				var slug = pin.getAttribute( 'data-vl-pin' );
 				var row = block.querySelector( '[data-vl-store="' + slug + '"]' );
-				if ( row && row.hidden ) {
-					setZone( 'all' );
-				}
 				setActive( slug );
+				highlight( row ? [ row ] : [] );
+				goTo( row );
 			} );
 		} );
 

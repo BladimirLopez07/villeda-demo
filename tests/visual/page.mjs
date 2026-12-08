@@ -1171,26 +1171,27 @@ export const PAGES = {
       });
       // Interactions: zone filter (tabs) and the active store (row <-> map pin), by pointer and by keyboard.
       page = await open(ctx, `${WP}/tiendas/`);
-      await check('zone tabs: "Zona 10" shows 3 stores, count updates, aria-selected moves', async () => {
-        await page.getByRole('tab', { name: 'Zona 10', exact: true }).click();
-        const vis = await page.locator('.vl-store-row:visible').count();
-        const meta = await page.locator('.vl-stores-list .vl-meta').innerText();
-        const sel = await page.$$eval('[role="tab"]', (els) => els.filter((e) => e.getAttribute('aria-selected') === 'true').map((e) => e.textContent.trim()));
-        await page.getByRole('tab', { name: 'Todas' }).click();
-        return { ok: vis === 3 && /^3 tiendas/.test(meta) && sel.length === 1 && sel[0] === 'Zona 10' && (await page.locator('.vl-store-row:visible').count()) === 7, detail: `${vis} rows; "${meta.replace(/\s+/g, ' ')}"; selected ${sel}` };
+      // Owner 2026-12-08: zones and pins no longer filter (hiding stores confused); they scroll to the store and highlight it.
+      const visibleRows = () => page.locator('.vl-store-row:visible').count();
+      const highlighted = () => page.$$eval('.vl-store-row.is-highlight h2', (els) => els.map((e) => e.textContent.trim()));
+      const inView = (name) => page.locator('.vl-store-row', { has: page.locator('h2', { hasText: name }) }).evaluate((r) => { const b = r.getBoundingClientRect(); return b.top >= 60 && b.top < innerHeight * 0.6; });
+      await check('zone buttons: "Zona 10" keeps all 7 stores, scrolls to Oakland Place and highlights the 3 Zona 10 stores; aria-pressed moves; "Todas" clears it', async () => {
+        await page.getByRole('button', { name: 'Zona 10', exact: true }).click();
+        await page.waitForTimeout(900);
+        const st = { rows: await visibleRows(), hl: await highlighted(), view: await inView('Oakland Place'), pressed: await page.$$eval('[data-vl-zones] [aria-pressed="true"]', (els) => els.map((e) => e.textContent.trim())), focus: await page.evaluate(() => document.activeElement.closest('.vl-store-row')?.querySelector('h2')?.textContent.trim()) };
+        await page.getByRole('button', { name: 'Todas', exact: true }).click();
+        await page.waitForTimeout(600);
+        const after = { rows: await visibleRows(), hl: await highlighted() };
+        return { ok: st.rows === 7 && JSON.stringify(st.hl) === JSON.stringify(['Oakland Place', 'Galerías La Pradera', 'C.C. Próceres']) && st.view && st.pressed.join() === 'Zona 10' && st.focus === 'Oakland Place' && after.rows === 7 && after.hl.length === 0, detail: JSON.stringify({ st, after }) };
       });
-      await check('zone tabs by keyboard: arrows move and select, Home/End, roving tabindex', async () => {
-        await page.getByRole('tab', { name: 'Todas' }).focus();
-        await page.keyboard.press('ArrowRight');
-        const a = await page.evaluate(() => [document.activeElement.textContent.trim(), document.activeElement.getAttribute('aria-selected')]);
-        const n = await page.locator('.vl-store-row:visible').count();
-        await page.keyboard.press('End');
-        const b = await page.evaluate(() => document.activeElement.textContent.trim());
-        const m = await page.locator('.vl-store-row:visible').count();
-        await page.keyboard.press('Home');
-        const c = await page.evaluate(() => document.activeElement.textContent.trim());
-        const tabs = await page.$$eval('[role="tab"]', (els) => els.map((e) => e.tabIndex));
-        return { ok: a[0] === 'Zona 10' && a[1] === 'true' && n === 3 && /El Salvador/.test(b) && m === 1 && c === 'Todas' && tabs.filter((x) => x === 0).length === 1, detail: `${a}; ${n}; ${b}; ${m}; ${c}; tabindex ${tabs}` };
+      await check('zone buttons by keyboard: Tab reaches them, Enter scrolls to and focuses the zone\'s first store', async () => {
+        await page.getByRole('button', { name: 'Todas', exact: true }).focus();
+        await page.keyboard.press('Tab');
+        const name = await page.evaluate(() => document.activeElement.textContent.trim());
+        await page.keyboard.press('Enter');
+        await page.waitForTimeout(900);
+        const focus = await page.evaluate(() => document.activeElement.closest('.vl-store-row')?.querySelector('h2')?.textContent.trim());
+        return { ok: name === 'Zona 10' && focus === 'Oakland Place' && (await visibleRows()) === 7, detail: `${name} -> ${focus}` };
       });
       await check('hover/focus on a row highlights it and its map pin', async () => {
         await rows(page).nth(3).hover();
@@ -1200,21 +1201,26 @@ export const PAGES = {
         const act2 = await page.$$eval('.vl-store-row.is-active h2', (els) => els.map((e) => e.textContent.trim()));
         return { ok: act.length === 1 && act[0] === 'C.C. Miraflores' && pin[0] === 'C.C. Miraflores' && act2.length === 1 && act2[0] === 'C.C. Portales', detail: `${act}/${pin}; focus -> ${act2}` };
       });
-      await check('map pin: click and keyboard (Enter) select the store, aria-pressed follows', async () => {
+      await check('map pin: click and keyboard (Enter) scroll to the store, highlight it and focus it; aria-pressed follows; nothing is hidden', async () => {
         await page.locator('.vl-map__pin', { hasText: 'C.C. Peri Roosevelt' }).click();
-        const a = await page.$$eval('.vl-store-row.is-active h2', (els) => els.map((e) => e.textContent.trim()));
+        await page.waitForTimeout(900);
+        const a = { hl: await highlighted(), view: await inView('C.C. Peri Roosevelt'), focus: await page.evaluate(() => document.activeElement.closest('.vl-store-row')?.querySelector('h2')?.textContent.trim()) };
         await page.locator('.vl-map__pin', { hasText: 'Oakland Place' }).focus();
         await page.keyboard.press('Enter');
-        const b = await page.$$eval('.vl-store-row.is-active h2', (els) => els.map((e) => e.textContent.trim()));
+        await page.waitForTimeout(900);
+        const b = { hl: await highlighted(), view: await inView('Oakland Place') };
         const pressed = await page.$$eval('.vl-map__pin[aria-pressed="true"]', (els) => els.map((e) => e.textContent.trim()));
-        return { ok: a[0] === 'C.C. Peri Roosevelt' && a.length === 1 && b[0] === 'Oakland Place' && pressed.length === 1 && pressed[0] === 'Oakland Place', detail: `${a} -> ${b}; pressed ${pressed}` };
+        return { ok: a.hl.join() === 'C.C. Peri Roosevelt' && a.view && a.focus === 'C.C. Peri Roosevelt' && b.hl.join() === 'Oakland Place' && b.view && pressed.join() === 'Oakland Place' && (await visibleRows()) === 7, detail: JSON.stringify({ a, b, pressed }) };
       });
-      await check('a pin whose store is filtered out resets the filter to "Todas"', async () => {
-        await page.getByRole('tab', { name: 'Zona 11' }).click();
-        await page.locator('.vl-map__pin', { hasText: 'C.C. Portales' }).click();
-        const n = await page.locator('.vl-store-row:visible').count();
-        const active = await page.locator('.vl-store-row.is-active h2').innerText();
-        return { ok: n === 7 && active === 'C.C. Portales', detail: `${n} rows; ${active}` };
+      await check('"Abierto ahora" sits under the store name, compact (one line, not stretched), on every row at 1440, 834 and 390', async () => {
+        const off = [];
+        for (const w of [1440, 834, 390]) {
+          await page.setViewportSize({ width: w, height: 900 });
+          const r = await page.$$eval('.vl-store-row', (rs) => rs.map((x) => { const h = x.querySelector('h2').getBoundingClientRect(); const b = x.querySelector('[data-vl-store-status]').getBoundingClientRect(); return { n: x.querySelector('h2').textContent.trim(), below: b.top >= h.bottom - 1, left: Math.abs(b.left - h.left) <= 1, h: Math.round(b.height), w: Math.round(b.width) }; }));
+          for (const x of r) if (!x.below || !x.left || x.h > 32 || x.w > 200) off.push(`${w} ${x.n}: ${JSON.stringify(x)}`);
+        }
+        await page.setViewportSize({ width: 1440, height: 1000 });
+        return { ok: off.length === 0, detail: off.slice(0, 4).join(' | ') || 'under the name, compact' };
       });
       await page.close();
       // The header: "Tiendas" is the current nav item.
@@ -2825,7 +2831,9 @@ export const PAGES = {
               }
             }
           }
-          if (!oneLine || clipped || outside || spills || hits || overlaps) bad.push(`${label}${!oneLine ? ' [wraps]' : ''}${clipped ? ' [clipped]' : ''}${spills ? ' [text spills out of its box]' : ''}${outside ? ' [outside its card]' : ''}${hits ? ' [covers the heart]' : ''}${overlaps ? ' [sits on its neighbour\'s text]' : ''}`);
+          // A badge is a small label: taller than two lines means its container stretched it (/tiendas/, 2026-12-08).
+          const stretched = el.matches('.vl-badge') && r.height > 48;
+          if (!oneLine || clipped || outside || spills || hits || overlaps || stretched) bad.push(`${label}${!oneLine ? ' [wraps]' : ''}${clipped ? ' [clipped]' : ''}${spills ? ' [text spills out of its box]' : ''}${outside ? ' [outside its card]' : ''}${hits ? ' [covers the heart]' : ''}${overlaps ? ' [sits on its neighbour\'s text]' : ''}${stretched ? ' [badge stretched]' : ''}`);
         }
         return bad;
       };
