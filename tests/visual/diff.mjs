@@ -210,7 +210,7 @@ async function runAxe(page, block) {
   }, block ? `[data-vl-block="${block}"]` : null);
 }
 
-// thresholds.json: { default, blocks: {slug: {max, reason}}, pages: {page: {pending: [slug], blocks: {slug: {max|skip, reason}}}} }
+// thresholds.json: { default, blocks: {slug: {max, reason}}, pages: {page: {pending: [slug], blocks: {slug: {max|skip, shifts, reason}}}} }
 function rules(page) {
   const t = JSON.parse(fs.readFileSync(path.join(HERE, 'thresholds.json'), 'utf8'));
   const pg = t.pages?.[page] ?? {};
@@ -287,8 +287,12 @@ async function pass(browser, page, opts, refs, outDir, mutation = {}) {
       // Block position: the per-block captures can't see space BETWEEN blocks (a 24 px flow gap), so the
       // document top of each compared block must match the board's. Home only: the parts page has other content around.
       if (page === 'home') {
+        // A block marked `shifts` in thresholds.json (an accepted deviation that changes its height) moves the blocks
+        // below it by exactly its height change, and no more.
+        const shiftAbove = (slug) => Object.entries(W.blocks).filter(([s, b]) => s !== slug && rule(s).shifts && W.tops[s] && W.tops[s].ref < W.tops[slug].ref).reduce((sum, [, b]) => sum + (b.dh || 0), 0);
         for (const [slug, t] of Object.entries(W.tops)) {
-          t.delta = t.wp - t.ref;
+          t.shift = shiftAbove(slug);
+          t.delta = t.wp - t.ref - t.shift;
           if (Math.abs(t.delta) > TOP_TOLERANCE) fail(`${width} ${slug}: top ${t.wp.toFixed(1)} vs board ${t.ref.toFixed(1)} (Δ ${t.delta.toFixed(1)} px > ${TOP_TOLERANCE})`);
         }
         for (const [slug, b] of Object.entries(W.blocks)) {

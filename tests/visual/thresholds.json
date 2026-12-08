@@ -9,6 +9,15 @@
         "footer": {
           "skip": true,
           "reason": "Home board footer is an older variant; the footer template part is judged against the Footer board in --page parts (flag #19)"
+        },
+        "tarjetas-tiendas": {
+          "max": 0.16,
+          "shifts": true,
+          "reason": "Owner correction 2026-12-01: the board's 'Abierto ahora' badge spills out of the store card (flag 40, the board is 858px wide at 834); here it drops below the name when there is no room, so the cards are taller and the blocks below move by that height (shifts)."
+        },
+        "carrusel-productos": {
+          "max": 0.012,
+          "reason": "Owner correction 2026-12-01: on phones the product card's 'Pruébalo en tienda' badge is two lines inside its box (the board's one-line badge ran into the heart)."
         }
       }
     }
