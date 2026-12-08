@@ -24,6 +24,7 @@ const WP = process.env.VL_WP_URL || 'http://localhost:10003';
 // Node's fetch reuses keep-alive sockets. Twice in a full run (step 7, C9) a GET failed with a bare "fetch failed" that does
 // not reproduce in isolation (most likely the server closing an idle socket as it is reused). Reads (GET/HEAD) are retried
 // once and the cause is printed, so it stays visible; POSTs are never retried (no duplicate leads or orders).
+let fetchRetries = 0;
 const nodeFetch = globalThis.fetch;
 globalThis.fetch = async (input, init = {}) => {
   try {
@@ -31,6 +32,7 @@ globalThis.fetch = async (input, init = {}) => {
   } catch (e) {
     const method = String(init.method || 'GET').toUpperCase();
     if (!(e instanceof TypeError) || !['GET', 'HEAD'].includes(method)) throw e;
+    fetchRetries += 1;
     console.log(`note: retried ${method} ${String(input).replace(WP, '')} after a network error (${e.cause?.code || ''} ${e.cause?.message || e.message})`);
     return nodeFetch(input, init);
   }
@@ -1211,6 +1213,10 @@ export const PAGES = {
         const b = { hl: await highlighted(), view: await inView('Oakland Place') };
         const pressed = await page.$$eval('.vl-map__pin[aria-pressed="true"]', (els) => els.map((e) => e.textContent.trim()));
         return { ok: a.hl.join() === 'C.C. Peri Roosevelt' && a.view && a.focus === 'C.C. Peri Roosevelt' && b.hl.join() === 'Oakland Place' && b.view && pressed.join() === 'Oakland Place' && (await visibleRows()) === 7, detail: JSON.stringify({ a, b, pressed }) };
+      });
+      await check('map note reads only "Mapa ilustrativo" (owner 2026-12-08: no promise of Google Maps)', async () => {
+        const t = (await page.locator('.vl-map__note').innerText()).trim();
+        return { ok: t === 'Mapa ilustrativo', detail: t };
       });
       await check('"Abierto ahora" sits under the store name, compact (one line, not stretched), on every row at 1440, 834 and 390', async () => {
         const off = [];
@@ -3538,6 +3544,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const r = await runPages(browser, names);
     failures = r.filter((x) => !x.ok).length;
     console.log(`${failures ? 'FAIL' : 'PASS'} pages (${names.join(', ')}): ${r.length - failures}/${r.length} assertions, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+    console.log(`note: ${fetchRetries} network retr${fetchRetries === 1 ? 'y' : 'ies'} in this run (0 expected; more means the flaky fetch is back)`);
   } finally {
     await browser.close();
   }
