@@ -165,10 +165,10 @@ $villeda_wrapper = get_block_wrapper_attributes( array( 'data-vl-block' => 'tien
     <nav aria-label="Ruta de navegación"><ol class="vl-breadcrumb"><li><a href="<?php echo esc_url( home_url( '/' ) ); ?>">Inicio</a></li><li aria-current="page">Tiendas</li></ol></nav>
     <h1 class="vl-h1"><?php echo wp_kses( $villeda_a['title'], $villeda_em ); ?></h1>
     <p class="vl-lead"><?php echo esc_html( $villeda_a['lead'] ); ?></p>
-    <div class="vl-tabs" role="tablist" aria-label="Filtrar por zona" style="width: 100%" data-vl-zones hidden>
-      <button class="vl-tabs__tab" type="button" role="tab" id="vl-zone-all" aria-selected="true" aria-controls="vl-stores-list" data-zone="all">Todas</button>
+    <div class="vl-tabs" role="group" aria-label="Ir a las tiendas de una zona" style="width: 100%" data-vl-zones hidden>
+      <button class="vl-tabs__tab" type="button" aria-pressed="false" aria-controls="vl-stores-list" data-zone="all">Todas</button>
 <?php foreach ( $villeda_zones as $villeda_z ) : ?>
-      <button class="vl-tabs__tab" type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="vl-stores-list" data-zone="<?php echo esc_attr( $villeda_z ); ?>"><?php echo esc_html( $villeda_zone_labels[ $villeda_z ] ?? $villeda_z ); ?></button>
+      <button class="vl-tabs__tab" type="button" aria-pressed="false" aria-controls="vl-stores-list" data-zone="<?php echo esc_attr( $villeda_z ); ?>"><?php echo esc_html( $villeda_zone_labels[ $villeda_z ] ?? $villeda_z ); ?></button>
 <?php endforeach; ?>
     </div>
   </div>
@@ -192,13 +192,13 @@ $villeda_wrapper = get_block_wrapper_attributes( array( 'data-vl-block' => 'tien
 		$villeda_tels[] = '<a href="' . esc_url( 'tel:+502' . $villeda_s['tel'], array( 'tel' ) ) . '">' . esc_html( $villeda_s['tel'] ) . '</a>';
 	}
 	?>
-      <article class="vl-store-row<?php echo $villeda_slug === $villeda_active ? ' is-active' : ''; ?>" data-vl-store="<?php echo esc_attr( $villeda_slug ); ?>" data-zone="<?php echo esc_attr( $villeda_s['zone'] ); ?>" data-vl-hours="<?php echo esc_attr( $villeda_i['sched'] ); ?>" data-vl-closed="<?php echo esc_attr( $villeda_i['closed'] ); ?>">
+      <article tabindex="-1" class="vl-store-row<?php echo $villeda_slug === $villeda_active ? ' is-active' : ''; ?>" data-vl-store="<?php echo esc_attr( $villeda_slug ); ?>" data-zone="<?php echo esc_attr( $villeda_s['zone'] ); ?>" data-vl-hours="<?php echo esc_attr( $villeda_i['sched'] ); ?>" data-vl-closed="<?php echo esc_attr( $villeda_i['closed'] ); ?>">
         <div class="vl-stack" style="gap: .5rem">
           <span class="vl-eyebrow"><?php echo esc_html( $villeda_s['zone'] ); ?></span>
           <h2 class="vl-h3"><?php echo esc_html( $villeda_s['name'] ); ?></h2>
+          <span class="<?php echo $villeda_i['open'] ? 'vl-badge vl-badge--open' : 'vl-badge vl-badge--soldout'; ?>" data-vl-store-status><?php echo esc_html( $villeda_i['status'] ); ?></span>
           <div class="vl-store-row__meta"><span data-vl-address><?php echo esc_html( $villeda_s['address'] ); ?></span><span><?php echo esc_html( $villeda_i['week'] ); ?></span><?php if ( $villeda_tels ) : ?><span>PBX <?php echo implode( ' · ', $villeda_tels ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- each link escaped above. ?></span><?php endif; ?></div>
         </div>
-        <span class="<?php echo $villeda_i['open'] ? 'vl-badge vl-badge--open' : 'vl-badge vl-badge--soldout'; ?>" data-vl-store-status><?php echo esc_html( $villeda_i['status'] ); ?></span>
         <div class="vl-store-row__actions"><a class="vl-btn vl-btn--sm" href="<?php echo esc_url( home_url( '/agendar-cita/?tienda=' . $villeda_slug ) ); ?>">Agendar en esta tienda</a><a class="vl-link" href="<?php echo esc_url( 'https://waze.com/ul?q=' . rawurlencode( $villeda_s['waze'] ) . '&navigate=yes' ); ?>" target="_blank" rel="noopener">Cómo llegar con Waze</a></div>
       </article>
 <?php endforeach; ?>
