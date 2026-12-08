@@ -21,6 +21,20 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const AXE = require.resolve('axe-core/axe.min.js');
 const WP = process.env.VL_WP_URL || 'http://localhost:10003';
+// Node's fetch reuses keep-alive sockets. Twice in a full run (step 7, C9) a GET failed with a bare "fetch failed" that does
+// not reproduce in isolation (most likely the server closing an idle socket as it is reused). Reads (GET/HEAD) are retried
+// once and the cause is printed, so it stays visible; POSTs are never retried (no duplicate leads or orders).
+const nodeFetch = globalThis.fetch;
+globalThis.fetch = async (input, init = {}) => {
+  try {
+    return await nodeFetch(input, init);
+  } catch (e) {
+    const method = String(init.method || 'GET').toUpperCase();
+    if (!(e instanceof TypeError) || !['GET', 'HEAD'].includes(method)) throw e;
+    console.log(`note: retried ${method} ${String(input).replace(WP, '')} after a network error (${e.cause?.code || ''} ${e.cause?.message || e.message})`);
+    return nodeFetch(input, init);
+  }
+};
 const WIDTHS = [1440, 834, 390];
 // The cookie banner (blocks/banner-cookies) is fixed over the page until a choice is saved: every context starts with the choice saved
 // so it never covers the pages under test. The estados tests that exercise the banner use contexts without it.
@@ -2417,6 +2431,25 @@ export const PAGES = {
           const d = [await lastBot(page), await chipsNow(page)];
           const jb = chipsOf(section(7));
           return { ok: a[0] === J_INTRO && a[1].join() === 'Anillo,Cadena o dije,Aretes,Pulsera' && b[0] === J_METAL_Q && b[1].join() === 'Oro,Plata,Diamantes,Aún no sé' && d[0] === J_BUDGET_Q && d[1].filter((x) => x !== 'Es regalo').join() === 'Menos de Q2,500,Q2,500 – Q10,000,Más de Q10,000,Prefiero conversarlo' && d[1].includes('Es regalo') && jb.length === 12, detail: JSON.stringify([a, b, d]).slice(0, 400) };
+        });
+        // Final check 2026-12-07: every other check runs with reduced motion; with motion on, the bubble's pulsing ring
+        // (vl-ring, scale 1.6) made phones scroll sideways by 3px.
+        await check('C12: with animations on (no reduced motion), no page scrolls sideways at 390, 600 or 834 while the bubble pulses', async () => {
+          const off = [];
+          for (const width of [390, 600, 834]) {
+            const c = await ctx.browser().newContext({ ...CONTEXT, reducedMotion: 'no-preference', viewport: { width, height: 900 } });
+            try {
+              for (const u of ['/', '/servicios/', '/relojes/']) {
+                const page = await c.newPage();
+                await page.goto(WP + u, { waitUntil: 'networkidle' });
+                let max = 0;
+                for (let i = 0; i < 12; i++) { max = Math.max(max, await page.evaluate(() => document.documentElement.scrollWidth)); await page.waitForTimeout(250); }
+                if (max > width) off.push(`${width} ${u}: ${max}`);
+                await page.close();
+              }
+            } finally { await c.close(); }
+          }
+          return { ok: off.length === 0, detail: off.join(' | ') || 'no sideways scroll' };
         });
         // Step 7 verifier 2026-12-07: the pressed "Es regalo" toggle was ivory on white (1.07:1); no test pressed it.
         for (const width of [1440, 834, 390]) {
