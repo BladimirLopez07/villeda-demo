@@ -42,6 +42,6 @@ $villeda_contact = $villeda_footer['contact'];
       <nav aria-label="<?php echo esc_attr( $villeda_col['title'] ); ?>"><p class="vl-footer__title"><?php echo esc_html( $villeda_col['title'] ); ?></p><div class="vl-footer__links"><?php foreach ( $villeda_col['links'] as $villeda_link ) : ?><a href="<?php echo esc_url( $villeda_footer_url( $villeda_link['url'] ) ); ?>"><?php echo esc_html( $villeda_link['label'] ); ?></a><?php endforeach; ?></div></nav>
 <?php endforeach; ?>
     </div>
-    <div class="vl-footer__legal"><span>© <?php echo esc_html( wp_date( 'Y' ) ); ?> <?php echo esc_html( $villeda_footer['legal']['owner'] ); ?></span><span style="display: flex; gap: 1.5rem; flex-wrap: wrap"><?php foreach ( $villeda_footer['legal']['links'] as $villeda_link ) : ?><a href="<?php echo esc_url( $villeda_footer_url( $villeda_link['url'] ) ); ?>"><?php echo esc_html( $villeda_link['label'] ); ?></a><?php endforeach; ?></span></div>
+    <div class="vl-footer__legal"><span>© <?php echo esc_html( wp_date( 'Y' ) ); ?> <?php echo esc_html( (string) apply_filters( 'villeda_footer_legal_owner', $villeda_footer['legal']['owner'] ) ); // villeda-core's demo guard sets the demo's own line ?></span><span style="display: flex; gap: 1.5rem; flex-wrap: wrap"><?php foreach ( $villeda_footer['legal']['links'] as $villeda_link ) : ?><a href="<?php echo esc_url( $villeda_footer_url( $villeda_link['url'] ) ); ?>"><?php echo esc_html( $villeda_link['label'] ); ?></a><?php endforeach; ?></span></div>
   </div>
 </footer>

@@ -286,7 +286,12 @@ button.vl-map__pin { padding: 0; border: 0; background: none; font: inherit; col
 .vl-badge { height: auto; min-height: 26px; } /* a badge that wraps grows with its text instead of spilling out */
 .vl-store-card__body .vl-badge { white-space: nowrap; }
 .vl-store-card, .vl-store-card__body { grid-template-columns: minmax(0, 1fr); } /* the card's track no longer grows to its content */
-.vl-store-card__body > div:first-child { flex-wrap: wrap; row-gap: .5rem; } /* no room: the badge drops below the name */
+/* Owner 2026-12-07: a resting shadow so the cards stand out from the sand background (the board's lift stays on hover), and
+   the map keeps its 16:9 height in every card of a row (the body takes any extra height when a store name wraps). */
+.vl-store-card { grid-template-rows: auto 1fr; align-content: start; box-shadow: 0 1px 2px rgb(48 46 41 / .06), 0 14px 34px -16px rgb(48 46 41 / .28); }
+.vl-store-card:hover { box-shadow: var(--wp--custom--shadow--lift); }
+.vl-store-card__map { align-self: start; }
+.vl-store-card__body > div:first-child { flex-direction: column; align-items: flex-start !important; gap: .6rem !important; } /* owner 2026-12-07: the badge always on its own line under the name, on every card alike */
 .vl-store-card__body .vl-badge { flex: none; }
 .vl-form-grid .vl-input, .vl-form-grid .vl-select { min-width: 0; width: 100%; }
 @container site (max-width: 1080px) {
@@ -302,3 +307,29 @@ button.vl-map__pin { padding: 0; border: 0; background: none; font: inherit; col
   #cita .vl-booking__summary .vl-btn { white-space: normal; text-align: center; line-height: 1.4; padding-block: .75rem; letter-spacing: .14em; }
   .vl-jewel-card .vl-btn { padding-inline: .9rem; gap: .5rem; letter-spacing: .12em; }
 }
+
+/* Owner 2026-12-07 (2) — HAND-WRITTEN (TODO: move into the design CSS).
+   - The italic word of a heading on sand ("en persona", "al servicio del tiempo") was gold-deep at 3.55:1; it takes the
+     same darker gold as the sand eyebrows (5.05:1).
+   - Product cards: the hover was a swap to the second photo, enlarged and rotated -4deg; now a small zoom of the photo. */
+.vl-section--sand :is(.vl-display, .vl-h1, .vl-h2) em { color: color-mix(in srgb, var(--wp--preset--color--gold-deep) 70%, var(--wp--preset--color--ink)); }
+.vl-product-card.vl-product-card:hover .vl-product-card__img--main { opacity: 1; transform: scale(1.04); }
+.vl-product-card.vl-product-card:hover .vl-product-card__img--alt { opacity: 0; transform: none; }
+
+/* Final check 2026-12-07: the scroll-driven reveal (vl-unclip) scales its element to 1.12 while it enters the view; the
+   enlarged box counted toward the page width and phones scrolled sideways (Home, wedding photo). Sections are full width,
+   so clipping them sideways only cuts what is off-screen. */
+section:has(.vl-reveal-mask) { overflow-x: clip; }
+/* Same check: the chat bubble's pulsing ring (vl-ring, scale 1.6) reached past the screen's right edge (3px sideways
+   scroll on phones). The dock is full width, so clipping it sideways only cuts what is off-screen. */
+.vl-dock { overflow-x: clip; }
+
+/* Owner 2026-12-08 — /tiendas/: the status badge sits under the store name, compact (it was a grid item stretched to the
+   card's height); the zone buttons and map pins scroll to a store and highlight it instead of filtering the list. */
+.vl-store-row { grid-template-columns: minmax(0, 1fr); scroll-margin-top: 112px; transition: border-color var(--wp--custom--duration--base), box-shadow var(--wp--custom--duration--base), background-color var(--wp--custom--duration--base); }
+.vl-store-row [data-vl-store-status] { align-self: flex-start; justify-self: start; width: max-content; height: 26px; }
+.vl-store-row:focus { outline: none; }
+.vl-store-row:focus-visible { outline: 2px solid var(--wp--preset--color--gold-deep); outline-offset: 3px; }
+.vl-store-row.is-highlight { border-color: var(--wp--preset--color--gold); box-shadow: var(--wp--custom--shadow--lift); background-color: #FFFDF9; }
+.vl-tabs__tab[aria-pressed="true"] { color: var(--wp--preset--color--ink); }
+.vl-tabs__tab[aria-pressed="true"]::after { transform: scaleX(1); }

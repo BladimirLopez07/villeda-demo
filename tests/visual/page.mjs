@@ -1157,26 +1157,27 @@ export const PAGES = {
       });
       // Interactions: zone filter (tabs) and the active store (row <-> map pin), by pointer and by keyboard.
       page = await open(ctx, `${WP}/tiendas/`);
-      await check('zone tabs: "Zona 10" shows 3 stores, count updates, aria-selected moves', async () => {
-        await page.getByRole('tab', { name: 'Zona 10', exact: true }).click();
-        const vis = await page.locator('.vl-store-row:visible').count();
-        const meta = await page.locator('.vl-stores-list .vl-meta').innerText();
-        const sel = await page.$$eval('[role="tab"]', (els) => els.filter((e) => e.getAttribute('aria-selected') === 'true').map((e) => e.textContent.trim()));
-        await page.getByRole('tab', { name: 'Todas' }).click();
-        return { ok: vis === 3 && /^3 tiendas/.test(meta) && sel.length === 1 && sel[0] === 'Zona 10' && (await page.locator('.vl-store-row:visible').count()) === 7, detail: `${vis} rows; "${meta.replace(/\s+/g, ' ')}"; selected ${sel}` };
+      // Owner 2026-12-08: zones and pins no longer filter (hiding stores confused); they scroll to the store and highlight it.
+      const visibleRows = () => page.locator('.vl-store-row:visible').count();
+      const highlighted = () => page.$$eval('.vl-store-row.is-highlight h2', (els) => els.map((e) => e.textContent.trim()));
+      const inView = (name) => page.locator('.vl-store-row', { has: page.locator('h2', { hasText: name }) }).evaluate((r) => { const b = r.getBoundingClientRect(); return b.top >= 60 && b.top < innerHeight * 0.6; });
+      await check('zone buttons: "Zona 10" keeps all 7 stores, scrolls to Oakland Place and highlights the 3 Zona 10 stores; aria-pressed moves; "Todas" clears it', async () => {
+        await page.getByRole('button', { name: 'Zona 10', exact: true }).click();
+        await page.waitForTimeout(900);
+        const st = { rows: await visibleRows(), hl: await highlighted(), view: await inView('Oakland Place'), pressed: await page.$$eval('[data-vl-zones] [aria-pressed="true"]', (els) => els.map((e) => e.textContent.trim())), focus: await page.evaluate(() => document.activeElement.closest('.vl-store-row')?.querySelector('h2')?.textContent.trim()) };
+        await page.getByRole('button', { name: 'Todas', exact: true }).click();
+        await page.waitForTimeout(600);
+        const after = { rows: await visibleRows(), hl: await highlighted() };
+        return { ok: st.rows === 7 && JSON.stringify(st.hl) === JSON.stringify(['Oakland Place', 'Galerías La Pradera', 'C.C. Próceres']) && st.view && st.pressed.join() === 'Zona 10' && st.focus === 'Oakland Place' && after.rows === 7 && after.hl.length === 0, detail: JSON.stringify({ st, after }) };
       });
-      await check('zone tabs by keyboard: arrows move and select, Home/End, roving tabindex', async () => {
-        await page.getByRole('tab', { name: 'Todas' }).focus();
-        await page.keyboard.press('ArrowRight');
-        const a = await page.evaluate(() => [document.activeElement.textContent.trim(), document.activeElement.getAttribute('aria-selected')]);
-        const n = await page.locator('.vl-store-row:visible').count();
-        await page.keyboard.press('End');
-        const b = await page.evaluate(() => document.activeElement.textContent.trim());
-        const m = await page.locator('.vl-store-row:visible').count();
-        await page.keyboard.press('Home');
-        const c = await page.evaluate(() => document.activeElement.textContent.trim());
-        const tabs = await page.$$eval('[role="tab"]', (els) => els.map((e) => e.tabIndex));
-        return { ok: a[0] === 'Zona 10' && a[1] === 'true' && n === 3 && /El Salvador/.test(b) && m === 1 && c === 'Todas' && tabs.filter((x) => x === 0).length === 1, detail: `${a}; ${n}; ${b}; ${m}; ${c}; tabindex ${tabs}` };
+      await check('zone buttons by keyboard: Tab reaches them, Enter scrolls to and focuses the zone\'s first store', async () => {
+        await page.getByRole('button', { name: 'Todas', exact: true }).focus();
+        await page.keyboard.press('Tab');
+        const name = await page.evaluate(() => document.activeElement.textContent.trim());
+        await page.keyboard.press('Enter');
+        await page.waitForTimeout(900);
+        const focus = await page.evaluate(() => document.activeElement.closest('.vl-store-row')?.querySelector('h2')?.textContent.trim());
+        return { ok: name === 'Zona 10' && focus === 'Oakland Place' && (await visibleRows()) === 7, detail: `${name} -> ${focus}` };
       });
       await check('hover/focus on a row highlights it and its map pin', async () => {
         await rows(page).nth(3).hover();
@@ -1186,21 +1187,30 @@ export const PAGES = {
         const act2 = await page.$$eval('.vl-store-row.is-active h2', (els) => els.map((e) => e.textContent.trim()));
         return { ok: act.length === 1 && act[0] === 'C.C. Miraflores' && pin[0] === 'C.C. Miraflores' && act2.length === 1 && act2[0] === 'C.C. Portales', detail: `${act}/${pin}; focus -> ${act2}` };
       });
-      await check('map pin: click and keyboard (Enter) select the store, aria-pressed follows', async () => {
+      await check('map pin: click and keyboard (Enter) scroll to the store, highlight it and focus it; aria-pressed follows; nothing is hidden', async () => {
         await page.locator('.vl-map__pin', { hasText: 'C.C. Peri Roosevelt' }).click();
-        const a = await page.$$eval('.vl-store-row.is-active h2', (els) => els.map((e) => e.textContent.trim()));
+        await page.waitForTimeout(900);
+        const a = { hl: await highlighted(), view: await inView('C.C. Peri Roosevelt'), focus: await page.evaluate(() => document.activeElement.closest('.vl-store-row')?.querySelector('h2')?.textContent.trim()) };
         await page.locator('.vl-map__pin', { hasText: 'Oakland Place' }).focus();
         await page.keyboard.press('Enter');
-        const b = await page.$$eval('.vl-store-row.is-active h2', (els) => els.map((e) => e.textContent.trim()));
+        await page.waitForTimeout(900);
+        const b = { hl: await highlighted(), view: await inView('Oakland Place') };
         const pressed = await page.$$eval('.vl-map__pin[aria-pressed="true"]', (els) => els.map((e) => e.textContent.trim()));
-        return { ok: a[0] === 'C.C. Peri Roosevelt' && a.length === 1 && b[0] === 'Oakland Place' && pressed.length === 1 && pressed[0] === 'Oakland Place', detail: `${a} -> ${b}; pressed ${pressed}` };
+        return { ok: a.hl.join() === 'C.C. Peri Roosevelt' && a.view && a.focus === 'C.C. Peri Roosevelt' && b.hl.join() === 'Oakland Place' && b.view && pressed.join() === 'Oakland Place' && (await visibleRows()) === 7, detail: JSON.stringify({ a, b, pressed }) };
       });
-      await check('a pin whose store is filtered out resets the filter to "Todas"', async () => {
-        await page.getByRole('tab', { name: 'Zona 11' }).click();
-        await page.locator('.vl-map__pin', { hasText: 'C.C. Portales' }).click();
-        const n = await page.locator('.vl-store-row:visible').count();
-        const active = await page.locator('.vl-store-row.is-active h2').innerText();
-        return { ok: n === 7 && active === 'C.C. Portales', detail: `${n} rows; ${active}` };
+      await check('map note reads only "Mapa ilustrativo" (owner 2026-12-08: no promise of Google Maps)', async () => {
+        const t = (await page.locator('.vl-map__note').innerText()).trim();
+        return { ok: t === 'Mapa ilustrativo', detail: t };
+      });
+      await check('"Abierto ahora" sits under the store name, compact (one line, not stretched), on every row at 1440, 834 and 390', async () => {
+        const off = [];
+        for (const w of [1440, 834, 390]) {
+          await page.setViewportSize({ width: w, height: 900 });
+          const r = await page.$$eval('.vl-store-row', (rs) => rs.map((x) => { const h = x.querySelector('h2').getBoundingClientRect(); const b = x.querySelector('[data-vl-store-status]').getBoundingClientRect(); return { n: x.querySelector('h2').textContent.trim(), below: b.top >= h.bottom - 1, left: Math.abs(b.left - h.left) <= 1, h: Math.round(b.height), w: Math.round(b.width) }; }));
+          for (const x of r) if (!x.below || !x.left || x.h > 32 || x.w > 200) off.push(`${w} ${x.n}: ${JSON.stringify(x)}`);
+        }
+        await page.setViewportSize({ width: 1440, height: 1000 });
+        return { ok: off.length === 0, detail: off.slice(0, 4).join(' | ') || 'under the name, compact' };
       });
       await page.close();
       // The header: "Tiendas" is the current nav item.
@@ -2176,7 +2186,9 @@ export const PAGES = {
               }
             }
           }
-          if (!oneLine || clipped || outside || spills || hits || overlaps) bad.push(`${label}${!oneLine ? ' [wraps]' : ''}${clipped ? ' [clipped]' : ''}${spills ? ' [text spills out of its box]' : ''}${outside ? ' [outside its card]' : ''}${hits ? ' [covers the heart]' : ''}${overlaps ? ' [sits on its neighbour\'s text]' : ''}`);
+          // A badge is a small label: taller than two lines means its container stretched it (/tiendas/, 2026-12-08).
+          const stretched = el.matches('.vl-badge') && r.height > 48;
+          if (!oneLine || clipped || outside || spills || hits || overlaps || stretched) bad.push(`${label}${!oneLine ? ' [wraps]' : ''}${clipped ? ' [clipped]' : ''}${spills ? ' [text spills out of its box]' : ''}${outside ? ' [outside its card]' : ''}${hits ? ' [covers the heart]' : ''}${overlaps ? ' [sits on its neighbour\'s text]' : ''}${stretched ? ' [badge stretched]' : ''}`);
         }
         return bad;
       };
@@ -2192,6 +2204,67 @@ export const PAGES = {
           } finally { await c.close(); }
         }
         return { ok: off.length === 0, detail: off.join(' | ') || 'aligned' };
+      });
+      // Owner 2026-12-07: the store cards (Home) have the same map height in a row and a resting shadow; and every theme
+      // or plugin asset is versioned by its file time, so a deploy is never hidden by a browser's cached copy.
+      await check('Home store cards: equal map heights at every width, a shadow on each card', async () => {
+        const off = [];
+        for (const w of SWEEP) {
+          const c = await ctxAt(w);
+          try {
+            const p = await open(c, `${WP}/`);
+            const r = await p.$$eval('[data-vl-block="tarjetas-tiendas"] .vl-store-card', (cs) => cs.map((x) => ({ map: Math.round(x.querySelector('.vl-store-card__map').getBoundingClientRect().height), shadow: getComputedStyle(x).boxShadow })));
+            const maps = new Set(r.map((x) => x.map));
+            if (maps.size > 1 || r.some((x) => !x.shadow || x.shadow === 'none')) off.push(`${w}: ${JSON.stringify(r.map((x) => x.map))} shadow ${r[0]?.shadow}`);
+          } finally { await c.close(); }
+        }
+        return { ok: off.length === 0, detail: off.join(' | ') || 'equal maps, shadow on' };
+      });
+      // Owner 2026-12-07 (2): the badge always on its own line under the store name (all cards alike); the italic word of a
+      // heading on sand at 4.5:1 or more ("en persona" was 3.55:1); the product card hover is a small zoom (no rotation, no swap).
+      await check('Home store cards: "Abierto ahora" sits under the store name on every card, at every width', async () => {
+        const off = [];
+        for (const w of SWEEP) {
+          const c = await ctxAt(w);
+          try {
+            const p = await open(c, `${WP}/`);
+            const r = await p.$$eval('[data-vl-block="tarjetas-tiendas"] .vl-store-card', (cs) => cs.map((x) => { const h = x.querySelector('.vl-h3').getBoundingClientRect(); const b = x.querySelector('.vl-badge').getBoundingClientRect(); return { below: b.top >= h.bottom - 1, left: Math.abs(b.left - h.left) <= 1 }; }));
+            if (r.some((x) => !x.below || !x.left)) off.push(`${w}: ${JSON.stringify(r)}`);
+          } finally { await c.close(); }
+        }
+        return { ok: off.length === 0, detail: off.join(' | ') || 'under the name, left-aligned' };
+      });
+      await check('the italic word of headings on sand sections is at least 4.5:1 against the sand (Home)', async () => {
+        const c = await ctxAt(1440);
+        try {
+          const p = await open(c, `${WP}/`);
+          const r = await p.$$eval('.vl-section--sand :is(.vl-display, .vl-h1, .vl-h2) em', (els) => els.map((e) => {
+            // rgb(…) is 0-255; color-mix() computes to color(srgb r g b) on a 0-1 scale.
+            const rgb = (s) => { const n = s.match(/\d*\.?\d+/g).slice(0, 3).map(Number); return s.startsWith('color(') ? n.map((v) => v * 255) : n; };
+            const L = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+            let bgEl = e; while (bgEl && getComputedStyle(bgEl).backgroundColor === 'rgba(0, 0, 0, 0)') bgEl = bgEl.parentElement;
+            const a = L(rgb(getComputedStyle(e).color)), b = L(rgb(getComputedStyle(bgEl).backgroundColor));
+            return { t: e.textContent.trim(), ratio: Math.round(((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)) * 100) / 100 };
+          }));
+          return { ok: r.length > 0 && r.every((x) => x.ratio >= 4.5), detail: JSON.stringify(r) };
+        } finally { await c.close(); }
+      });
+      await check('product card hover: a small zoom of the photo (scale 1.02-1.06), no rotation, no swap to the second photo', async () => {
+        const c = await ctx.browser().newContext({ ...CONTEXT, reducedMotion: 'no-preference', viewport: { width: 1440, height: 900 } });
+        try {
+          const p = await open(c, `${WP}/relojes/`);
+          const card = p.locator('.vl-product-card').first();
+          await card.hover();
+          await p.waitForTimeout(1200);
+          const st = await card.evaluate((x) => { const m = x.querySelector('.vl-product-card__img--main'); const a = x.querySelector('.vl-product-card__img--alt'); const mt = new DOMMatrixReadOnly(getComputedStyle(m).transform === 'none' ? undefined : getComputedStyle(m).transform); return { scale: Math.round(Math.hypot(mt.a, mt.b) * 100) / 100, rotated: Math.abs(mt.b) > 0.001, mainOpacity: getComputedStyle(m).opacity, altOpacity: a ? getComputedStyle(a).opacity : '0' }; });
+          return { ok: st.scale >= 1.02 && st.scale <= 1.06 && !st.rotated && st.mainOpacity === '1' && st.altOpacity === '0', detail: JSON.stringify(st) };
+        } finally { await c.close(); }
+      });
+      await check('every theme and villeda-core CSS/JS on Home carries ver=<its file time>', async () => {
+        const html = await (await fetch(`${WP}/`)).text();
+        const assets = [...html.matchAll(/wp-content\/(themes\/villeda|plugins\/villeda-core)\/([^'"?]+\.(?:css|js))\?ver=([0-9a-z.]+)/g)];
+        const bad = assets.filter(([, root, rel, ver]) => { const f = path.join(HERE, '..', '..', 'app', 'public', 'wp-content', root, rel); return !fs.existsSync(f) || String(Math.floor(fs.statSync(f).mtimeMs / 1000)) !== ver; });
+        return { ok: assets.length > 5 && bad.length === 0, detail: `${assets.length} assets; wrong ver: ${bad.map((b) => b[2] + '?ver=' + b[3]).join(', ') || 'none'}` };
       });
       await check('buttons, badges and chips on 15 pages at 10 widths: badges on one line, no text spilling or clipped, inside their card, clear of the heart ("Abierto ahora" included)', async () => {
         const out = [];

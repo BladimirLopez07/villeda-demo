@@ -40,6 +40,37 @@ require_once __DIR__ . '/inc/account.php';
 add_action( 'init', 'villeda_register_styles', 9 );
 
 /**
+ * Cache busting: every CSS and JS file of this theme and of villeda-core gets `ver=<file modification time>`, so a deploy
+ * (git archive sets each file's time to its commit) makes browsers fetch the new copy. With a fixed version (the theme's
+ * 0.1.0) visitors kept stale styles after a fix (owner report 2026-12-07).
+ *
+ * @param string $src Asset URL.
+ * @return string
+ */
+function villeda_asset_src_ver( $src ) {
+	static $roots = null;
+	if ( null === $roots ) {
+		$roots = array(
+			get_theme_file_uri() => get_theme_file_path(),
+			plugins_url( 'villeda-core' ) => WP_PLUGIN_DIR . '/villeda-core',
+		);
+	}
+	$path_only = strtok( (string) $src, '?' );
+	foreach ( $roots as $url => $dir ) {
+		$url = set_url_scheme( $url, wp_parse_url( $path_only, PHP_URL_SCHEME ) ?: null );
+		if ( 0 === strpos( $path_only, $url ) ) {
+			$file = $dir . substr( $path_only, strlen( $url ) );
+			if ( is_file( $file ) ) {
+				return add_query_arg( 'ver', (string) filemtime( $file ), remove_query_arg( 'ver', $src ) );
+			}
+		}
+	}
+	return $src;
+}
+add_filter( 'style_loader_src', 'villeda_asset_src_ver', 20 );
+add_filter( 'script_loader_src', 'villeda_asset_src_ver', 20 );
+
+/**
  * Register the global stylesheets in every context (front end, editor, REST), so block styles
  * that depend on `villeda-base` can always resolve it.
  */
