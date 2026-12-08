@@ -75,9 +75,9 @@ foreach ( $options as $k => $v ) {
 }
 
 // ---- Taxonomies ---------------------------------------------------------------------------------
-// has_archives is false on purpose: WooCommerce would otherwise serve /marca/<slug>/ itself, and those
-// URLs (step-1 URL map) belong to the theme's brand pages in a later step (05-parts probes one as a 404).
-$attr_args = array( 'name' => 'Marca', 'slug' => 'marca', 'type' => 'select', 'order_by' => 'menu_order', 'has_archives' => false );
+// has_archives is true: WooCommerce then serves /marca/<slug>/ (rewrite slug "marca": the permalinks'
+// attribute base is empty) and the theme's templates/taxonomy-pa_marca.html renders it (block villeda/marca).
+$attr_args = array( 'name' => 'Marca', 'slug' => 'marca', 'type' => 'select', 'order_by' => 'menu_order', 'has_archives' => true );
 $attr_id   = wc_attribute_taxonomy_id_by_name( 'marca' );
 $res       = $attr_id ? wc_update_attribute( $attr_id, $attr_args ) : wc_create_attribute( $attr_args );
 if ( is_wp_error( $res ) ) {
@@ -85,7 +85,7 @@ if ( is_wp_error( $res ) ) {
 }
 delete_transient( 'wc_attribute_taxonomies' );
 if ( ! taxonomy_exists( 'pa_marca' ) ) {
-	register_taxonomy( 'pa_marca', array( 'product' ), array( 'hierarchical' => false, 'rewrite' => false ) );
+	register_taxonomy( 'pa_marca', array( 'product' ), array( 'hierarchical' => false, 'public' => true, 'rewrite' => array( 'slug' => 'marca' ) ) );
 }
 $ensure_term = function ( $name, $tax, $parent = 0, $slug = '' ) {
 	$slug = $slug ? $slug : sanitize_title( $name );

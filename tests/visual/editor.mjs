@@ -51,6 +51,25 @@ const EXPECTED_TITLES = {
   'villeda/visto-en-redes': { title: 'Visto en redes', category: 'villeda' },
   'villeda/header': { title: 'Encabezado Villeda', category: 'theme' },
   'villeda/footer': { title: 'Pie de página Villeda', category: 'theme' },
+  // Step 6, batch C: template blocks registered client-side (supports.autoRegister), not offered in the inserter.
+  'villeda/banner-cookies': { title: 'Aviso de cookies', category: 'theme' },
+  'villeda/estado-404': { title: 'Página no encontrada (404)', category: 'theme' },
+  'villeda/marca': { title: 'Marca', category: 'theme' },
+  // Page blocks of steps 3-6: registered in the editor through supports.autoRegister (otherwise core/missing in the Site Editor).
+  'villeda/agendar-cita': { title: 'Agendar visita', category: 'villeda', inserter: false },
+  'villeda/boda-y-compromiso': { title: 'Boda y compromiso', category: 'villeda', inserter: false },
+  'villeda/carrito': { title: 'Carrito', category: 'villeda', inserter: false },
+  'villeda/catalogo': { title: 'Catálogo de relojes', category: 'villeda', inserter: false },
+  'villeda/checkout': { title: 'Finalizar compra', category: 'villeda', inserter: false },
+  'villeda/faq': { title: 'Preguntas frecuentes y contacto', category: 'villeda', inserter: false },
+  'villeda/ficha-producto': { title: 'Ficha de producto', category: 'villeda', inserter: false },
+  'villeda/historia': { title: 'Nuestra historia', category: 'villeda', inserter: false },
+  'villeda/joyeria': { title: 'Joyería', category: 'villeda', inserter: false },
+  'villeda/mi-cuenta': { title: 'Mi cuenta', category: 'villeda', inserter: false },
+  'villeda/portal': { title: 'Portal de asesores', category: 'villeda', inserter: false },
+  'villeda/regalos': { title: 'Regalos', category: 'villeda', inserter: false },
+  'villeda/servicios': { title: 'Servicios', category: 'villeda', inserter: false },
+  'villeda/tiendas': { title: 'Tiendas', category: 'villeda', inserter: false },
 };
 
 // Console errors that are tolerated, each with the reason. Empty: anything logged as an error fails the run.
@@ -165,7 +184,7 @@ async function main() {
     // --- inserter: Villeda category ------------------------------------------------------------------------
     await page.evaluate(() => wp.data.dispatch('core/editor').setIsInserterOpened(true));
     await page.waitForSelector('.block-editor-inserter__menu');
-    const home = Object.entries(EXPECTED_TITLES).filter(([, v]) => v.category === 'villeda').map(([, v]) => v.title).sort();
+    const home = Object.entries(EXPECTED_TITLES).filter(([, v]) => v.category === 'villeda' && v.inserter !== false).map(([, v]) => v.title).sort();
     const registered = await page.evaluate(() => Object.fromEntries(wp.data.select('core/blocks').getBlockTypes().filter((b) => b.name.startsWith('villeda/')).map((b) => [b.name, { title: b.title, category: b.category }])));
     const canon = (o) => JSON.stringify(Object.entries(o).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => [k, v.title, v.category]));
     check('every villeda/* block has its expected Spanish title and category', canon(registered) === canon(EXPECTED_TITLES), JSON.stringify(registered));
@@ -310,6 +329,21 @@ async function main() {
       ['header part', `postType=wp_template_part&postId=${theme}%2F%2Fheader`, 'villeda/header'],
       ['footer part', `postType=wp_template_part&postId=${theme}%2F%2Ffooter`, 'villeda/footer'],
       ['front-page template', `postType=wp_template&postId=${theme}%2F%2Ffront-page`, 'villeda/header'],
+      ['archive-product template', `postType=wp_template&postId=${theme}%2F%2Farchive-product`, 'villeda/catalogo'],
+      ['order-confirmation template', `postType=wp_template&postId=${theme}%2F%2Forder-confirmation`, 'villeda/checkout'],
+      ['page-agendar-cita template', `postType=wp_template&postId=${theme}%2F%2Fpage-agendar-cita`, 'villeda/agendar-cita'],
+      ['page-boda-y-compromiso template', `postType=wp_template&postId=${theme}%2F%2Fpage-boda-y-compromiso`, 'villeda/boda-y-compromiso'],
+      ['page-cart template', `postType=wp_template&postId=${theme}%2F%2Fpage-cart`, 'villeda/carrito'],
+      ['page-checkout template', `postType=wp_template&postId=${theme}%2F%2Fpage-checkout`, 'villeda/checkout'],
+      ['page-joyeria template', `postType=wp_template&postId=${theme}%2F%2Fpage-joyeria`, 'villeda/joyeria'],
+      ['page-mi-cuenta template', `postType=wp_template&postId=${theme}%2F%2Fpage-mi-cuenta`, 'villeda/mi-cuenta'],
+      ['page-nuestra-historia template', `postType=wp_template&postId=${theme}%2F%2Fpage-nuestra-historia`, 'villeda/historia'],
+      ['page-portal template', `postType=wp_template&postId=${theme}%2F%2Fpage-portal`, 'villeda/portal'],
+      ['page-preguntas-frecuentes template', `postType=wp_template&postId=${theme}%2F%2Fpage-preguntas-frecuentes`, 'villeda/faq'],
+      ['page-regalos template', `postType=wp_template&postId=${theme}%2F%2Fpage-regalos`, 'villeda/regalos'],
+      ['page-servicios template', `postType=wp_template&postId=${theme}%2F%2Fpage-servicios`, 'villeda/servicios'],
+      ['page-tiendas template', `postType=wp_template&postId=${theme}%2F%2Fpage-tiendas`, 'villeda/tiendas'],
+      ['single-product template', `postType=wp_template&postId=${theme}%2F%2Fsingle-product`, 'villeda/ficha-producto'],
     ]) {
       where.v = `site editor ${label}`;
       await page.goto(`${WP}/wp-admin/site-editor.php?${q}&canvas=edit`);
@@ -323,14 +357,15 @@ async function main() {
       });
       const frame = page.frameLocator('iframe[name="editor-canvas"]');
       const slug = block.split('/')[1];
-      await frame.locator(`[data-vl-block="${slug}"]`).first().waitFor({ timeout: 30000 }).catch(() => {});
-      const rendered = await frame.locator(`[data-vl-block="${slug}"]`).count();
+      await frame.locator(`[data-vl-block^="${slug}"], .vl-editor-empty[data-vl-preview="${slug}"]`).first().waitFor({ timeout: 30000 }).catch(() => {});
+      // Blocks that need a cart, a product or a signed-in client show the editor placeholder instead (block-fields.js).
+      const rendered = await frame.locator(`[data-vl-block^="${slug}"], .vl-editor-empty[data-vl-preview="${slug}"]`).count();
       const warnings = await page.evaluate(() => [...document.querySelectorAll('.block-editor-warning')].map((e) => e.textContent.trim()).concat(
         [...(document.querySelector('iframe[name="editor-canvas"]')?.contentDocument?.querySelectorAll('.block-editor-warning') || [])].map((e) => e.textContent.trim())));
       const badText = await page.evaluate(() => /contiene contenido inesperado|no es compatible|unexpected or invalid|doesn.t include support/i.test(
         document.body.innerText + (document.querySelector('iframe[name="editor-canvas"]')?.contentDocument?.body.innerText || '')));
-      check(`Site Editor ${label}: ${block} present, valid, no block error`,
-        info.names.includes(block) && info.invalid.length === 0 && warnings.length === 0 && !badText && rendered > 0,
+      check(`Site Editor ${label}: ${block} present, valid, no missing block, no block error`,
+        info.names.includes(block) && !info.names.includes('core/missing') && info.invalid.length === 0 && warnings.length === 0 && !badText && rendered > 0,
         JSON.stringify({ names: info.names, invalid: info.invalid, warnings, rendered }));
       await page.screenshot({ path: path.join(OUT, `site-editor-${label.replace(/ /g, '-')}.png`) });
     }

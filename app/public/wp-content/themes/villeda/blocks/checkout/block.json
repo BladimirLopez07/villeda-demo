@@ -6,7 +6,7 @@
 	"category": "villeda",
 	"description": "Página de pago: datos, entrega (domicilio, departamentos, recoger en tienda), pago (Visa link, transferencia, depósito), resumen y confirmación del pedido.",
 	"textdomain": "villeda",
-	"supports": { "html": false, "inserter": false },
+	"supports": { "html": false, "inserter": false, "autoRegister": true },
 	"attributes": {
 		"title": { "type": "string", "default": "Finalizar compra", "vlLabel": "Título" },
 		"paymentNote": { "type": "string", "default": "[Pasarela de tarjeta en línea y cuotas: a definir con Villeda.]", "vlLabel": "Pago: nota" },

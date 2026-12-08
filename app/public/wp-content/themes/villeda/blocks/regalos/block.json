@@ -1,0 +1,360 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "villeda/regalos",
+	"title": "Regalos",
+	"category": "villeda",
+	"description": "Página /regalos/ (tablero Regalos): encabezado con pestañas de temporada, regalo por presupuesto y por persona, relojes para regalar (tarjetas de producto reales), la guía «¿Prefieres regalar joyería?» que arma el mensaje de WhatsApp con las respuestas, y los servicios de regalo.",
+	"textdomain": "villeda",
+	"supports": {
+		"html": false,
+		"inserter": false,
+		"multiple": false,
+		"autoRegister": true
+	},
+	"attributes": {
+		"eyebrow": {
+			"type": "string",
+			"default": "Guía de regalos",
+			"vlLabel": "Encabezado: sobretítulo (se le agrega «· temporada»)"
+		},
+		"seasonsLabel": {
+			"type": "string",
+			"default": "Temporadas",
+			"vlLabel": "Pestañas: etiqueta accesible"
+		},
+		"seasons": {
+			"type": "array",
+			"vlItemLabel": "Temporada",
+			"vlFields": {
+				"id": {
+					"type": "string",
+					"vlLabel": "Identificador (sin espacios)"
+				},
+				"label": {
+					"type": "string",
+					"vlLabel": "Pestaña"
+				},
+				"title": {
+					"type": "string",
+					"vlLabel": "Título"
+				},
+				"sub": {
+					"type": "string",
+					"vlLabel": "Texto",
+					"vlField": "textarea"
+				},
+				"image": {
+					"type": "object",
+					"vlField": "image",
+					"vlLabel": "Imagen"
+				}
+			},
+			"default": [
+				{
+					"id": "navidad",
+					"label": "Navidad",
+					"title": "Regalos que se recuerdan",
+					"sub": "Este diciembre, regala algo que se quede para siempre. Envío gratis en la capital y ticket de regalo en cada compra.",
+					"image": {
+						"id": 0,
+						"url": "assets/img/watch-gold-dark-bg.svg",
+						"alt": ""
+					}
+				},
+				{
+					"id": "madre",
+					"label": "Día de la Madre",
+					"title": "Para ella, el 10 de mayo",
+					"sub": "Joyas y relojes para la mujer que te enseñó el valor del tiempo.",
+					"image": {
+						"id": 0,
+						"url": "assets/img/chain-ring-gold-set.svg",
+						"alt": ""
+					}
+				},
+				{
+					"id": "padre",
+					"label": "Día del Padre",
+					"title": "Para el que te dio su tiempo",
+					"sub": "Relojes automáticos, cronógrafos y clásicos que se heredan.",
+					"image": {
+						"id": 0,
+						"url": "assets/img/watch-gold-dark-bg.svg",
+						"alt": ""
+					}
+				},
+				{
+					"id": "sanvalentin",
+					"label": "San Valentín",
+					"title": "Amor en oro y diamantes",
+					"sub": "Dijes, aretes y anillos para decirlo sin palabras.",
+					"image": {
+						"id": 0,
+						"url": "assets/img/ring-diamond-with-band-dark.svg",
+						"alt": ""
+					}
+				},
+				{
+					"id": "graduacion",
+					"label": "Graduaciones",
+					"title": "Su primer gran reloj",
+					"sub": "Un regalo que acompaña el primer día del resto de su vida.",
+					"image": {
+						"id": 0,
+						"url": "assets/img/watch-gold-dark-bg.svg",
+						"alt": ""
+					}
+				},
+				{
+					"id": "aniversario",
+					"label": "Aniversarios",
+					"title": "Un año más, una pieza más",
+					"sub": "Celebra cada aniversario con una joya que cuente su historia.",
+					"image": {
+						"id": 0,
+						"url": "assets/img/ring-diamond-with-band-dark.svg",
+						"alt": ""
+					}
+				}
+			]
+		},
+		"ideasLabel": {
+			"type": "string",
+			"default": "Ver ideas",
+			"vlLabel": "Encabezado: botón principal, texto"
+		},
+		"adviceLabel": {
+			"type": "string",
+			"default": "Asesoría en tienda",
+			"vlLabel": "Encabezado: botón secundario, texto"
+		},
+		"budgetEyebrow": {
+			"type": "string",
+			"default": "Por presupuesto",
+			"vlLabel": "Presupuesto: sobretítulo"
+		},
+		"budgetTitle": {
+			"type": "string",
+			"default": "El regalo justo, <em>a tu medida</em>",
+			"vlLabel": "Presupuesto: título (se permite <em>)"
+		},
+		"budgets": {
+			"type": "array",
+			"vlItemLabel": "Rango",
+			"vlFields": {
+				"eyebrow": {
+					"type": "string",
+					"vlLabel": "Sobretítulo"
+				},
+				"title": {
+					"type": "string",
+					"vlLabel": "Título"
+				},
+				"text": {
+					"type": "string",
+					"vlLabel": "Texto"
+				},
+				"url": {
+					"type": "string",
+					"vlLabel": "Enlace",
+					"vlField": "url"
+				}
+			},
+			"default": [
+				{
+					"eyebrow": "Hasta",
+					"title": "Q2,500",
+					"text": "Plata, Skagen, Fossil y Guess",
+					"url": "/relojes/?pmax=2500"
+				},
+				{
+					"eyebrow": "Hasta",
+					"title": "Q5,000",
+					"text": "Relojes de moda y oro 14K",
+					"url": "/relojes/?pmax=5000"
+				},
+				{
+					"eyebrow": "Entre",
+					"title": "Q5,000 – Q15,000",
+					"text": "Versace, Tissot, Movado y diamantes",
+					"url": "/relojes/?pmin=5000&pmax=15000"
+				},
+				{
+					"eyebrow": "Piezas",
+					"title": "Especiales",
+					"text": "Raymond Weil, Longines y alta joyería",
+					"url": "/relojes/"
+				}
+			]
+		},
+		"personEyebrow": {
+			"type": "string",
+			"default": "Por persona",
+			"vlLabel": "Persona: sobretítulo"
+		},
+		"personTitle": {
+			"type": "string",
+			"default": "¿Para quién es?",
+			"vlLabel": "Persona: título"
+		},
+		"people": {
+			"type": "array",
+			"vlItemLabel": "Persona",
+			"vlFields": {
+				"title": {
+					"type": "string",
+					"vlLabel": "Título"
+				},
+				"url": {
+					"type": "string",
+					"vlLabel": "Enlace",
+					"vlField": "url"
+				},
+				"image": {
+					"type": "object",
+					"vlField": "image",
+					"vlLabel": "Imagen"
+				},
+				"linkLabel": {
+					"type": "string",
+					"vlLabel": "Enlace: texto"
+				}
+			},
+			"default": [
+				{
+					"title": "Para ella",
+					"url": "/relojes/?genero=mujer",
+					"image": {
+						"id": 0,
+						"url": "assets/img/watch-rose-gold-dark.svg",
+						"alt": "Reloj de dama oro rosa"
+					},
+					"linkLabel": "Ver ideas"
+				},
+				{
+					"title": "Para él",
+					"url": "/relojes/?genero=hombre",
+					"image": {
+						"id": 0,
+						"url": "assets/img/watch-black-chrono.svg",
+						"alt": "Reloj cronógrafo negro"
+					},
+					"linkLabel": "Ver ideas"
+				},
+				{
+					"title": "Para parejas",
+					"url": "/boda-y-compromiso/",
+					"image": {
+						"id": 0,
+						"url": "assets/img/ring-wedding-bands-gold.svg",
+						"alt": "Argollas de oro"
+					},
+					"linkLabel": "Ver ideas"
+				},
+				{
+					"title": "Para graduados",
+					"url": "/relojes/",
+					"image": {
+						"id": 0,
+						"url": "assets/img/watch-steel-green.svg",
+						"alt": "Reloj de acero esfera verde"
+					},
+					"linkLabel": "Ver ideas"
+				}
+			]
+		},
+		"watchesEyebrow": {
+			"type": "string",
+			"default": "Favoritos de temporada",
+			"vlLabel": "Relojes: sobretítulo"
+		},
+		"watchesTitle": {
+			"type": "string",
+			"default": "Relojes para regalar",
+			"vlLabel": "Relojes: título"
+		},
+		"watchesLinkLabel": {
+			"type": "string",
+			"default": "Ver todos",
+			"vlLabel": "Relojes: enlace, texto"
+		},
+		"ctaTitle": {
+			"type": "string",
+			"default": "¿Prefieres regalar joyería?",
+			"vlLabel": "Guía de joyería: título"
+		},
+		"ctaText": {
+			"type": "string",
+			"default": "Dinos para quién es y tu presupuesto, y te enviamos opciones de oro, plata y diamantes por WhatsApp.",
+			"vlLabel": "Guía de joyería: texto",
+			"vlField": "textarea"
+		},
+		"ctaLabel": {
+			"type": "string",
+			"default": "Pedir opciones",
+			"vlLabel": "Guía de joyería: botón, texto"
+		},
+		"ctaMessage": {
+			"type": "string",
+			"default": "Hola, busco joyería para regalar. Es para: {para} · Presupuesto: {presupuesto}",
+			"vlLabel": "Guía de joyería: mensaje de WhatsApp ({para} y {presupuesto} se reemplazan; sin elegir quedan «___»)",
+			"vlField": "textarea"
+		},
+		"whoLabel": {
+			"type": "string",
+			"default": "Es para",
+			"vlLabel": "Guía de joyería: etiqueta de «Es para»"
+		},
+		"whoOptions": {
+			"type": "string",
+			"default": "Ella\nÉl\nPareja\nGraduado",
+			"vlLabel": "Guía de joyería: opciones de «Es para» (una por línea; «?para=ella» y «?para=el» eligen la 1.ª y la 2.ª)",
+			"vlField": "textarea"
+		},
+		"budgetLabel": {
+			"type": "string",
+			"default": "Presupuesto",
+			"vlLabel": "Guía de joyería: etiqueta de presupuesto"
+		},
+		"budgetOptions": {
+			"type": "string",
+			"default": "Hasta Q2,500\nHasta Q5,000\nQ5,000 – Q15,000\nPieza especial",
+			"vlLabel": "Guía de joyería: opciones de presupuesto (una por línea)",
+			"vlField": "textarea"
+		},
+		"services": {
+			"type": "array",
+			"vlItemLabel": "Servicio",
+			"vlFields": {
+				"title": {
+					"type": "string",
+					"vlLabel": "Título"
+				},
+				"text": {
+					"type": "string",
+					"vlLabel": "Texto"
+				}
+			},
+			"default": [
+				{
+					"title": "Empaque de regalo",
+					"text": "[Disponible en tienda y en línea · a confirmar]"
+				},
+				{
+					"title": "Ticket de regalo",
+					"text": "Cambios dentro de 30 días en cualquier tienda Villeda."
+				},
+				{
+					"title": "Envío gratis",
+					"text": "En Ciudad de Guatemala, en 24 a 48 horas."
+				}
+			]
+		}
+	},
+	"render": "file:./render.php",
+	"viewScript": [
+		"villeda-product-cards",
+		"file:./view.js"
+	]
+}

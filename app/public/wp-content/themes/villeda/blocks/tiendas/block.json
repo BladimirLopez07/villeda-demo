@@ -6,7 +6,7 @@
 	"category": "villeda",
 	"description": "Página /tiendas/: encabezado con filtro por zona, lista de las tiendas activas (tipo de contenido Tiendas de villeda-core) con «Abierto ahora» según la hora de Guatemala, mapa ilustrativo y banner de visita.",
 	"textdomain": "villeda",
-	"supports": { "html": false, "inserter": false, "multiple": false },
+	"supports": { "html": false, "inserter": false, "multiple": false, "autoRegister": true },
 	"attributes": {
 		"title": { "type": "string", "default": "Siete tiendas, <em>una misma atención</em>", "vlLabel": "Título (se permite <em>)" },
 		"lead": { "type": "string", "default": "Visítanos en la tienda más cercana o agenda tu visita y te tenemos listas las piezas que te gustaron. Abrimos de lunes a domingo, de 10:00 a 20:00.", "vlLabel": "Texto de apoyo", "vlField": "textarea" },

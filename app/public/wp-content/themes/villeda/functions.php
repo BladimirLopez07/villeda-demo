@@ -16,7 +16,21 @@ add_action(
 // The theme styles the shop itself: don't print WooCommerce's general/layout/smallscreen CSS.
 add_filter( 'woocommerce_enqueue_styles', '__return_empty_array' );
 
+/**
+ * A REST nonce for a form on this page. The page must then not be page-cached: a cache (SiteGround's dynamic cache) would
+ * keep serving the nonce after it expires (12-24 h) and every form would answer 403. So it also sends no-cache headers.
+ *
+ * @return string
+ */
+function villeda_rest_nonce() {
+	if ( ! headers_sent() ) {
+		nocache_headers();
+	}
+	return wp_create_nonce( 'wp_rest' );
+}
+
 require_once __DIR__ . '/inc/product-card.php';
+require_once __DIR__ . '/inc/showcase.php';
 require_once __DIR__ . '/inc/catalog.php';
 require_once __DIR__ . '/inc/shop-ui.php';
 require_once __DIR__ . '/inc/portal.php';
@@ -71,6 +85,7 @@ function villeda_enqueue_block_styles() {
 	$styles = array(
 		'villeda/header' => array( 'header', 'mega-menu' ),
 		'villeda/footer' => array( 'footer' ),
+		'villeda/banner-cookies' => array( 'banner-cookies' ),
 		'villeda/hero-editorial' => array( 'hero-editorial' ),
 		'villeda/categorias-visuales' => array( 'categorias-visuales' ),
 		'villeda/carrusel-marcas' => array( 'carrusel-marcas' ),
@@ -86,11 +101,19 @@ function villeda_enqueue_block_styles() {
 		'villeda/newsletter' => array( 'newsletter' ),
 		'villeda/dock-movil' => array( 'dock-movil', 'chatbot' ),
 		'villeda/catalogo' => array( 'hero-pagina', 'buscador', 'catalogo', 'tarjeta-producto', 'estados' ),
-		'villeda/ficha-producto' => array( 'ficha-producto', 'especificaciones', 'tarjeta-producto' ),
+		'villeda/ficha-producto' => array( 'ficha-producto', 'especificaciones', 'tarjeta-producto', 'producto-agotado' ),
 		'villeda/carrito' => array( 'carrito', 'tarjeta-producto', 'estados' ),
 		'villeda/checkout' => array( 'checkout', 'carrito', 'agendar-cita', 'tarjeta-producto', 'estados' ),
 		'villeda/agendar-cita' => array( 'hero-pagina', 'agendar-cita', 'buscador', 'tarjeta-producto', 'estados' ),
 		'villeda/tiendas' => array( 'hero-pagina', 'tarjetas-tiendas', 'banner-cta-visita' ),
+		'villeda/joyeria' => array( 'hero-pagina', 'como-comprar-joyeria', 'joyeria-material', 'tarjeta-joya', 'carrusel-productos', 'tarjeta-producto', 'banner-cta-visita' ),
+		'villeda/boda-y-compromiso' => array( 'hero-pagina', 'recorrido-pasos', 'categorias-visuales', 'tarjeta-joya', 'carrusel-productos', 'tarjeta-producto', 'guia-diamantes', 'agendar-cita', 'acordeon-faq' ),
+		'villeda/regalos' => array( 'hero-pagina', 'regalos-presupuesto', 'regalos-persona', 'carrusel-productos', 'tarjeta-producto', 'sellos-confianza' ),
+		'villeda/historia' => array( 'hero-pagina', 'linea-de-tiempo', 'mision-vision-valores', 'equipo', 'cita-editorial', 'banner-cta-visita' ),
+		'villeda/servicios' => array( 'hero-pagina', 'servicios', 'recorrido-pasos', 'banner-cta-visita' ),
+		'villeda/marca' => array( 'hero-pagina', 'banner-marca', 'colecciones', 'carrusel-productos', 'tarjeta-producto', 'banner-cta-visita', 'estados' ),
+		'villeda/estado-404' => array( 'buscador', 'estado-404', 'estados' ),
+		'villeda/faq' => array( 'hero-pagina', 'buscador', 'acordeon-faq', 'contacto', 'agendar-cita' ),
 		'villeda/portal' => array( 'portal-asesores', 'estados' ),
 		'villeda/mi-cuenta' => array( 'hero-pagina', 'mi-cuenta', 'carrito', 'tarjeta-producto', 'checkout', 'estados', 'tarjetas-tiendas' ),
 	);
@@ -161,6 +184,15 @@ function villeda_register_blocks() {
 	register_block_type( __DIR__ . '/blocks/mi-cuenta' );
 	register_block_type( __DIR__ . '/blocks/agendar-cita' );
 	register_block_type( __DIR__ . '/blocks/tiendas' );
+	register_block_type( __DIR__ . '/blocks/joyeria' );
+	register_block_type( __DIR__ . '/blocks/boda-y-compromiso' );
+	register_block_type( __DIR__ . '/blocks/regalos' );
+	register_block_type( __DIR__ . '/blocks/historia' );
+	register_block_type( __DIR__ . '/blocks/servicios' );
+	register_block_type( __DIR__ . '/blocks/faq' );
+	register_block_type( __DIR__ . '/blocks/marca' );
+	register_block_type( __DIR__ . '/blocks/estado-404' );
+	register_block_type( __DIR__ . '/blocks/banner-cookies' );
 	register_block_type( __DIR__ . '/blocks/portal' );
 }
 

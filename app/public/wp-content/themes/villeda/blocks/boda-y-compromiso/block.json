@@ -1,0 +1,388 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "villeda/boda-y-compromiso",
+	"title": "Boda y compromiso",
+	"category": "villeda",
+	"description": "Página /boda-y-compromiso/ (tablero Boda): encabezado, el camino en cuatro pasos, anillos y argollas con WhatsApp, piezas reales de la categoría boda-y-compromiso, guía de las 4 C, formulario de cita privada (envía una consulta a villeda-core, POST /villeda/v1/leads, tema «Bodas y compromiso») y preguntas frecuentes.",
+	"textdomain": "villeda",
+	"supports": {
+		"html": false,
+		"inserter": false,
+		"multiple": false,
+		"autoRegister": true
+	},
+	"attributes": {
+		"eyebrow": {
+			"type": "string",
+			"default": "Boda y compromiso",
+			"vlLabel": "Encabezado: sobretítulo"
+		},
+		"titleLine1": {
+			"type": "string",
+			"default": "El anillo que",
+			"vlLabel": "Título: primera línea"
+		},
+		"titleLine2": {
+			"type": "string",
+			"default": "va a contar",
+			"vlLabel": "Título: segunda línea"
+		},
+		"titleLine3": {
+			"type": "string",
+			"default": "su historia",
+			"vlLabel": "Título: tercera línea (en cursiva)"
+		},
+		"lead": {
+			"type": "string",
+			"default": "Desde la pregunta hasta el sí en el altar, te acompañamos con calma: anillos de compromiso, argollas de matrimonio y una cita privada con un asesor que conoce cada piedra.",
+			"vlLabel": "Texto de apoyo",
+			"vlField": "textarea"
+		},
+		"primaryLabel": {
+			"type": "string",
+			"default": "Agenda una cita privada",
+			"vlLabel": "Encabezado: botón principal, texto"
+		},
+		"secondaryLabel": {
+			"type": "string",
+			"default": "Guía para elegir",
+			"vlLabel": "Encabezado: botón secundario, texto"
+		},
+		"heroImage": {
+			"type": "object",
+			"vlField": "image",
+			"vlLabel": "Encabezado: imagen",
+			"default": {
+				"id": 0,
+				"url": "assets/img/ring-diamond-with-band-dark.svg",
+				"alt": "Anillo de compromiso con diamante junto a una argolla de oro"
+			}
+		},
+		"stepsEyebrow": {
+			"type": "string",
+			"default": "El camino",
+			"vlLabel": "El camino: sobretítulo"
+		},
+		"stepsTitle": {
+			"type": "string",
+			"default": "Cuatro momentos, <em>una misma casa</em>",
+			"vlLabel": "El camino: título (se permite <em>)"
+		},
+		"steps": {
+			"type": "array",
+			"vlItemLabel": "Paso",
+			"vlFields": {
+				"title": {
+					"type": "string",
+					"vlLabel": "Título"
+				},
+				"text": {
+					"type": "string",
+					"vlLabel": "Texto"
+				}
+			},
+			"default": [
+				{
+					"title": "El compromiso",
+					"text": "Solitarios, halos y diseños clásicos en oro y diamantes."
+				},
+				{
+					"title": "Las argollas",
+					"text": "Oro amarillo, blanco o rosa, lisas o con detalles, a juego o distintas."
+				},
+				{
+					"title": "La cita privada",
+					"text": "Un asesor, un espacio tranquilo y las piezas que elegiste, listas para probar."
+				},
+				{
+					"title": "Ajuste y grabado",
+					"text": "La talla perfecta y sus iniciales o una fecha. [Servicio a confirmar]"
+				}
+			]
+		},
+		"tiles": {
+			"type": "array",
+			"vlItemLabel": "Anillos o argollas",
+			"vlFields": {
+				"eyebrow": {
+					"type": "string",
+					"vlLabel": "Sobretítulo"
+				},
+				"title": {
+					"type": "string",
+					"vlLabel": "Título"
+				},
+				"text": {
+					"type": "string",
+					"vlLabel": "Texto"
+				},
+				"image": {
+					"type": "object",
+					"vlField": "image",
+					"vlLabel": "Imagen"
+				},
+				"waLabel": {
+					"type": "string",
+					"vlLabel": "WhatsApp: texto del botón"
+				},
+				"waMessage": {
+					"type": "string",
+					"vlLabel": "WhatsApp: mensaje",
+					"vlField": "textarea"
+				},
+				"linkLabel": {
+					"type": "string",
+					"vlLabel": "Enlace: texto"
+				}
+			},
+			"default": [
+				{
+					"eyebrow": "Para la pregunta",
+					"title": "Anillos de compromiso",
+					"text": "Solitarios, halos y diseños clásicos en oro amarillo, blanco o rosa, con diamantes.",
+					"image": {
+						"id": 0,
+						"url": "assets/img/ring-diamond-solitaire.svg",
+						"alt": "Anillo de compromiso de oro con diamante"
+					},
+					"waLabel": "Ver opciones por WhatsApp",
+					"waMessage": "Hola, me interesan los anillos de compromiso que vi en el sitio. ¿Me pueden enviar opciones?",
+					"linkLabel": "Cita privada"
+				},
+				{
+					"eyebrow": "Para el sí",
+					"title": "Argollas de matrimonio",
+					"text": "Lisas o con detalles, a juego o distintas, en oro 14K y 18K.",
+					"image": {
+						"id": 0,
+						"url": "assets/img/ring-wedding-bands-gold.svg",
+						"alt": "Par de argollas de matrimonio de oro"
+					},
+					"waLabel": "Ver opciones por WhatsApp",
+					"waMessage": "Hola, me interesan las argollas de matrimonio que vi en el sitio. ¿Me pueden enviar opciones?",
+					"linkLabel": "Cita privada"
+				}
+			]
+		},
+		"piecesEyebrow": {
+			"type": "string",
+			"default": "Vitrina",
+			"vlLabel": "Piezas: sobretítulo"
+		},
+		"piecesTitle": {
+			"type": "string",
+			"default": "Algunas de <em>nuestras piezas</em>",
+			"vlLabel": "Piezas: título (se permite <em>)"
+		},
+		"piecesText": {
+			"type": "string",
+			"default": "Una muestra de lo que encuentras en tienda. Toca “Me interesa” y un asesor te responde por WhatsApp con precio y disponibilidad.",
+			"vlLabel": "Piezas: texto",
+			"vlField": "textarea"
+		},
+		"pieceLabel": {
+			"type": "string",
+			"default": "Me interesa",
+			"vlLabel": "Pieza: botón de WhatsApp, texto"
+		},
+		"pieceMessage": {
+			"type": "string",
+			"default": "Hola, me interesa la pieza “{pieza}” ({material}) que vi en el sitio. ¿Me pueden dar información y precio?",
+			"vlLabel": "Pieza: mensaje de WhatsApp ({pieza} y {material} se reemplazan)",
+			"vlField": "textarea"
+		},
+		"pieceNote": {
+			"type": "string",
+			"default": "Precio en tienda o por WhatsApp.",
+			"vlLabel": "Pieza: nota cuando el producto no tiene descripción corta"
+		},
+		"guideEyebrow": {
+			"type": "string",
+			"default": "Guía para elegir",
+			"vlLabel": "Guía: sobretítulo"
+		},
+		"guideTitle": {
+			"type": "string",
+			"default": "Las 4 C <em>de un diamante</em>",
+			"vlLabel": "Guía: título (se permite <em>)"
+		},
+		"guideLead": {
+			"type": "string",
+			"default": "Cuatro criterios internacionales que definen la belleza y el valor de cada piedra. En la cita te los mostramos con lupa, pieza por pieza.",
+			"vlLabel": "Guía: texto",
+			"vlField": "textarea"
+		},
+		"guide": {
+			"type": "array",
+			"vlItemLabel": "Criterio",
+			"vlFields": {
+				"title": {
+					"type": "string",
+					"vlLabel": "Título"
+				},
+				"text": {
+					"type": "string",
+					"vlLabel": "Texto"
+				}
+			},
+			"default": [
+				{
+					"title": "Corte",
+					"text": "Define cómo la piedra refleja la luz. Un buen corte es lo que hace que un diamante brille."
+				},
+				{
+					"title": "Color",
+					"text": "Va de incoloro a tonos ligeramente amarillos. Mientras menos color, más escaso."
+				},
+				{
+					"title": "Claridad",
+					"text": "Mide las pequeñas marcas naturales de la piedra. Muchas solo se ven con aumento."
+				},
+				{
+					"title": "Quilates",
+					"text": "Es el peso del diamante. Un quilate equivale a 0.2 gramos."
+				}
+			]
+		},
+		"guideLinkLabel": {
+			"type": "string",
+			"default": "Descargar la guía completa (PDF)",
+			"vlLabel": "Guía: enlace al PDF, texto"
+		},
+		"guideLinkUrl": {
+			"type": "string",
+			"default": "",
+			"vlLabel": "Guía: enlace al PDF (vacío = no se muestra)",
+			"vlField": "url"
+		},
+		"formEyebrow": {
+			"type": "string",
+			"default": "Cita privada",
+			"vlLabel": "Formulario: sobretítulo"
+		},
+		"formTitle": {
+			"type": "string",
+			"default": "Una hora <em>solo para ustedes</em>",
+			"vlLabel": "Formulario: título (se permite <em>)"
+		},
+		"formLead": {
+			"type": "string",
+			"default": "Cuéntanos qué buscan y preparamos una selección antes de su llegada. Sin prisas y sin compromiso de compra.",
+			"vlLabel": "Formulario: texto",
+			"vlField": "textarea"
+		},
+		"trust": {
+			"type": "array",
+			"vlItemLabel": "Punto",
+			"vlFields": {
+				"title": {
+					"type": "string",
+					"vlLabel": "Título"
+				},
+				"text": {
+					"type": "string",
+					"vlLabel": "Texto"
+				}
+			},
+			"default": [
+				{
+					"title": "Selección previa",
+					"text": "Piezas según su estilo y presupuesto."
+				},
+				{
+					"title": "Sin prisas",
+					"text": "Una hora con un asesor dedicado."
+				},
+				{
+					"title": "Garantía",
+					"text": "Respaldo Villeda en cada pieza."
+				},
+				{
+					"title": "Seguimiento",
+					"text": "Por WhatsApp, cuando lo necesiten."
+				}
+			]
+		},
+		"interestOptions": {
+			"type": "string",
+			"default": "Anillo de compromiso\nArgollas de matrimonio\nAmbos",
+			"vlLabel": "Formulario: opciones de «Me interesa» (una por línea)",
+			"vlField": "textarea"
+		},
+		"budgetOptions": {
+			"type": "string",
+			"default": "Prefiero conversarlo\nMenos de Q10,000\nQ10,000 – Q25,000\nMás de Q25,000",
+			"vlLabel": "Formulario: opciones de presupuesto (una por línea)",
+			"vlField": "textarea"
+		},
+		"submitLabel": {
+			"type": "string",
+			"default": "Solicitar cita privada",
+			"vlLabel": "Formulario: botón, texto"
+		},
+		"waLabel": {
+			"type": "string",
+			"default": "Prefiero escribir por WhatsApp",
+			"vlLabel": "Formulario: botón de WhatsApp, texto"
+		},
+		"waMessage": {
+			"type": "string",
+			"default": "Hola, quiero agendar una cita privada para anillos de compromiso / argollas.",
+			"vlLabel": "Formulario: mensaje de WhatsApp",
+			"vlField": "textarea"
+		},
+		"confirmTitle": {
+			"type": "string",
+			"default": "Recibimos tu solicitud",
+			"vlLabel": "Confirmación: título"
+		},
+		"confirmText": {
+			"type": "string",
+			"default": "Un asesor te escribirá por WhatsApp para coordinar tu cita privada. Si prefieres, también puedes escribirnos ahora.",
+			"vlLabel": "Confirmación: texto",
+			"vlField": "textarea"
+		},
+		"faqEyebrow": {
+			"type": "string",
+			"default": "Preguntas frecuentes",
+			"vlLabel": "Preguntas: sobretítulo"
+		},
+		"faqTitle": {
+			"type": "string",
+			"default": "Antes de la cita",
+			"vlLabel": "Preguntas: título"
+		},
+		"faq": {
+			"type": "array",
+			"vlItemLabel": "Pregunta",
+			"vlFields": {
+				"question": {
+					"type": "string",
+					"vlLabel": "Pregunta"
+				},
+				"answer": {
+					"type": "string",
+					"vlLabel": "Respuesta",
+					"vlField": "textarea"
+				}
+			},
+			"default": [
+				{
+					"question": "¿Cómo sé la talla de anillo si es sorpresa?",
+					"answer": "Trae un anillo que use en el mismo dedo, o descríbenoslo por WhatsApp. Después de la entrega, el ajuste de talla se coordina en tienda. [Condiciones a confirmar]"
+				},
+				{
+					"question": "¿Pueden grabar las argollas?",
+					"answer": "[Servicio de grabado y tiempos a confirmar con Villeda.]"
+				},
+				{
+					"question": "¿Cuánto tarda un pedido especial?",
+					"answer": "[Tiempos de pedido especial a confirmar con Villeda.]"
+				}
+			]
+		}
+	},
+	"render": "file:./render.php",
+	"viewScript": "file:./view.js"
+}

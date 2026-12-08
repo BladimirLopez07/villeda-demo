@@ -1,0 +1,24 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "villeda/estado-404",
+	"title": "Página no encontrada (404)",
+	"category": "theme",
+	"description": "Página 404 (tablero Estados, sección 01): reloj detenido, título, texto de apoyo, buscador del sitio (lleva a la búsqueda del catálogo) y los botones «Volver al inicio» y «Ver relojes».",
+	"textdomain": "villeda",
+	"supports": {
+		"html": false,
+		"inserter": false,
+		"multiple": false,
+		"autoRegister": true
+	},
+	"attributes": {
+		"title": { "type": "string", "default": "Aquí el tiempo <em>se detuvo</em>", "vlLabel": "Título (se permite <em>)" },
+		"lead": { "type": "string", "default": "La página que buscas ya no está o cambió de lugar. Te ayudamos a encontrar el camino.", "vlLabel": "Texto de apoyo", "vlField": "textarea" },
+		"searchLabel": { "type": "string", "default": "Buscar", "vlLabel": "Buscador: etiqueta accesible" },
+		"searchPlaceholder": { "type": "string", "default": "Buscar en el sitio", "vlLabel": "Buscador: texto de ayuda" },
+		"homeLabel": { "type": "string", "default": "Volver al inicio", "vlLabel": "Botón principal" },
+		"shopLabel": { "type": "string", "default": "Ver relojes", "vlLabel": "Botón secundario" }
+	},
+	"render": "file:./render.php"
+}

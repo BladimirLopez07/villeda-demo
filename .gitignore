@@ -19,3 +19,7 @@
 # Headless visual harness: dev dependencies and run output.
 tests/visual/node_modules/
 tests/visual/out/
+
+# Deploy connection settings (bin/deploy/siteground.env.example is the template).
+/bin/deploy/siteground.env
+/.claude/deploys.log

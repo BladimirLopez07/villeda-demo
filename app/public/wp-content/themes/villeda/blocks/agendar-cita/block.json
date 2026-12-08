@@ -6,7 +6,7 @@
 	"category": "villeda",
 	"description": "Página /agendar-cita/: encabezado y asistente de cita (tienda, día, hora, reloj opcional, datos, confirmación), con enlaces para reprogramar o cancelar.",
 	"textdomain": "villeda",
-	"supports": { "html": false, "inserter": false },
+	"supports": { "html": false, "inserter": false, "autoRegister": true },
 	"attributes": {
 		"title": { "type": "string", "default": "Agenda tu visita", "vlLabel": "Título" },
 		"lead": { "type": "string", "default": "Una cita sin compromiso con un asesor y las piezas que te interesan, listas para probar.", "vlLabel": "Texto de apoyo", "vlField": "textarea" },

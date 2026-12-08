@@ -400,7 +400,16 @@ function villeda_core_rest_create_lead( $request ) {
 	}
 	$contact = villeda_core_contact_fields( $request, false );
 	$errors  = $contact['errors'];
-	$topic   = villeda_core_text_param( $request, 'topic', 20 );
+	$topic = villeda_core_text_param( $request, 'topic', 20 );
+	// A lead needs a name and at least one way to answer: a valid WhatsApp or a valid email (flag 65). The out-of-stock
+	// "Avísame" form (Estados board) has one contact field and no name, so topic notify_me may skip the name.
+	if ( 'notify_me' !== $topic && mb_strlen( $contact['values']['name'] ) < 2 ) {
+		$errors['name'] = 'Escribe tu nombre.';
+	}
+	if ( ! isset( $errors['whatsapp'] ) && ! isset( $errors['email'] ) && '' === $contact['values']['whatsapp'] && '' === $contact['values']['email'] ) {
+		$errors['whatsapp'] = 'Escribe un WhatsApp o un correo para que podamos responderte.';
+		$errors['email']    = $errors['whatsapp'];
+	}
 	if ( ! isset( villeda_core_lead_topics()[ $topic ] ) ) {
 		$errors['topic'] = 'Elige un tema válido.';
 	}
@@ -409,6 +418,9 @@ function villeda_core_rest_create_lead( $request ) {
 		$errors['answers'] = 'Las respuestas no tienen un formato válido.';
 	}
 	$product_id = villeda_core_product_param( $request, $errors );
+	if ( 'notify_me' === $topic && ! isset( $errors['product_id'] ) && ( ! $product_id || 'publish' !== get_post_status( $product_id ) ) ) {
+		$errors['product_id'] = 'Ese producto no existe.';
+	}
 	if ( $errors ) {
 		return villeda_core_error( 'villeda_invalid', 'Revisa los datos marcados.', 400, array( 'fields' => $errors ) );
 	}

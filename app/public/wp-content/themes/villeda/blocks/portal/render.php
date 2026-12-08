@@ -114,6 +114,7 @@ if ( $villeda_leads_ok ) {
 	) as $villeda_lead ) {
 		$villeda_topic = (string) get_post_meta( $villeda_lead->ID, 'vl_topic', true );
 		$villeda_wa    = (string) get_post_meta( $villeda_lead->ID, 'vl_client_whatsapp', true );
+		$villeda_em    = (string) get_post_meta( $villeda_lead->ID, 'vl_client_email', true ); // email-only leads must be answerable too
 		$villeda_pid   = (int) get_post_meta( $villeda_lead->ID, 'vl_product_id', true );
 		$villeda_ans   = json_decode( (string) get_post_meta( $villeda_lead->ID, 'vl_answers', true ), true );
 		$villeda_bits  = array();
@@ -124,7 +125,7 @@ if ( $villeda_leads_ok ) {
 		}
 		$villeda_leads[] = array(
 			'title' => ( $villeda_topics[ $villeda_topic ] ?? 'Contacto' ) . ( $villeda_pid && get_the_title( $villeda_pid ) ? ' · ' . get_the_title( $villeda_pid ) : '' ) . ( get_post_meta( $villeda_lead->ID, 'vl_client_name', true ) ? ' · ' . get_post_meta( $villeda_lead->ID, 'vl_client_name', true ) : '' ),
-			'meta'  => trim( implode( ' · ', array_filter( array( implode( ', ', array_slice( $villeda_bits, 0, 3 ) ), $villeda_wa ? 'WhatsApp +' . $villeda_wa : '', 'hace ' . human_time_diff( get_post_time( 'U', true, $villeda_lead ), time() ) ) ) ) ),
+			'meta'  => trim( implode( ' · ', array_filter( array( implode( ', ', array_slice( $villeda_bits, 0, 3 ) ), $villeda_wa ? 'WhatsApp +' . $villeda_wa : '', $villeda_em, 'hace ' . human_time_diff( get_post_time( 'U', true, $villeda_lead ), time() ) ) ) ) ),
 			'wa'    => preg_replace( '/\D/', '', $villeda_wa ),
 		);
 	}
@@ -135,7 +136,7 @@ $villeda_wrapper = get_block_wrapper_attributes(
 		'data-vl-block'  => 'portal-asesores',
 		'data-vl-api'    => esc_url_raw( rest_url( 'villeda/v1/' ) ),
 		'data-vl-wc-api' => esc_url_raw( rest_url( 'wc/store/v1/' ) ),
-		'data-vl-nonce'  => wp_create_nonce( 'wp_rest' ),
+		'data-vl-nonce'  => villeda_rest_nonce(),
 		'data-vl-today'  => villeda_core_format( villeda_core_now() ),
 		'data-vl-config' => wp_json_encode( $villeda_config ),
 	)

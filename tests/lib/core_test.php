@@ -325,12 +325,64 @@ try {
 	t( 'POST /leads: 201, stored with JSON answers, status new', 201 === $code && 'new' === get_post_meta( $lid, 'vl_status', true ) && array( 'pieza' => 'anillo', 'cuando' => 'en 3 meses' ) === json_decode( get_post_meta( $lid, 'vl_answers', true ), true ) && 'wedding' === get_post_meta( $lid, 'vl_topic', true ) );
 	list( $code, $d ) = t_req( 'POST', '/leads', array( 'topic' => 'nope', 'email' => 'mal' ) );
 	t( 'POST /leads validation in Spanish', 400 === $code && 'Elige un tema válido.' === $d['data']['fields']['topic'] && 'Escribe un correo válido.' === $d['data']['fields']['email'] );
+	// Flag 65: a lead needs a name and at least one valid contact (WhatsApp or email).
+	t_ip( '203.0.113.42' );
+	$leads_before = t_count( 'vl_lead' );
+	list( $code, $d ) = t_req( 'POST', '/leads', array( 'topic' => 'contact' ) );
+	t( 'POST /leads without name or contact: 400 with Spanish field errors', 400 === $code && 'Escribe tu nombre.' === ( $d['data']['fields']['name'] ?? '' ) && 'Escribe un WhatsApp o un correo para que podamos responderte.' === ( $d['data']['fields']['whatsapp'] ?? '' ) && 'Escribe un WhatsApp o un correo para que podamos responderte.' === ( $d['data']['fields']['email'] ?? '' ) );
+	list( $code, $d ) = t_req( 'POST', '/leads', array( 'topic' => 'contact', 'name' => 'Lead Sin Contacto' ) );
+	t( 'POST /leads with a name but no contact: 400', 400 === $code && ! isset( $d['data']['fields']['name'] ) && isset( $d['data']['fields']['whatsapp'] ) );
+	list( $code, $d ) = t_req( 'POST', '/leads', array( 'topic' => 'contact', 'whatsapp' => '55550000' ) );
+	t( 'POST /leads with a contact but no name: 400 on name only', 400 === $code && 'Escribe tu nombre.' === ( $d['data']['fields']['name'] ?? '' ) && 1 === count( $d['data']['fields'] ) );
+	list( $code, $d ) = t_req( 'POST', '/leads', array( 'topic' => 'contact', 'name' => 'Lead Mal', 'whatsapp' => '123' ) );
+	t( 'POST /leads with a bad WhatsApp and nothing else: 400 on WhatsApp', 400 === $code && isset( $d['data']['fields']['whatsapp'] ) );
+	t( 'POST /leads rejected requests create no lead', t_count( 'vl_lead' ) === $leads_before );
+	t_ip( '203.0.113.43' );
+	list( $code, $d ) = t_req( 'POST', '/leads', array( 'topic' => 'contact', 'name' => 'Lead Solo Correo', 'email' => 'solo@example.com' ) );
+	$GLOBALS['t_posts'][] = $d['id'] ?? 0;
+	t( 'POST /leads with a name and only an email: 201', 201 === $code );
+	list( $code, $d ) = t_req( 'POST', '/leads', array( 'topic' => 'contact', 'name' => 'Lead Solo WhatsApp', 'whatsapp' => '5555-0000' ) );
+	$GLOBALS['t_posts'][] = $d['id'] ?? 0;
+	t( 'POST /leads with a name and only a WhatsApp (the Boda form): 201', 201 === $code );
+	// Estados board "Avísame cuando llegue": ONE contact field, no name. Only topic notify_me may skip the name; it needs a
+	// contact and a published product.
+	t_ip( '203.0.113.44' );
+	$nm_prod = new WC_Product_Simple();
+	$nm_prod->set_name( 'vl-core-test notify' );
+	$nm_prod->set_status( 'publish' );
+	$nm_prod->save();
+	$nm_draft = new WC_Product_Simple();
+	$nm_draft->set_name( 'vl-core-test notify draft' );
+	$nm_draft->set_status( 'draft' );
+	$nm_draft->save();
+	$GLOBALS['t_posts'][] = $nm_prod->get_id();
+	$GLOBALS['t_posts'][] = $nm_draft->get_id();
+	$leads_before = t_count( 'vl_lead' );
+	list( $code, $d ) = t_req( 'POST', '/leads', array( 'topic' => 'notify_me', 'email' => 'avisar@example.com', 'product_id' => $nm_prod->get_id() ) );
+	$GLOBALS['t_posts'][] = $d['id'] ?? 0;
+	t( 'POST /leads notify_me with an email and a product, no name: 201', 201 === $code && (int) get_post_meta( $d['id'] ?? 0, 'vl_product_id', true ) === $nm_prod->get_id() );
+	list( $code, $d ) = t_req( 'POST', '/leads', array( 'topic' => 'notify_me', 'whatsapp' => '5555-0000', 'product_id' => $nm_prod->get_id() ) );
+	$GLOBALS['t_posts'][] = $d['id'] ?? 0;
+	t( 'POST /leads notify_me with a WhatsApp and a product, no name: 201', 201 === $code );
+	t_ip( '203.0.113.45' );
+	list( $code, $d ) = t_req( 'POST', '/leads', array( 'topic' => 'notify_me', 'product_id' => $nm_prod->get_id() ) );
+	t( 'POST /leads notify_me without contact: 400 on the contact, not on the name', 400 === $code && isset( $d['data']['fields']['whatsapp'] ) && ! isset( $d['data']['fields']['name'] ) );
+	list( $code, $d ) = t_req( 'POST', '/leads', array( 'topic' => 'notify_me', 'email' => 'avisar@example.com' ) );
+	t( 'POST /leads notify_me without a product: 400 on product_id', 400 === $code && isset( $d['data']['fields']['product_id'] ) );
+	list( $code, $d ) = t_req( 'POST', '/leads', array( 'topic' => 'notify_me', 'email' => 'avisar@example.com', 'product_id' => $nm_draft->get_id() ) );
+	t( 'POST /leads notify_me for an unpublished product: 400 on product_id', 400 === $code && isset( $d['data']['fields']['product_id'] ) );
+	list( $code, $d ) = t_req( 'POST', '/leads', array( 'topic' => 'notify_me', 'email' => 'avisar@example.com', 'product_id' => 999999999 ) );
+	t( 'POST /leads notify_me for a product that does not exist: 400 on product_id', 400 === $code && isset( $d['data']['fields']['product_id'] ) );
+	list( $code, $d ) = t_req( 'POST', '/leads', array( 'topic' => 'contact', 'email' => 'avisar@example.com', 'product_id' => $nm_prod->get_id() ) );
+	t( 'POST /leads: the name stays required for every other topic', 400 === $code && 'Escribe tu nombre.' === ( $d['data']['fields']['name'] ?? '' ) );
+	t( 'POST /leads notify_me rejected requests create no lead', t_count( 'vl_lead' ) === $leads_before + 2 );
+	t_ip( '203.0.113.40' );
 	list( $code ) = t_req( 'POST', '/leads', array( 'topic' => 'contact', 'website' => 'x' ) );
 	t( 'POST /leads honeypot rejects', 400 === $code );
 	t_ip( '203.0.113.41' );
 	$codes = array();
 	for ( $i = 0; $i < 6; $i++ ) {
-		list( $c, $d ) = t_req( 'POST', '/leads', array( 'topic' => 'contact', 'name' => 'Lead RL' ) );
+		list( $c, $d ) = t_req( 'POST', '/leads', array( 'topic' => 'contact', 'name' => 'Lead RL', 'email' => 'rl@example.com' ) );
 		$codes[] = $c;
 		if ( ! empty( $d['id'] ) ) {
 			$GLOBALS['t_posts'][] = $d['id'];

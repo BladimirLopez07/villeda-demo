@@ -6,7 +6,7 @@
 	"category": "villeda",
 	"description": "Página del carrito: pasos de compra, productos con cantidad, cupón, resumen, continuar con la compra y WhatsApp con el carrito.",
 	"textdomain": "villeda",
-	"supports": { "html": false, "inserter": false },
+	"supports": { "html": false, "inserter": false, "autoRegister": true },
 	"attributes": {
 		"title": { "type": "string", "default": "Tu carrito", "vlLabel": "Título" },
 		"infoText": { "type": "string", "default": "¿Te interesa un reloj de alto valor? Resérvalo y pruébatelo en tienda antes de comprar.", "vlLabel": "Aviso: texto", "vlField": "textarea" },

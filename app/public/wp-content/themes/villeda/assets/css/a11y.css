@@ -187,3 +187,86 @@ button.vl-map__pin { padding: 0; border: 0; background: none; font: inherit; col
    through the text once the link was shorter. Keep it at the bottom of the link instead. */
 .vl-link--inline { min-height: 0; background-position: 0 100%; padding-bottom: 2px; }
 .vl-link--inline:hover { background-position: 100% 100%; }
+
+/* Showcase pages (blocks/joyeria, blocks/boda-y-compromiso) — HAND-WRITTEN: [hidden] must win over the card's display:grid
+ * (a piece filtered out by the material chips).
+ *
+ * TODO: move into the design CSS source (css/vl-pages.css) and delete this block.
+ */
+.vl-jewel-card[hidden] { display: none; }
+
+/* Sand contrast on the showcase pages (flag 31 pattern, accepted 2026-11-25): the light hero's eyebrow (gold-deep 3.55:1),
+ * and the sand sections' intro, jewel-card notes, tile texts and FAQ answers (stone 3.92:1) are mixed with ink to >= 4.5:1.
+ * TODO: darker sand-text tokens in the design CSS. */
+.vl-page-hero--light .vl-eyebrow { color: color-mix(in srgb, var(--wp--preset--color--gold-deep) 70%, var(--wp--preset--color--ink)); }
+.vl-section--sand :is(.vl-section-head > .vl-meta, .vl-jewel-card__note, .vl-tile__body .vl-meta, .vl-faq__answer p) { color: color-mix(in srgb, var(--wp--preset--color--stone) 70%, var(--wp--preset--color--ink)); }
+.vl-section--sand .vl-tile__body .vl-eyebrow { color: color-mix(in srgb, var(--wp--preset--color--gold-deep) 70%, var(--wp--preset--color--ink)); }
+
+/* Boda y compromiso form (blocks/boda-y-compromiso) — HAND-WRITTEN: the board has no error or alert state. The form-level alert
+ * (rate limit, expired session, no connection) uses the same error red as .vl-field.is-error; [hidden] must win over display.
+ *
+ * TODO: move into the design CSS source (css/vl-pages.css) and delete this block.
+ */
+.vl-form-alert { color: #A3432F; font-size: .875rem; }
+.vl-form-alert[hidden] { display: none; }
+
+/* Regalos (blocks/regalos) — HAND-WRITTEN. The board writes the gift-services row as inline styles (3 fixed columns, no
+ * responsive rule); here they are a class with container-query breakpoints. The gift guide's two selects sit in the
+ * board's WhatsApp banner (the board has no selects there). Selects on sand/white need no extra contrast rule.
+ *
+ * TODO: move into the design CSS source (css/vl-pages.css) and delete this block.
+ */
+.vl-gift-services { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.vl-gift-services .vl-trust__item { padding: 2rem; display: grid; gap: .75rem; align-content: start; }
+.vl-gift-services .vl-trust__item + .vl-trust__item { border-left: 1px solid rgba(48,46,41,.14); }
+.vl-gift-services__icon { width: 48px; height: 48px; display: grid; place-items: center; border: 1px solid #C99A6E; border-radius: 50%; color: #8A6544; }
+.vl-gift-guide { gap: .75rem; margin-top: .5rem; }
+.vl-gift-guide .vl-field { min-width: 11rem; }
+@container site (max-width: 640px) {
+  .vl-gift-services { grid-template-columns: 1fr; }
+  .vl-gift-services .vl-trust__item + .vl-trust__item { border-left: 0; border-top: 1px solid rgba(48,46,41,.14); }
+}
+
+/* Gift services sit on sand: their stone text is 3.92:1 there (flag 31 pattern). */
+.vl-gift-services .vl-meta { color: color-mix(in srgb, var(--wp--preset--color--stone) 70%, var(--wp--preset--color--ink)); }
+
+/* Historia (blocks/historia) — HAND-WRITTEN. The team captions' stone text is 3.92:1 on sand (flag 31 pattern).
+ *
+ * TODO: move into the design CSS source (css/vl-pages.css) and delete this block.
+ */
+.vl-team .vl-meta { color: color-mix(in srgb, var(--wp--preset--color--stone) 70%, var(--wp--preset--color--ink)); }
+
+/* Servicios (blocks/servicios) — HAND-WRITTEN. "Cómo funciona" sits on sand: its stone step text is 3.92:1 there (flag 31 pattern).
+ *
+ * TODO: move into the design CSS source (css/vl-pages.css) and delete this block.
+ */
+.vl-section--sand .vl-feature-list .vl-meta { color: color-mix(in srgb, var(--wp--preset--color--stone) 70%, var(--wp--preset--color--ink)); }
+
+/* FAQ + contacto (blocks/faq) — HAND-WRITTEN. The contact section sits on sand: its gold-deep eyebrow is 3.55:1 and its
+ * stone lead and labels 3.92:1 there (flag 31 pattern). A topic hidden by the search must leave the grid
+ * (.vl-stack sets display: grid, which beats the hidden attribute).
+ *
+ * TODO: move into the design CSS source (css/vl-pages.css) and delete this block.
+ */
+#contacto form .vl-eyebrow { color: color-mix(in srgb, var(--wp--preset--color--gold-deep) 70%, var(--wp--preset--color--ink)); }
+#contacto .vl-lead, #contacto .vl-label { color: color-mix(in srgb, var(--wp--preset--color--stone) 70%, var(--wp--preset--color--ink)); }
+#contacto .vl-field.is-error .vl-help { color: #8C3322; }
+#contacto .vl-form-alert { color: #8C3322; } /* the form-level alert on sand: #A3432F was 4.20:1 */
+[data-vl-faq-group][hidden] { display: none; }
+
+/* Empty catalog search (Task 8, blocks/catalogo) — layout, not a11y; kept here as the only hand-written CSS file.
+ * The board's panel has no phone version: its WhatsApp button is nowrap (.vl-btn) and, at ~330 px, wider than the panel at 390 px,
+ * which widens the whole catalog column (scrollWidth 398 > 390). Letting the label wrap keeps the board's look at 1440 and 834.
+ * TODO: move into the design CSS source (css/vl.css) with the rules above.
+ */
+.vl-search-empty .vl-btn { white-space: normal; text-align: center; padding-block: .75rem; }
+
+/* Cookie banner (Task 8, blocks/banner-cookies) — layout; kept here as the only hand-written CSS file.
+ * The Estados board draws the notice (.vl-cookie, banner-cookies.css) inside a demo panel, with no position of its own. On the site it is
+ * printed hidden by the footer template part and view.js shows it when no choice is saved: fixed at the bottom of the screen, above the
+ * mobile dock (z-index 60) and below the mobile menu (80), the card centred at the width of the page container.
+ * TODO: move into the design CSS source (css/vl.css) with the rules above.
+ */
+.vl-cookie-region { position: fixed; inset: auto 0 0; z-index: 70; padding: 1rem; pointer-events: none; }
+.vl-cookie-region[hidden] { display: none; }
+.vl-cookie-region .vl-cookie { pointer-events: auto; max-width: 1100px; margin-inline: auto; }
