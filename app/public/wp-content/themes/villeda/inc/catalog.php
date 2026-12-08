@@ -305,3 +305,103 @@ function villeda_catalog_rest() {
 		)
 	);
 }
+
+add_action( 'rest_api_init', 'villeda_catalog_assistant_rest' );
+
+/**
+ * GET /wp-json/villeda/v1/relojes — the assistant's watch results (blocks/dock-movil). Same catalog model as /relojes/
+ * (villeda_catalog_query): published watches of the category relojes that are visible in the catalog. Read-only, public
+ * (what the catalog page already shows).
+ *
+ *   genero  hombre|mujer   marca  pa_marca slug   pmin, pmax  quetzales ([pmin, pmax))   offset, limit (default 3, up to 12)
+ *
+ * Returns { items, total, marcas (brands with such watches), catalogo (the /relojes/ URL with the same filters) }. Each item
+ * has the stores where it is available (`stores`: slugs, or null = every store) and whether it can be bought online.
+ */
+function villeda_catalog_assistant_rest() {
+	register_rest_route(
+		'villeda/v1',
+		'/relojes',
+		array(
+			'methods'             => 'GET',
+			'permission_callback' => '__return_true',
+			'callback'            => function ( WP_REST_Request $req ) {
+				$genero = sanitize_title( (string) $req->get_param( 'genero' ) );
+				$marca  = sanitize_title( (string) $req->get_param( 'marca' ) );
+				$pmin   = is_numeric( $req->get_param( 'pmin' ) ) ? max( 0, (int) $req->get_param( 'pmin' ) ) : null;
+				$pmax   = is_numeric( $req->get_param( 'pmax' ) ) ? max( 0, (int) $req->get_param( 'pmax' ) ) : null;
+				$offset = max( 0, (int) $req->get_param( 'offset' ) );
+				$limit  = min( 12, max( 1, (int) ( $req->get_param( 'limit' ) ?: 3 ) ) );
+				$state  = array(
+					'marca'     => $marca ? array( $marca ) : array(),
+					'genero'    => in_array( $genero, array( 'hombre', 'mujer' ), true ) ? array( $genero ) : array(),
+					'categoria' => array(),
+					'precio'    => '',
+					'pmin'      => $pmin ? $pmin : null,
+					'pmax'      => $pmax,
+					'orden'     => 'rel',
+					'q'         => '',
+					'pagina'    => 100,
+				);
+				$found = villeda_catalog_query( $state );
+				$all   = array_values(
+					array_filter(
+						$found['products'],
+						function ( $p ) {
+							return in_array( $p->get_catalog_visibility(), array( 'visible', 'catalog' ), true );
+						}
+					)
+				);
+				$slugs = array();
+				if ( function_exists( 'villeda_core_rest_stores' ) ) {
+					$slugs = wp_list_pluck( (array) villeda_core_rest_stores()->get_data(), 'slug' );
+				}
+				$items = array();
+				foreach ( array_slice( $all, $offset, $limit ) as $p ) {
+					$id    = $p->get_id();
+					$img   = $p->get_image_id();
+					$map   = get_post_meta( $id, '_vl_store_availability', true );
+					$where = null;
+					if ( is_array( $map ) && $map && function_exists( 'villeda_core_product_store_state' ) ) {
+						$where = array_values( array_filter( $slugs, function ( $s ) use ( $id ) {
+							return '' !== villeda_core_product_store_state( $id, $s );
+						} ) );
+					}
+					$items[] = array(
+						'id'          => $id,
+						'brand'       => villeda_product_brand( $id ),
+						'title'       => $p->get_name(),
+						'sku'         => $p->get_sku(),
+						'price'       => (float) $p->get_price(),
+						'priceFmt'    => number_format( (float) $p->get_price(), 2 ),
+						'img'         => $img ? (string) wp_get_attachment_image_url( $img, 'medium' ) : '',
+						'alt'         => $img ? (string) get_post_meta( $img, '_wp_attachment_image_alt', true ) : '',
+						'url'         => get_permalink( $id ),
+						'purchasable' => $p->is_purchasable() && $p->is_in_stock() && '' !== (string) $p->get_price(),
+						'stores'      => $where,
+					);
+				}
+				// Brands that have watches (any filter but the brand's own), for the assistant's brand question.
+				$every  = villeda_catalog_query( array_merge( $state, array( 'marca' => array(), 'genero' => array(), 'pmin' => null, 'pmax' => null ) ) );
+				$brands = array();
+				foreach ( $every['products'] as $p ) {
+					if ( ! in_array( $p->get_catalog_visibility(), array( 'visible', 'catalog' ), true ) ) {
+						continue;
+					}
+					foreach ( wp_get_post_terms( $p->get_id(), 'pa_marca' ) as $t ) {
+						$brands[ $t->slug ] = $t->name;
+					}
+				}
+				$out = array(
+					'items'    => $items,
+					'total'    => count( $all ),
+					'marcas'   => array_map( function ( $slug, $name ) {
+						return array( 'slug' => $slug, 'name' => $name );
+					}, array_keys( $brands ), array_values( $brands ) ),
+					'catalogo' => villeda_catalog_url( $state ),
+				);
+				return $out;
+			},
+		)
+	);
+}

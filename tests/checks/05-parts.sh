@@ -16,7 +16,7 @@ year=$(bin/wp eval 'echo wp_date("Y");' 2>/dev/null) || year=""
 # (each step-2 task adds its slugs, in alphabetical order).
 pages='/|200|-|overlay|banner-cookies banner-cta-visita boda-emocional carrusel-marcas carrusel-productos categorias-visuales chatbot dock-movil footer guia-regalos header hero-editorial historia-breve joyeria-material mega-menu newsletter sellos-confianza tarjeta-producto tarjetas-tiendas visto-en-redes
 /?p=1|200|-|static|banner-cookies footer header mega-menu
-/vl-no-existe-404/|404|-|static|banner-cookies buscador estado-404 estados footer header mega-menu'
+/vl-no-existe-404/|404|-|static|banner-cookies buscador chatbot dock-movil estado-404 estados footer header mega-menu'
 
 while IFS='|' read -r path want_code active variant want_css; do
   tmp=$(mktemp)
@@ -61,10 +61,12 @@ while IFS='|' read -r path want_code active variant want_css; do
   # Task 9: tarjetas-tiendas/view.js (open-now badge) exactly once on `/`, nowhere else.
   n=$(echo "$html" | grep -oE "<script[^>]+src=['\"][^'\"]*/blocks/tarjetas-tiendas/view\.js" | wc -l | tr -d ' ' || true)
   [ "$n" = "$want_n" ] || err "$path: blocks/tarjetas-tiendas/view.js loaded $n times (want $want_n)"
-  # Task 10: newsletter/view.js and dock-movil/view.js exactly once on `/`, nowhere else.
+  # Task 10: newsletter/view.js exactly once on `/`, nowhere else.
+  # Step 7: the assistant (dock-movil) is on every page template with a dock and the 404, so its view.js loads once on `/` and the 404, not on `/?p=1` (blog index).
   for blk in newsletter dock-movil; do
     n=$(echo "$html" | grep -oE "<script[^>]+src=['\"][^'\"]*/blocks/$blk/view\.js" | wc -l | tr -d ' ' || true)
-    [ "$n" = "$want_n" ] || err "$path: blocks/$blk/view.js loaded $n times (want $want_n)"
+    want_b=$want_n; [ "$blk" = dock-movil ] && [ "$path" != "/?p=1" ] && want_b=1
+    [ "$n" = "$want_b" ] || err "$path: blocks/$blk/view.js loaded $n times (want $want_b)"
   done
   true
 done <<< "$pages"

@@ -326,7 +326,7 @@ section:has(.vl-reveal-mask) { overflow-x: clip; }
 
 /* Owner 2026-12-08 — /tiendas/: the status badge sits under the store name, compact (it was a grid item stretched to the
    card's height); the zone buttons and map pins scroll to a store and highlight it instead of filtering the list. */
-.vl-store-row { grid-template-columns: minmax(0, 1fr); scroll-margin-top: 112px; transition: border-color var(--wp--custom--duration--base), box-shadow var(--wp--custom--duration--base), background-color var(--wp--custom--duration--base); }
+.vl-store-row[data-vl-store] { grid-template-columns: minmax(0, 1fr); scroll-margin-top: 112px; transition: border-color var(--wp--custom--duration--base), box-shadow var(--wp--custom--duration--base), background-color var(--wp--custom--duration--base); }
 .vl-store-row [data-vl-store-status] { align-self: flex-start; justify-self: start; width: max-content; height: 26px; }
 .vl-store-row:focus { outline: none; }
 .vl-store-row:focus-visible { outline: 2px solid var(--wp--preset--color--gold-deep); outline-offset: 3px; }

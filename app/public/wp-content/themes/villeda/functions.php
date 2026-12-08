@@ -159,6 +159,17 @@ function villeda_enqueue_block_styles() {
 			'deps'   => array( 'villeda-base' ),
 		)
 	);
+	// Hand-written: what the Chatbot and ChatMobile boards leave out (floating panel, full-screen phone layout, states; blocks/dock-movil).
+	wp_enqueue_block_style(
+		'villeda/dock-movil',
+		array(
+			'handle' => 'villeda-chatbot-extra',
+			'src'    => get_theme_file_uri( 'assets/css/chatbot-extra.css' ),
+			'path'   => get_theme_file_path( 'assets/css/chatbot-extra.css' ),
+			'ver'    => wp_get_theme()->get( 'Version' ),
+			'deps'   => array( 'villeda-base' ),
+		)
+	);
 	// Hand-written: what the Staff boards leave out (gate card, live region, date stepper, extra statuses; blocks/portal).
 	wp_enqueue_block_style(
 		'villeda/portal',

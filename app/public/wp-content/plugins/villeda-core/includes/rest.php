@@ -34,6 +34,7 @@ function villeda_core_register_routes() {
 
 	register_rest_route( $ns, '/stores', array( 'methods' => 'GET', 'callback' => 'villeda_core_rest_stores', 'permission_callback' => '__return_true' ) );
 	register_rest_route( $ns, '/products/search', array( 'methods' => 'GET', 'callback' => 'villeda_core_rest_product_search', 'permission_callback' => '__return_true' ) );
+	register_rest_route( $ns, '/nonce', array( 'methods' => 'GET', 'callback' => 'villeda_core_rest_nonce', 'permission_callback' => '__return_true' ) );
 	register_rest_route( $ns, '/slots', array( 'methods' => 'GET', 'callback' => 'villeda_core_rest_slots', 'permission_callback' => '__return_true' ) );
 	register_rest_route( $ns, '/appointments', array( 'methods' => 'POST', 'callback' => 'villeda_core_rest_create_appointment', 'permission_callback' => 'villeda_core_nonce_permission' ) );
 	register_rest_route( $ns, '/leads', array( 'methods' => 'POST', 'callback' => 'villeda_core_rest_create_lead', 'permission_callback' => 'villeda_core_nonce_permission' ) );
@@ -182,6 +183,7 @@ function villeda_core_public_store( array $s ) {
 		'lat'         => $s['lat'],
 		'lng'         => $s['lng'],
 		'hours'       => $s['hours'],
+		'closed'      => array_values( (array) ( $s['closed_dates'] ?? array() ) ),
 		'today'       => villeda_core_hours_for_date( $s['hours'], villeda_core_format( villeda_core_now() ) ),
 		'slot_length' => $s['slot_length'],
 		'min_notice'  => $s['min_notice'],
@@ -211,6 +213,19 @@ function villeda_core_rest_stores() {
 		}
 	}
 	return rest_ensure_response( $out );
+}
+
+/**
+ * GET /nonce: a fresh wp_rest nonce for the assistant (it is on every page, so no page can carry one without becoming
+ * uncacheable). Never cached. The nonce belongs to the signed-in user when there is one: a request without a nonce is
+ * treated as anonymous by WordPress, but the next POST (with the nonce) is checked against the cookie's user.
+ */
+function villeda_core_rest_nonce() {
+	$user = wp_validate_auth_cookie( '', 'logged_in' );
+	wp_set_current_user( $user ? (int) $user : 0 );
+	$response = rest_ensure_response( array( 'nonce' => wp_create_nonce( 'wp_rest' ) ) );
+	$response->header( 'Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0' );
+	return $response;
 }
 
 /** GET /slots. */
@@ -402,11 +417,14 @@ function villeda_core_rest_create_lead( $request ) {
 	$errors  = $contact['errors'];
 	$topic = villeda_core_text_param( $request, 'topic', 20 );
 	// A lead needs a name and at least one way to answer: a valid WhatsApp or a valid email (flag 65). The out-of-stock
-	// "Avísame" form (Estados board) has one contact field and no name, so topic notify_me may skip the name.
-	if ( 'notify_me' !== $topic && mb_strlen( $contact['values']['name'] ) < 2 ) {
+	// "Avísame" form (Estados board) has one contact field and no name, so topic notify_me may skip the name; so may the
+	// assistant's "Avísame cuando llegue uno así" (notify_search). The assistant's WhatsApp handoff (topic chatbot) has neither
+	// name nor contact: the conversation goes on in WhatsApp, the lead only keeps what was asked.
+	$nameless = array( 'notify_me', 'chatbot', 'notify_search' );
+	if ( ! in_array( $topic, $nameless, true ) && mb_strlen( $contact['values']['name'] ) < 2 ) {
 		$errors['name'] = 'Escribe tu nombre.';
 	}
-	if ( ! isset( $errors['whatsapp'] ) && ! isset( $errors['email'] ) && '' === $contact['values']['whatsapp'] && '' === $contact['values']['email'] ) {
+	if ( 'chatbot' !== $topic && ! isset( $errors['whatsapp'] ) && ! isset( $errors['email'] ) && '' === $contact['values']['whatsapp'] && '' === $contact['values']['email'] ) {
 		$errors['whatsapp'] = 'Escribe un WhatsApp o un correo para que podamos responderte.';
 		$errors['email']    = $errors['whatsapp'];
 	}
@@ -416,6 +434,10 @@ function villeda_core_rest_create_lead( $request ) {
 	$answers = $request->get_param( 'answers' );
 	if ( null !== $answers && ! is_array( $answers ) ) {
 		$errors['answers'] = 'Las respuestas no tienen un formato válido.';
+	}
+	// The assistant's leads are only their answers: they are required (at least one non-empty value).
+	if ( in_array( $topic, array( 'chatbot', 'notify_search' ), true ) && ! isset( $errors['answers'] ) && ! array_filter( array_map( 'strval', array_filter( (array) $answers, 'is_scalar' ) ), 'strlen' ) ) {
+		$errors['answers'] = 'Faltan las respuestas de la conversación.';
 	}
 	$product_id = villeda_core_product_param( $request, $errors );
 	if ( 'notify_me' === $topic && ! isset( $errors['product_id'] ) && ( ! $product_id || 'publish' !== get_post_status( $product_id ) ) ) {

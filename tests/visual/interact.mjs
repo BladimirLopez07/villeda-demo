@@ -44,7 +44,7 @@ export const JS_DRIVEN = ['1440 Escape in the mega menu hides it', '1440 Escape 
   '/ 1440 stores at 21:00 Guatemala: all three cards say "Cerrado · abre 10:00" (vl-badge--soldout), even if the server said open',
   '/ 1440 newsletter: an empty or invalid email shows "Escribe un correo válido." and focus stays in the field',
   '/ 1440 newsletter: a valid email shows the thank-you in the polite live region and makes no network request',
-  '/ 390 dock: the chat bubble opens WhatsApp with the prefilled message'];
+  "/ 390 dock: the chat bubble opens the assistant (step 7), not WhatsApp; the bar's WhatsApp button keeps the prefilled message"];
 // Assertions the selftest must see FAIL with `*:focus{outline:none!important}` injected (no view.js is replaced for these).
 export const FOCUS_DRIVEN = ['/ 1440 every tab stop has a visible focus indicator', '/ 390 every tab stop has a visible focus indicator'];
 // Flag 44 (WCAG 2.4.11): at 390 no focused element may sit under the fixed mobile dock. The selftest forces
@@ -538,7 +538,7 @@ export async function runInteract(browser, { selftest = false, quiet = false } =
     }
   }
 
-  // ---- `/` (Task 10): the dock is a mobile bar (shown <= 640 px, as on the board); the bubble opens WhatsApp until the chatbot exists
+  // ---- `/` (Task 10): the dock is a mobile bar (shown <= 640 px, as on the board); the bubble opens the assistant (step 7)
   {
     const probe = async (width) => {
       const { ctx, page } = await newPage(browser, width, selftest, `${WP}/`);
@@ -563,10 +563,14 @@ export async function runInteract(browser, { selftest = false, quiet = false } =
     try {
       page.setDefaultTimeout(3000);
       await ctx.route('https://wa.me/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<title>wa</title>' }));
-      await check('/ 390 dock: the chat bubble opens WhatsApp with the prefilled message', async () => {
-        const [popup] = await Promise.all([page.waitForEvent('popup'), page.locator('[data-vl-block="dock-movil"] .vl-chat-bubble').click()]);
+      await check('/ 390 dock: the chat bubble opens the assistant (step 7), not WhatsApp; the bar\'s WhatsApp button keeps the prefilled message', async () => {
+        let popup = false;
+        ctx.on('page', () => { popup = true; });
+        await page.locator('[data-vl-block="dock-movil"] .vl-chat-bubble').click();
+        const open = await page.locator('#vl-chat').isVisible();
+        await page.locator('#vl-chat .vl-chat__back').click();
         const barHref = await page.locator('[data-vl-block="dock-movil"] .vl-dock__bar a').nth(1).getAttribute('href');
-        return { ok: popup.url() === WA && barHref === WA, detail: popup.url().slice(0, 60) };
+        return { ok: open && !popup && barHref === WA, detail: `panel ${open}, popup ${popup}, bar ${barHref.slice(0, 40)}` };
       });
     } finally {
       await ctx.close();
