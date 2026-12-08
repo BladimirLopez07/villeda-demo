@@ -65,3 +65,6 @@ Every criterion below names the command that proves it. "Proved" means that comm
 
 ## Owner steps
 None expected on Local. Demo: `bin/deploy/siteground.sh code`, then `guard on` if needed (it purges the cache).
+
+## Status (2026-12-08)
+- [x] Task 1 verified (see the report; no independent re-check after the last two fixes). Report: `docs/superpowers/reports/2026-12-08-step7-chatbot.md`.
