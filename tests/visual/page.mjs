@@ -1198,6 +1198,10 @@ export const PAGES = {
         const pressed = await page.$$eval('.vl-map__pin[aria-pressed="true"]', (els) => els.map((e) => e.textContent.trim()));
         return { ok: a.hl.join() === 'C.C. Peri Roosevelt' && a.view && a.focus === 'C.C. Peri Roosevelt' && b.hl.join() === 'Oakland Place' && b.view && pressed.join() === 'Oakland Place' && (await visibleRows()) === 7, detail: JSON.stringify({ a, b, pressed }) };
       });
+      await check('map note reads only "Mapa ilustrativo" (owner 2026-12-08: no promise of Google Maps)', async () => {
+        const t = (await page.locator('.vl-map__note').innerText()).trim();
+        return { ok: t === 'Mapa ilustrativo', detail: t };
+      });
       await check('"Abierto ahora" sits under the store name, compact (one line, not stretched), on every row at 1440, 834 and 390', async () => {
         const off = [];
         for (const w of [1440, 834, 390]) {
