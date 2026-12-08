@@ -315,3 +315,11 @@ button.vl-map__pin { padding: 0; border: 0; background: none; font: inherit; col
 .vl-section--sand :is(.vl-display, .vl-h1, .vl-h2) em { color: color-mix(in srgb, var(--wp--preset--color--gold-deep) 70%, var(--wp--preset--color--ink)); }
 .vl-product-card.vl-product-card:hover .vl-product-card__img--main { opacity: 1; transform: scale(1.04); }
 .vl-product-card.vl-product-card:hover .vl-product-card__img--alt { opacity: 0; transform: none; }
+
+/* Final check 2026-12-07: the scroll-driven reveal (vl-unclip) scales its element to 1.12 while it enters the view; the
+   enlarged box counted toward the page width and phones scrolled sideways (Home, wedding photo). Sections are full width,
+   so clipping them sideways only cuts what is off-screen. */
+section:has(.vl-reveal-mask) { overflow-x: clip; }
+/* Same check: the chat bubble's pulsing ring (vl-ring, scale 1.6) reached past the screen's right edge (3px sideways
+   scroll on phones). The dock is full width, so clipping it sideways only cuts what is off-screen. */
+.vl-dock { overflow-x: clip; }
