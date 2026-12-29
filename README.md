@@ -67,7 +67,23 @@ WordPress core, uploads and the database are not in the repository; only the the
 
 ## How it was built
 
-The work followed the build order in [HANDOFF.md](HANDOFF.md), one step and one pull request at a time. Each step has a written plan (goal, files, tasks, acceptance criteria) and a report (what was built, how it was verified, decisions, open issues) in [`docs/superpowers/`](docs/superpowers/). AI coding agents (Claude Code) did much of the implementation and verification under that plan → build → verify → review loop. [`CLAUDE.md`](CLAUDE.md) and [`.claude/skills/`](.claude/skills/) are their project instructions.
+I used Claude Code as the implementation team and spent my own time on what makes AI agents reliable: the context they work from, the instructions they get, and the harness that checks their work. I followed the build order in [HANDOFF.md](HANDOFF.md), one step and one pull request at a time, in a plan → build → verify → review loop. I made the product and design decisions and reviewed every step before it merged.
+
+**Context engineering: what the agents know.**
+- [HANDOFF.md](HANDOFF.md) is the single spec: business rules, page map, data model, roles and build order.
+- The design boards, source CSS and design tokens live in the repo ([`design/`](design/), [`css/`](css/)), so agents build from the source of truth instead of a description of it.
+- [`CLAUDE.md`](CLAUDE.md) gives every session the project's fixed rules: no frameworks, vanilla JS per block, Spanish copy, prices in quetzales, what is sold online.
+- Each step's report records the decisions I made, with dates, so the next session starts from them instead of reopening them.
+
+**Prompt engineering: what the agents are asked to do.**
+- Each step starts as a written plan in [`docs/superpowers/plans/`](docs/superpowers/plans/): goal, files, numbered tasks and acceptance criteria. Builder agents receive it as their brief.
+- Scope rules (change only what the task needs, flag the rest, report every assumption) and a "verify before you claim" rule keep the output reviewable.
+
+**Harness engineering: how their work is checked.**
+- **Automated checks:** a step isn't done until [`tests/run.sh`](tests/run.sh) passes. Tasks add or extend checks, so the suite grows with the site.
+- **Visual harness:** [`tests/visual/`](tests/visual/) pixel-diffs each block against its design board at three widths and runs accessibility (axe) and behavior checks. A self-test proves the harness catches a broken block.
+- **Verify skill:** [`.claude/skills/verify-villeda/`](.claude/skills/verify-villeda/) tells any agent how to run all of the above.
+- **Separate verifiers:** a different agent from the builder checks the acceptance criteria with its own evidence. The results, retries and open issues go in [`docs/superpowers/reports/`](docs/superpowers/reports/).
 
 | PR | Step |
 |---|---|
